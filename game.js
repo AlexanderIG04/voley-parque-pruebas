@@ -4,7 +4,7 @@ export default function createGame(env){
 const{window,document,localStorage,location,navigator,matchMedia,addEventListener,removeEventListener,setInterval,setTimeout,clearInterval,clearTimeout,requestAnimationFrame,fetch,WebSocket,Image,innerWidth,innerHeight,devicePixelRatio,history,getComputedStyle,THREE}=env;
 
 const $=id=>document.getElementById(id);
-const VERSION=108; // igual que en sw.js; se enseña como 1.61
+const VERSION=109; // igual que en sw.js; se enseña como 1.61
 const vname=v=>'1.'+v;
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.15,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -2992,7 +2992,7 @@ function moveSeat(from,to){
 function setNames(){names=net.seats.map((q,i)=>q?q.name:CHARS[defaultLook(i).c]);net.looks=net.seats.map((q,i)=>cleanLook(q&&q.look,i))}
 const PEER_OPTS=window.PEER_OPTS||{};
 // servidor de partidas propio (vacío = como siempre: calcula el móvil de quien crea la sala)
-const SERVER=window.GAME_SERVER||'wss://volley-park.volleypark-ag.workers.dev';
+const SERVER=window.GAME_SERVER||'wss://voley-parque-pruebas.volleypark-ag.workers.dev';
 const newCode=()=>Array.from({length:4},()=>ABC[Math.random()*ABC.length|0]).join('');
 // con servidor, todos entran igual (también quien crea la sala); si no responde, se usa el sistema de siempre
 function joinServer(code,create,fallback){
