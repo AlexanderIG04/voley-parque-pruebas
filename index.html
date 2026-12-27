@@ -400,13 +400,15 @@ h2,.tile b,.big,#btns button,#judge,#say.big,#boot .tap,#score b{-webkit-text-st
     <p id="ver"></p>
     <button type="button" class="alt" id="replay">🎓 Ver el tutorial</button>
     <button type="button" class="alt" id="suggest" hidden>💬 Enviar una sugerencia</button>
-    <div class="grid">
+    <!-- ajustes retirados de la vista; se conservan porque el juego los lee -->
+    <div style="display:none">
+    <div>
       <label>Tu pareja<input id="n1" value="" placeholder="Automático" maxlength="14"></label>
       <label>Rival 1<input id="n2" value="" placeholder="Automático" maxlength="14"></label>
       <label>Rival 2<input id="n3" value="" placeholder="Automático" maxlength="14"></label>
       <label>Modo<select id="mode"><option value="1">Contra la máquina</option><option value="2">2 personas, mismo teclado</option></select></label>
     </div>
-    <p>Teclado: WASD mover, F defender, G o espacio saltar, (contra la máquina también flechas, K y L). Jugador 2: flechas, K defender, L saltar.</p>
+    </div>
   </div>
 </section>
 
@@ -466,7 +468,7 @@ h2,.tile b,.big,#btns button,#judge,#say.big,#boot .tap,#score b{-webkit-text-st
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js" crossorigin="anonymous"></script>
 <script>
 const $=id=>document.getElementById(id);
-const VERSION=107; // igual que en sw.js; se enseña como 1.61
+const VERSION=108; // igual que en sw.js; se enseña como 1.61
 const vname=v=>'1.'+v;
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.15,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -3337,7 +3339,7 @@ function tutEnd(){
 }
 function result(title,stars,text,again){paused=true;release();$('endstreak').innerHTML='';$('endtitle').textContent=title;$('endstars').textContent=stars;$('msg').textContent=text;$('again').textContent=again;screen('end')}
 function showEnd(text){paused=true;release();netMsg('🏆 '+text);screen('friends')} // online: vuelta a la sala
-const FIELDS=['n0','n1','n2','n3','mode','who','whos','lvl','pts','bar','chr','court'];
+const FIELDS=['n0','who','whos','lvl','pts','bar','chr','court'];
 const localNames=()=>[0,1,2,3].map(i=>{const c=lookOf(i).c;return $('n'+i).value.trim()||(story&&i===2&&!isOpen(c)?'Jefe':CHARS[c])});
 function config(){
   names=localNames();
@@ -3434,8 +3436,9 @@ const toHost=m=>sendTo(net.conn,m);
 const broadcast=m=>peers().forEach(q=>sendTo(q.conn,m));
 function lobbyNames(){return net.seats.map(q=>q?q.name:null)}
 function showLobby(list){
-  $('online').hidden=true;$('lobby').hidden=false;$('start').hidden=!net.host;
-  $('start').before($('courtrow'));$('courtrow').hidden=!net.host;
+  $('online').hidden=true;$('lobby').hidden=false;const boss=net.host||net.owner; // quien creó la sala elige campo y empieza
+  $('start').hidden=!boss;
+  $('start').before($('courtrow'));$('courtrow').hidden=!boss;
   $('slots').replaceChildren(...[0,1,2,3].map(i=>{
     const b=document.createElement('button');b.className=(i<2?'blue':'red')+(i===net.me?' me':'');
     b.textContent=(i<2?'Azul':'Rojo')+' '+(i%2+1)+': '+(list[i]||'libre (máquina)');
@@ -3452,6 +3455,34 @@ function moveSeat(from,to){
 }
 function setNames(){names=net.seats.map((q,i)=>q?q.name:CHARS[defaultLook(i).c]);net.looks=net.seats.map((q,i)=>cleanLook(q&&q.look,i))}
 const PEER_OPTS=window.PEER_OPTS||{};
+// servidor de partidas propio (vacío = como siempre: calcula el móvil de quien crea la sala)
+const SERVER=window.GAME_SERVER||'wss://volley-park.volleypark-ag.workers.dev';
+const newCode=()=>Array.from({length:4},()=>ABC[Math.random()*ABC.length|0]).join('');
+// con servidor, todos entran igual (también quien crea la sala); si no responde, se usa el sistema de siempre
+function joinServer(code,create,fallback){
+  leaveRoom();two=both=false;netMsg(create?'Creando sala…':'Conectando…');
+  const tries=net.tries={dead:false,timer:0,hello:0,peer:null,relay:null,server:true};
+  net.id=Math.random().toString(36).slice(2,10);net.jc=net.dc=0;
+  let drops=0;
+  const open=again=>{
+    let ws;try{ws=new WebSocket(SERVER+'/sala/'+code+(create&&!again?'?crear':''))}catch(e){return fallback()}
+    const link={get open(){return ws.readyState===1},send:t=>ws.send(t),close:()=>ws.close(),backlog:()=>ws.bufferedAmount,relay:false};
+    const give=()=>{clearTimeout(tries.timer);ws.onclose=ws.onmessage=ws.onopen=null;try{ws.close()}catch(e){}fallback()};
+    if(!again)tries.timer=setTimeout(give,6000);
+    ws.onopen=()=>{if(net.tries!==tries)return ws.close();net.conn=link;toHost({t:'hello',v:VERSION,id:net.id,have:net.started,name:myName(),look:myLook()})};
+    ws.onmessage=e=>{let m;try{m=unpack(e.data)}catch(x){return}
+      if(net.tries!==tries||!m||typeof m!=='object')return;
+      if(m.t==='nosala'){if(again){leaveRoom();return showMenu('Se ha cerrado la sala.')}return give()}
+      if(m.t==='ocupada'){clearTimeout(tries.timer);return joinServer(newCode(),true,fallback)}
+      clearTimeout(tries.timer);drops=0;net.on=true;net.host=false;net.got=performance.now();onHostData(m)};
+    ws.onclose=()=>{if(net.tries!==tries)return;
+      if(!net.on){if(!again)give();return}
+      if(++drops>8){leaveRoom();return showMenu('Se ha perdido la conexión con la sala.')}
+      setTimeout(()=>net.tries===tries&&open(true),1000)}; // corte: se vuelve a entrar y se recupera el sitio
+  };
+  tries.rescue=()=>{};
+  open(false);
+}
 const RELAYS=window.RELAYS||['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
 const topic=code=>'volleypark/pruebas/'+code;
 // cliente MQTT mínimo (solo publicar y suscribirse), con reconexión automática
@@ -3485,6 +3516,10 @@ function direct(conn){
   return{get open(){return conn.open},send:t=>conn.send(t),close:()=>conn.close(),backlog:()=>conn.dataChannel?conn.dataChannel.bufferedAmount:0,relay:false};
 }
 function createRoom(){
+  if(SERVER)return joinServer(newCode(),true,peerCreate);
+  peerCreate();
+}
+function peerCreate(){
   leaveRoom();
   net.code=Array.from({length:4},()=>ABC[Math.random()*ABC.length|0]).join('');
   netMsg('Creando sala…');
@@ -3558,6 +3593,10 @@ function accept(conn){
 function joinRoom(){
   const code=$('code').value.trim().toUpperCase();
   if(code.length!==4)return netMsg('Escribe el código de 4 letras.');
+  if(SERVER)return joinServer(code,false,()=>peerJoin(code));
+  peerJoin(code);
+}
+function peerJoin(code){
   leaveRoom();two=both=false;netMsg('Conectando…');
   const tries=net.tries={dead:false,timer:0,hello:0,peer:null,relay:null};
   net.id=Math.random().toString(36).slice(2,10);net.jc=net.dc=0;
@@ -3603,7 +3642,7 @@ function joinRoom(){
   });
 }
 function onHostData(m){
-  if(m.t==='lobby'){net.me=m.you;net.code=m.code;net.started=net.started||m.started;$('roomcode').textContent=m.code;if(!net.started){showLobby(m.list);netMsg('Esperando a que el anfitrión empiece…')}else showLobby(m.list)}
+  if(m.t==='lobby'){net.me=m.you;net.owner=!!m.host;net.code=m.code;net.started=net.started||m.started;$('roomcode').textContent=m.code;if(!net.started){showLobby(m.list);netMsg('Esperando a que el anfitrión empiece…')}else showLobby(m.list)}
   else if(m.t==='full'){leaveRoom();netMsg('La sala está llena.')}
   else if(m.t==='gone'){leaveRoom();showMenu('Se ha cerrado la sala.')}
   else if(m.t==='pong')net.rtt=net.rtt?net.rtt*.7+(performance.now()-m.ts)*.3:performance.now()-m.ts;
@@ -3651,7 +3690,7 @@ function leaveRoom(){
   const{peer,relays,tries,conn,host,on}=net;
   if(on){if(host)broadcast({t:'gone'});else sendTo(conn,{t:'bye'})}
   if(tries){clearTimeout(tries.timer);clearInterval(tries.hello)}
-  Object.assign(net,{on:false,host:false,me:0,peer:null,conn:null,relays:[],tries:null,links:new Map(),seats:[null,null,null,null],started:false,seq:0,last:0,rtt:0});
+  Object.assign(net,{on:false,owner:false,host:false,me:0,peer:null,conn:null,relays:[],tries:null,links:new Map(),seats:[null,null,null,null],started:false,seq:0,last:0,rtt:0});
   Object.assign(sm,{lx:0,lz:0});fastest=null;[...sm.p,sm.b].forEach(o=>Object.assign(o,{x:0,y:0,z:0}));
   setTimeout(()=>{[...relays,tries&&tries.relay].forEach(r=>r&&r.end());for(const p of new Set([peer,tries&&tries.peer]))p&&p.destroy()},150);
 }
@@ -3687,7 +3726,7 @@ function coast(dt){
   S.p.forEach(p=>{p.swing-=dt;p.dive=Math.max(0,p.dive-dt);p.x+=(p.vx||0)*dt;p.z+=(p.vz||0)*dt;if(p.y>0||p.vy>0){p.vy-=G*dt;p.y=Math.max(0,p.y+p.vy*dt)}});
 }
 function startOnline(){
-  if(!net.host)return;
+  if(!net.host){if(net.owner)toHost({t:'start',court:$('court').value});return}
   story=null;config();newGame();setNames();net.started=true;release();applyQuality();
   broadcast({t:'start'});hide();paused=false;
   awake();
@@ -3831,7 +3870,7 @@ if('serviceWorker'in navigator&&online)navigator.serviceWorker.register('sw.js',
 // versión publicada: se pregunta saltándose cualquier copia guardada
 async function latest(){
   const r=await fetch('sw.js?check='+Date.now(),{cache:'no-store'});
-  if(!r.ok)throw 0;return+(await r.text()).match(/voley-v(\d+)/)[1];
+  if(!r.ok)throw 0;return+(await r.text()).match(/pruebas-v(\d+)/)[1];
 }
 async function update(v){
   save();
