@@ -4,7 +4,7 @@ export default function createGame(env){
 const{window,document,localStorage,location,navigator,matchMedia,addEventListener,removeEventListener,setInterval,setTimeout,clearInterval,clearTimeout,requestAnimationFrame,fetch,WebSocket,Image,innerWidth,innerHeight,devicePixelRatio,history,getComputedStyle,THREE}=env;
 
 const $=id=>document.getElementById(id);
-const VERSION=110; // igual que en sw.js; se enseña como 1.61
+const VERSION=111; // igual que en sw.js; se enseña como 1.61
 const vname=v=>'1.'+v;
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.15,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -1216,6 +1216,8 @@ function blendSeam(jaw,skull,side){
 const luma=c=>c[0]*.3+c[1]*.59+c[2]*.11;
 // peinados hechos con las mismas piezas de Mery y de China, para que no desentonen (índices 6 a 12)
 function girlHair(p){
+  // la coronilla del pelo de Mery se sube un poco: si no, el cuero cabelludo lo atraviesa y parece una calva
+  p.h[3]=p.h[3].map(t=>({...t,p:t.p.map((v,i)=>i%3===1&&v>1.9?v+(v-1.9)*.09:v)}));
   const mery=p.h[3],china=p.h[4],goma=p.tie,key=(a,i)=>[0,1,2].map(k=>a[i+k].toFixed(3)).join(),par=new Map;
   const find=k=>{while(par.get(k)!==k){par.set(k,par.get(par.get(k)));k=par.get(k)}return k};
   for(const t of china){const ks=[0,3,6].map(i=>key(t.p,i));ks.forEach(k=>par.has(k)||par.set(k,k));par.set(find(ks[1]),find(ks[0]));par.set(find(ks[2]),find(ks[0]))}
@@ -2912,7 +2914,7 @@ document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=
   if(['tour','quick','friends'].includes(to)&&!seenTutorial())return startTutorial(to); // la primera vez, a aprender
   if(to==='tour'){cat=[0,1,2].find(i=>cleared[i]<STAGES.length)??2;chosen=Math.min(cleared[cat],STAGES.length-1);ladder()}
   if(to==='home'){save();if(net.on)leaveRoom(),lobbyOff();change('court','night')} // se vuelve siempre al parque
-  if(to==='quick')$('play').parentNode.prepend($('courtrow'));
+  if(to==='quick'){$('play').parentNode.prepend(...MATCHROWS.map($));MATCHROWS.forEach(r=>$(r).hidden=false)}
   if(to==='char'){editing=false;watch(false)}
   screen(to)}));
 let editing=false; // el editor solo se despliega al pedirlo
@@ -2971,10 +2973,11 @@ const sendTo=(conn,m)=>{if(conn&&conn.open)conn.send(pack(m))};
 const toHost=m=>sendTo(net.conn,m);
 const broadcast=m=>peers().forEach(q=>sendTo(q.conn,m));
 function lobbyNames(){return net.seats.map(q=>q?q.name:null)}
+const MATCHROWS=['courtrow','lvlrow','ptsrow','barrow']; // las opciones de partida libre, también en la sala
 function showLobby(list){
   $('online').hidden=true;$('lobby').hidden=false;const boss=net.host||net.owner; // quien creó la sala elige campo y empieza
   $('start').hidden=!boss;
-  $('start').before($('courtrow'));$('courtrow').hidden=!boss;
+  for(const r of MATCHROWS){$('start').before($(r));$(r).hidden=!boss}
   $('slots').replaceChildren(...[0,1,2,3].map(i=>{
     const b=document.createElement('button');b.className=(i<2?'blue':'red')+(i===net.me?' me':'');
     b.textContent=(i<2?'Azul':'Rojo')+' '+(i%2+1)+': '+(list[i]||'libre (máquina)');
@@ -3112,14 +3115,14 @@ function accept(conn){
     if(!seat||net.seats.indexOf(seat)<0){sendTo(conn,{t:'gone'});return}
     if(seat.conn!==conn)return; // restos de la conexión anterior
     if(m.t==='ping')sendTo(conn,{t:'pong',ts:m.ts});
-    else if(m.t==='start'){if(seat===net.owner&&(!net.started||paused)){if(m.court==='night'||m.court==='hall')$('court').value=m.court;startOnline()}}
+    else if(m.t==='start'){if(seat===net.owner&&(!net.started||paused)){for(const[k,ok]of[['court',['night','hall']],['lvl',['0','1','2']],['pts',['7','11','21']],['bar',['2.3','2.7','3.1']]])if(ok.includes(m[k]))$(k).value=m[k];startOnline()}}
     else if(m.t==='bye'){gone();conn.close()}
     else if(m.t==='look'){seat.look=cleanLook(m.look,net.seats.indexOf(seat));if(net.started)setNames()}
     else if(m.t==='slot')moveSeat(net.seats.indexOf(seat),m.i|0);
     else if(m.t==='in'){
       const pad=seat.pad,late=m.n<=seat.n;seat.at=performance.now();
       if(!late){seat.n=m.n;pad.wx=clamp(+m.x||0,-1,1);pad.wz=clamp(+m.z||0,-1,1);if(m.def&&!pad.held.def)pad.hold=0;pad.held.def=!!m.def}
-      pad.lag=clamp((+m.lag||0)/1000,0,.35);
+      pad.lag=clamp((+m.lag||0)/1000,0,.35);seat.ack=m.a|0;
       // los toques llegan contados: si un mensaje se pierde, el siguiente lo trae igual
       const jc=m.jc|0,dc=m.dc|0;
       if(jc>seat.jc){seat.jc=jc;pad.tap.jump=true}else if(m.jc===undefined&&m.tj)pad.tap.jump=true;
@@ -3187,9 +3190,11 @@ function onHostData(m){
   else if(m.t==='start'){story=null;net.started=true;release();applyQuality();awake();paused=false;hide()}
   else if(m.t==='s'){
     if(m.S&&Array.isArray(m.S.p))m.S.p=m.S.p.map(q=>({...PDEF,...q})); // se rellena lo que no viaja, antes de comprobarlo
+    if(m.names)net.info={names:m.names,looks:m.looks,bar:m.bar,target:m.target};else Object.assign(m,net.info);
     if(!S||m.q<=net.last||!goodState(m))return; // un estado que llega tarde ya no sirve
     if(!net.started){story=null;net.started=true;release();paused=false;hide()} // por si se perdió el aviso de empezar
     net.last=m.q;
+    if(!paused&&net.stateAt&&performance.now()-net.stateAt>150)stats.cuts++; // un corte: más de 0,15 s sin noticias
     m.S.score=[m.S.score[0]|0,m.S.score[1]|0];
     const old=S;S=m.S;
     // si el paquete llega con retraso, se adelanta lo que se ha perdido por el camino: así los tirones de la red no se ven
@@ -3200,6 +3205,7 @@ function onHostData(m){
 }
 // retraso de cada paquete respecto al más rápido que ha llegado (los relojes de cada móvil no coinciden, solo importa la diferencia)
 let fastest=null;
+const stats={cuts:0,frames:0,at:0};
 function lateness(sent){
   if(!Number.isFinite(sent))return 0;
   const off=performance.now()-sent;
@@ -3218,7 +3224,8 @@ function drawGuest(dt){
   const me=S.p[net.me],[wx,wz]=worldDir(input[0]),free=S.state==='play'&&!paused&&me.dive<=0&&!(me.down>0),T=Math.min(.15,net.rtt/1200);
   const f=Math.min(1,dt*14);
   const ja=myJump?(performance.now()-myJump)/1000:9,jumping=ja<.9+net.rtt/1000&&!paused;if(!jumping)myJump=0;
-  sm.lx+=((free?wx*SPEED*T:0)-sm.lx)*f;sm.lz+=((free?wz*SPEED*T:0)-sm.lz)*f; // tu jugador responde sin esperar al anfitrión
+  const gap=clamp((performance.now()-net.stateAt)/1000-.08,0,.3); // microcorte: sigue a tu joystick aunque no lleguen noticias
+  sm.lx+=((free?wx*SPEED*T+(wx*SPEED-(me.vx||0))*gap:0)-sm.lx)*f;sm.lz+=((free?wz*SPEED*T+(wz*SPEED-(me.vz||0))*gap:0)-sm.lz)*f; // tu jugador responde sin esperar al anfitrión
   const all=[...S.p,S.b],keep=all.map(o=>[o.x,o.y,o.z]);
   all.forEach((o,i)=>{const d=i<4?sm.p[i]:sm.b;o.x+=d.x;o.y=Math.max(0,o.y+d.y);o.z+=d.z});me.x+=sm.lx;me.z+=sm.lz;if(jumping)me.y=Math.max(0,4.3*ja-G*ja*ja/2);
   draw();
@@ -3229,7 +3236,7 @@ function leaveRoom(){
   if(on){if(host)broadcast({t:'gone'});else sendTo(conn,{t:'bye'})}
   if(tries){clearTimeout(tries.timer);clearInterval(tries.hello)}
   Object.assign(net,{on:false,owner:false,host:false,me:0,peer:null,conn:null,relays:[],tries:null,links:new Map(),seats:[null,null,null,null],started:false,seq:0,last:0,rtt:0});
-  Object.assign(sm,{lx:0,lz:0});fastest=null;[...sm.p,sm.b].forEach(o=>Object.assign(o,{x:0,y:0,z:0}));
+  Object.assign(sm,{lx:0,lz:0});fastest=null;stats.cuts=0;net.info=net.meta=undefined;[...sm.p,sm.b].forEach(o=>Object.assign(o,{x:0,y:0,z:0}));
   setTimeout(()=>{[...relays,tries&&tries.relay].forEach(r=>r&&r.end());for(const p of new Set([peer,tries&&tries.peer]))p&&p.destroy()},150);
 }
 function lobbyOff(){$('courtrow').hidden=false;$('lobby').hidden=true;$('online').hidden=false;netMsg('')}
@@ -3239,9 +3246,12 @@ function netTick(now){
   if(!net.on||!net.started)return;
   if(net.host){
     for(const q of peers())if(now-(q.at||0)>1500){q.pad.wx=q.pad.wz=0;q.pad.held={}}
-    if(now-net.sent>=33){
-      net.sent=now;const q=++net.seq,text=pack({t:'s',q,h:Math.round(now),S:slim(S),names,looks:net.looks,bar:BAR,target}),via=new Set();
-      for(const{conn}of peers()){
+    if(now-net.sent>=30){
+      net.sent=now;const q=++net.seq,meta=pack([names,net.looks,BAR,target]),full=meta!==net.meta||q%16===1; // nombres y aspectos, solo al cambiar y cada medio segundo
+      net.meta=meta;
+      const text=pack({t:'s',q,h:Math.round(now),S:slim(S),...(full?{names,looks:net.looks,bar:BAR,target}:{})}),via=new Set();
+      for(const{conn,ack}of peers()){
+        if(ack>0&&q-ack>24&&q%5)continue; // conexión atascada: menos mensajes hasta que se ponga al día, sin cola
         if(!conn.relay){if(conn.open&&conn.backlog()<5000)conn.send(text)} // si la red va atascada, mejor saltarse uno
         else via.add(conn.via);
       }
@@ -3253,7 +3263,7 @@ function netTick(now){
     const me=S.p[net.me];
     if(tj&&!myJump&&me&&!(me.y>0)&&!(me.down>0)&&!(me.dive>0)&&(S.state==='play'||S.state==='serve'&&net.me!==S.serving*2+S.server[S.serving]))myJump=now;
     if(tj||td||key!==net.key&&now-net.sent>33||now-net.sent>66){
-      net.sent=now;net.key=key;toHost({t:'in',n:++net.seq,x,z,def:!!i.held.def,tj,td,jc:net.jc,dc:net.dc,lag:net.rtt|0});i.tap={};
+      net.sent=now;net.key=key;toHost({t:'in',n:++net.seq,x,z,def:!!i.held.def,tj,td,jc:net.jc,dc:net.dc,lag:net.rtt|0,a:net.last});i.tap={};
     }
   }
 }
@@ -3264,7 +3274,7 @@ function coast(dt){
   S.p.forEach(p=>{p.swing-=dt;p.dive=Math.max(0,p.dive-dt);p.x+=(p.vx||0)*dt;p.z+=(p.vz||0)*dt;if(p.y>0||p.vy>0){p.vy-=G*dt;p.y=Math.max(0,p.y+p.vy*dt)}});
 }
 function startOnline(){
-  if(!net.host){if(net.owner)toHost({t:'start',court:$('court').value});return}
+  if(!net.host){if(net.owner)toHost({t:'start',court:$('court').value,lvl:$('lvl').value,pts:$('pts').value,bar:$('bar').value});return}
   story=null;config();newGame();setNames();net.started=true;release();applyQuality();
   broadcast({t:'start'});hide();paused=false;
   awake();
@@ -3285,7 +3295,8 @@ setInterval(()=>{
   }
   el.hidden=!(net.on&&!net.host&&net.started&&net.rtt);
   const mute=now-net.stateAt>1500;
-  if(!el.hidden)el.textContent=mute?'⏳ Esperando al anfitrión…':(net.conn&&net.conn.server?'Cloudflare':net.conn&&net.conn.relay?'Servidor':'Directo')+' · '+Math.round(net.rtt)+' ms';
+  if(!el.hidden)el.textContent=mute?'⏳ Esperando al anfitrión…':(net.conn&&net.conn.server?window.GAME_LABEL||'Cloudflare':net.conn&&net.conn.relay?'Servidor':'Directo')+' · '+Math.round(net.rtt)+' ms · '+Math.round(stats.frames*1000/Math.max(1,now-stats.at))+' fps · '+stats.cuts+' cortes';
+  stats.frames=0;stats.at=now;
 },1000);
 LOOK.forEach(f=>$(f).addEventListener('change',()=>{
   try{const o=JSON.parse(localStorage.getItem('pruebas-voley')||'{}');LOOK.forEach(k=>o[k]=$(k).value);localStorage.setItem('pruebas-voley',JSON.stringify(o))}catch(e){}
@@ -3386,11 +3397,11 @@ function drawSmooth(k){
   draw();
   all.forEach((o,i)=>{[o.x,o.y,o.z]=keep[i]});
 }
-function loop(now){
+function loop(now){stats.frames++;
   requestAnimationFrame(loop); // primero: así un fallo al dibujar no congela la partida
   const dt=Math.min(.05,(now-prev)/1000||0);adapt(now-prev);
   acc+=Math.min(.05,(now-prev)/1000||0);prev=now;
-  while(acc>=1/120){if(!paused){if(net.on&&!net.host){if(now-net.stateAt<350)coast(1/120)}else{movers().forEach((o,i)=>{const q=was[i];q.x=o.x;q.y=o.y;q.z=o.z});step(1/120)}}acc-=1/120}
+  while(acc>=1/120){if(!paused){if(net.on&&!net.host){if(now-net.stateAt<500)coast(1/120)}else{movers().forEach((o,i)=>{const q=was[i];q.x=o.x;q.y=o.y;q.z=o.z});step(1/120)}}acc-=1/120}
   netTick(performance.now());
   if(net.on&&!net.host&&net.started)drawGuest(dt);else drawSmooth(acc*120);
 }
@@ -3423,11 +3434,15 @@ $('update').onclick=async()=>{
     else out.textContent='Ya tienes la última versión ('+vname(VERSION)+').'}
   catch(e){out.textContent='No se ha podido comprobar. Revisa la conexión.'}
 };
-// al abrir o volver al juego, avisa en el menú si hay una nueva
+// si hay versión nueva, aviso en mitad de la pantalla que obliga a actualizar; nunca corta un partido a medias
+let newVersion=0;
+function nag(){$('newver').hidden=!(newVersion>VERSION&&paused)}
 async function lookForNew(){
   if(!online||document.hidden)return;
-  try{const v=await latest();$('newver').hidden=v<=VERSION;$('newver').onclick=()=>update(v)}catch(e){}
+  try{newVersion=await latest();if(newVersion>VERSION){$('newtext').textContent='Actualiza a la '+vname(newVersion)+' para seguir jugando. No perderás tu progreso.';nag()}}catch(e){}
 }
+$('newgo').onclick=()=>{$('newgo').disabled=true;$('newgo').textContent='Actualizando…';update(newVersion)};
+setInterval(nag,1000);setInterval(lookForNew,60000);
 document.addEventListener('visibilitychange',lookForNew);lookForNew();
 
 return{net,accept,netTick,step,get paused(){return paused},get S(){return S},VERSION};
