@@ -4,7 +4,7 @@ export default function createGame(env){
 const{window,document,localStorage,location,navigator,matchMedia,addEventListener,removeEventListener,setInterval,setTimeout,clearInterval,clearTimeout,requestAnimationFrame,fetch,WebSocket,Image,innerWidth,innerHeight,devicePixelRatio,history,getComputedStyle,THREE}=env;
 
 const $=id=>document.getElementById(id);
-const VERSION=113; // igual que en sw.js; se enseña como 1.61
+const VERSION=114; // igual que en sw.js; se enseña como 1.61
 const vname=v=>'1.'+v;
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.15,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -471,6 +471,7 @@ const dt0=1/120;
 const LEAD=.38; // lo que tarda el salto en llegar arriba: el aro del remate se cierra antes por eso
 const thirdBall=(i,t)=>S.state==='play'&&S.possess===t&&S.touches===2&&Math.sign(S.b.x)===side(t)&&canTouch(i);
 function step(dt){
+  if(S.intro>0){S.intro-=dt;return} // presentación de las parejas
   if(S.freeze>0){S.freeze-=dt;return} // instante congelado en el impacto
   if(S.tut){if(tutHold(dt))return;if(S.tut.rep&&attackStep()&&!(S.tut.wait>0))dt*=.55}
   S.t+=dt;S.shake=Math.max(0,(S.shake||0)-dt);
@@ -2876,7 +2877,7 @@ document.addEventListener('visibilitychange',release);
 
 /* ---------- menú y bucle ---------- */
 let chosen=0,cat=0,endStory=null;
-function screen(name){if(name!=='settings')promo(false);unlockClose();$('tut').hidden=true;$('cue').hidden=true;
+function screen(name){stopCine();if(name!=='settings')promo(false);unlockClose();$('tut').hidden=true;$('cue').hidden=true;
   if(name==='home'&&!net.on&&S){story=null;liga=null;S.tut=null;$('court').value='night';S.court=LEAGUES[leagueOf(rank.cups)].court} // el fondo es la arena de tu liga
   if(name==='home')$('roadbox').hidden=true;document.body.classList.add('inmenu');
   $('menu').dataset.screen=name;$('menu').style.display='flex';$('menu').scrollTop=0;
@@ -2927,7 +2928,7 @@ const LEAGUES=[
   {name:'Parque de tarde',title:'Cazahuesos',icon:'🌇',court:'dusk',cups:300,pts:9,loss:22,c:'linear-gradient(#ff8a3d,#c9451f)',desc:'Los esqueletos salen al parque',ai:CATS[1].from},
   {name:'Parque de noche',title:'Noctámbulo',icon:'🌙',court:'night',cups:700,pts:11,loss:28,c:'linear-gradient(#3a52b8,#18234f)',desc:'Parejas nuevas en cada partido',ai:CATS[1].boss},
   {name:'Campeones',title:'Leyenda',icon:'🏆',court:'party',cups:1200,pts:11,loss:32,c:'linear-gradient(#2b4a9e,#101a3a)',desc:'DJ, público y solo los mejores',ai:CATS[2].from}];
-const GIFTS=[[60,5],[140,8],[220,10],[300,20],[400,10],[500,12],[600,15],[700,30],[830,15],[960,18],[1080,20],[1200,50],[1350,25],[1500,60]]; // [copas, estrellas]
+const GIFTS=[[300,30],[700,50],[1200,80],[1350,30],[1500,50],[1700,60],[2000,100]]; // [copas, estrellas]: uno al entrar en cada arena y varios dentro de Campeones, donde más cuesta subir
 const ALIAS=[['Nico','Vera','Teo','Lola','Bruno','Alma','Iker','Noa','Hugo','Cloe','Dani','Inés'],
   ['Flecha','La Roca','Trueno','Chispa','El Muro','Pantera','Cometa','La Jefa','Turbo','Kraken','Rayo','Avispa']];
 const LIGA='pruebas-voley-liga';let rank={cups:0,best:0,stars:0,streak:0,got:[]},liga=null,cine=null;
@@ -2960,21 +2961,30 @@ function playLeague(){
   newGame();S.court=L.court;release();hide();paused=true;
   startCine('intro');
 }
-function startCine(type){
-  cine={type,t0:performance.now(),last:performance.now()};document.body.classList.add('cine');
-  const v=$('vs'),L=LEAGUES[liga.n],won=S.score[0]>S.score[1];v.hidden=false;
-  v.dataset.shot=type==='intro'?0:'';v.innerHTML=type==='intro'?`<div class="vstop">${L.icon} ${L.name}<small>A ${L.pts} puntos · toca para empezar</small></div>
-    <div class="vsrow"><div class="vsteam blue"><b>${names[0]}<br>${names[1]}</b><small>🏆 ${rank.cups}</small></div><div class="vsmid">VS</div>
-    <div class="vsteam red"><b>${names[2]}<br>${names[3]}</b><small>🏆 ${liga.cups}</small></div></div>`
-    :`<div class="vstop">${won?'🏆 ¡VICTORIA!':'Derrota…'}<small>${S.score[0]} – ${S.score[1]} · toca para continuar</small></div><div></div>`;
+const INTRO=8.6;
+function startCine(type,done,at=0){
+  cine={type,done,online:net.on,t0:performance.now()-at*1000,last:performance.now()};document.body.classList.add('cine');
+  const v=$('vs'),won=S.score[myTeam()]>S.score[1-myTeam()];v.hidden=false;
+  const court=$('court').querySelector(`option[value="${S.court}"]`)?.textContent||'Partido';
+  const title=liga?`${LEAGUES[liga.n].icon} ${LEAGUES[liga.n].name}`:story?story.name:net.on?'🌐 Partida online':'⚡ '+court;
+  const goal=`A ${target} puntos`,skip=net.on?'':' · toca para empezar';
+  const cup=n=>liga?`<small>🏆 ${n}</small>`:'';
+  v.dataset.shot=type==='intro'?0:'';v.innerHTML=type==='intro'?`<div class="vstop">${title}<small>${goal}${skip}</small></div>
+    <div class="vsrow"><div class="vsteam blue"><b>${names[0]}<br>${names[1]}</b>${cup(rank.cups)}</div><div class="vsmid">VS</div>
+    <div class="vsteam red"><b>${names[2]}<br>${names[3]}</b>${cup(liga&&liga.cups)}</div></div>`
+    :`<div class="vstop">${won||two&&!net.on?'🏆 ¡VICTORIA!':'Derrota…'}<small>${S.score[0]} – ${S.score[1]} · toca para continuar</small></div><div></div>`;
 }
-function endCine(){
+function stopCine(){ // quita la cinemática sin seguir con lo que venía detrás
+  if(!cine)return;cine=null;if(beam)beam.visible=true;for(const m of men)m.root.visible=true;$('vs').hidden=true;document.body.classList.remove('cine');
+}
+function endCine(skipped){
   if(!cine||performance.now()-cine.t0<600)return;
-  const type=cine.type;cine=null;if(beam)beam.visible=true;for(const m of men)m.root.visible=true;$('vs').hidden=true;document.body.classList.remove('cine');
-  if(type==='intro'){paused=false;return}
-  showLeagueResult();
+  if(skipped&&cine.online&&cine.type==='intro')return; // online empieza a la vez para todos
+  const{type,done,online}=cine;stopCine();
+  if(type==='intro'){if(!online)paused=false;return}
+  done&&done();
 }
-$('vs').onclick=endCine;
+$('vs').onclick=()=>endCine(true);
 // cámara de las cinemáticas: vuelo de entrada y primer plano de los ganadores
 function cineStep(){
   const now=performance.now(),t=(now-cine.t0)/1000,dt=Math.min(.05,(now-cine.last)/1000);cine.last=now;
@@ -2984,31 +2994,35 @@ function cineStep(){
   if(cine.type==='intro'){
     const shot=t<3?0:t<5?1:t<7?2:3,u=ease(clamp((t-[0,3,5,7][shot])/[3,2,2,1.6][shot],0,1));$('vs').dataset.shot=shot;
     const d=myTeam()?-1:1; // todo se mira desde los fondos, que es lo que cabe en vertical
-    if(shot===0){const a=-.45+.45*u;camera.position.set(-d*Math.cos(a)*(24-6*u),13-4.5*u,d*Math.sin(a)*(24-6*u));camera.lookAt(d*(2-u),1.2,0)}
+    if(shot===0){const x=-4.5+8*u;camera.position.set(x,8.2-.8*u,15);camera.lookAt(x*.55,.6,-2.4)} // de lado, recorriendo la pista
     else if(shot<3){const k=shot===1?0:2,a=S.p[k],b=S.p[k+1],side=shot===1?1:-1,x=(a.x+b.x)/2,z=(a.z+b.z)/2,
         dist=(Math.abs(a.z-b.z)+1.5)/(2*Math.tan(camera.fov*Math.PI/360)*camera.aspect)+Math.abs(a.x-b.x)/2-.6*u; // que quepan los dos a lo ancho
       camera.position.set(x+side*dist,1.3+dist*.2,z);camera.lookAt(x,.9,z);
       if(beam)beam.visible=false;
       for(let n=0;n<4;n++)men[n].root.visible=n===k||n===k+1; // solo la pareja que se presenta
       for(const n of[k,k+1])men[n].body.rotation.y=Math.atan2(camera.position.x-S.p[n].x,camera.position.z-S.p[n].z)} // posan mirando a la cámara
-    else{camera.position.set(-d*(11+6*u),5+4*u,0);camera.lookAt(0,1,0)}}
+    else{const play=camera.position.clone(); // placeCamera ya la ha dejado en su sitio de juego
+      camera.position.set(-d*7,6,13).lerp(play,u);camera.lookAt(.3*d*u,1-.45*u,focus*u)}}
   else{S.t+=dt;const u=ease(Math.min(1,t/4)),d=myTeam()?-1:1,w=S.serving*2;if(beam)beam.visible=false; // la celebración, de frente y con el fondo detrás
     camera.position.set(-d*(7.6-1.4*u),3-.45*u,0);camera.lookAt(d*1.2,1.35,0);
     for(const n of[w,w+1])men[n].body.rotation.y=Math.atan2(camera.position.x-S.p[n].x,camera.position.z-S.p[n].z)}
-  if(t>(cine.type==='intro'?8.6:5.5))endCine();
+  if(t>(cine.type==='intro'?INTRO:5.5))endCine();
 }
-function endLeague(){
-  const won=S.score[0]>S.score[1],w=won?0:1,d=myTeam()?-1:1,pos=[[.9,-.65],[.9,.65],[3.8,-1.7],[3.8,1.7]];
+function poseEnd(w){
+  const d=myTeam()?-1:1,pos=[[.9,-.65],[.9,.65],[3.8,-1.7],[3.8,1.7]];
   // ganadores delante celebrando; perdedores al fondo, cabizbajos
   const order=w?[2,3,0,1]:[0,1,2,3];
   order.forEach((i,k)=>Object.assign(S.p[i],{x:d*pos[k][0],y:0,z:pos[k][1],vx:0,vz:0,swing:0,spike:0,dive:0,down:0,blk:false}));
   S.state='point';S.serving=w;S.t=.4;S.over=true;S.smash=null;S.clash=false;S.six=false;S.emo=[];S.emo[w*2]=1;S.emo[w*2+1]=2;
   Object.assign(S.b,{x:0,y:R,z:4,vx:0,vy:0,vz:0});movers().forEach((o,i)=>{const q=was[i];q.x=o.x;q.y=o.y;q.z=o.z});paused=true;release();
+}
+function endLeague(){
+  const won=S.score[0]>S.score[1];poseEnd(won?0:1);
   // las copas se apuntan ya, aunque se cierre la app durante la cinemática
   const before=rank.cups,cups=Math.max(LEAGUES[leagueOf(before)].cups,before+(won?liga.win:-liga.loss));
   liga.res={won,before,cups,up:leagueOf(cups)>leagueOf(before)};
   rank.cups=cups;rank.best=Math.max(rank.best,cups);rank.streak=won?rank.streak+1:0;keep();club();
-  startCine('end');
+  startCine('end',showLeagueResult);
 }
 function showLeagueResult(){
   const{won,before,cups,up}=liga.res,n=leagueOf(cups),L=LEAGUES[n],next=LEAGUES[n+1],d=cups-before;
@@ -3075,17 +3089,20 @@ function leagues(quiet){
 }
 function playSolo(){
   leaveRoom();save();story=null;liga=null;config();names=localNames();
-  newGame();release();hide();paused=false;
+  newGame();release();hide();paused=true;startCine('intro');
 }
 function playStory(c,n,round=0){
   leaveRoom();save();liga=null;config();story=stage(c,n,round);
   names=localNames();lvl=story.ai;target=story.pts;BAR=story.bar;two=false;both=$('whos').value==='2';
-  newGame();S.court=story.court;S.score=story.start.slice();release();hide();paused=false;
+  newGame();S.court=story.court;S.score=story.start.slice();release();hide();paused=true;startCine('intro');
 }
 function end(){
   const w=S.score[0]>S.score[1]?0:1,score=`${S.score[0]} – ${S.score[1]}`,text=`Ganan ${names[w*2]} y ${names[w*2+1]}: ${score}`;
-  if(net.on){broadcast({t:'end',text});return showEnd(text)}
+  if(net.on){broadcast({t:'end',text});return showEnd(text,w)}
   if(liga)return endLeague();
+  poseEnd(w);startCine('end',()=>endResult(w,score,text));
+}
+function endResult(w,score,text){
   if(!story){endStory=null;return result(two?'🏆 Fin del partido':w?'Has perdido':'🏆 ¡Victoria!','',text,'Revancha')}
   const{cat:c,n,round,rounds}=story,won=w===0,line=`${score} contra ${story.name}`;
   if(won&&round<rounds-1){endStory=[c,n,round+1];return result('✅ Partido ganado','',line+'.','Siguiente partido'),$('endstreak').innerHTML=streakBar(rounds,round+1)}
@@ -3226,7 +3243,12 @@ function tutEnd(){
   screen(back);
 }
 function result(title,stars,text,again){paused=true;release();$('endstreak').innerHTML='';$('endstars').classList.remove('cupcount');$('endtitle').textContent=title;$('endstars').textContent=stars;$('msg').textContent=text;$('again').textContent=again;screen('end')}
-function showEnd(text){paused=true;release();netMsg('🏆 '+text);screen('friends')} // online: vuelta a la sala
+function showEnd(text,w){ // online: celebración y vuelta a la sala
+  const back=()=>{netMsg('🏆 '+text);screen('friends')};paused=true;release();
+  if(net.me<0||!S)return back(); // el servidor no tiene pantalla
+  if(w!==0&&w!==1)w=S.score[0]>S.score[1]?0:1;
+  poseEnd(w);hide();startCine('end',back);
+}
 const FIELDS=['n0','who','whos','lvl','pts','bar','chr','court'];
 const localNames=()=>[0,1,2,3].map(i=>{const c=lookOf(i).c;if(liga&&i>1)return liga.riv[i-2].name;return $('n'+i).value.trim()||(story&&i===2&&!isOpen(c)?'Jefe':CHARS[c])});
 function config(){
@@ -3541,11 +3563,12 @@ function onHostData(m){
   else if(m.t==='full'){leaveRoom();netMsg('La sala está llena.')}
   else if(m.t==='gone'){leaveRoom();showMenu('Se ha cerrado la sala.')}
   else if(m.t==='pong')net.rtt=net.rtt?net.rtt*.7+(performance.now()-m.ts)*.3:performance.now()-m.ts;
-  else if(m.t==='start'){story=null;liga=null;net.started=true;release();applyQuality();awake();paused=false;hide()}
+  else if(m.t==='start'){stopCine();story=null;liga=null;net.started=true;release();applyQuality();awake();paused=false;hide()}
   else if(m.t==='s'){
     if(m.S&&Array.isArray(m.S.p))m.S.p=m.S.p.map(q=>({...PDEF,...q})); // se rellena lo que no viaja, antes de comprobarlo
     if(m.names)net.info={names:m.names,looks:m.looks,bar:m.bar,target:m.target};else Object.assign(m,net.info);
     if(!S||m.q<=net.last||!goodState(m))return; // un estado que llega tarde ya no sirve
+    if(cine&&cine.type==='end'){if(!(m.S.intro>0))return;stopCine()} // no pisar la celebración
     if(!net.started){story=null;liga=null;net.started=true;release();paused=false;hide()} // por si se perdió el aviso de empezar
     net.last=m.q;
     if(!paused&&net.stateAt&&performance.now()-net.stateAt>150)stats.cuts++; // un corte: más de 0,15 s sin noticias
@@ -3554,6 +3577,7 @@ function onHostData(m){
     // si el paquete llega con retraso, se adelanta lo que se ha perdido por el camino: así los tirones de la red no se ven
     const late=lateness(m.h);if(S.state==='play'&&!(S.freeze>0))for(let left=late;left>1e-3;left-=1/120)coast(Math.min(left,1/120));
     smoothFrom(old,S);names=[0,1,2,3].map(i=>String(m.names[i]||'').slice(0,14));net.looks=m.looks;BAR=m.bar;target=m.target||target;net.stateAt=performance.now();
+    if(S.intro>1&&!cine)startCine('intro',null,clamp(INTRO-S.intro,0,INTRO));
   }
   else if(m.t==='end')showEnd(m.text);
 }
@@ -3629,8 +3653,8 @@ function coast(dt){
 }
 function startOnline(){
   if(!net.host){if(net.owner)toHost({t:'start',court:$('court').value,lvl:$('lvl').value,pts:$('pts').value,bar:$('bar').value});return}
-  story=null;liga=null;config();newGame();setNames();net.started=true;release();applyQuality();
-  broadcast({t:'start'});hide();paused=false;
+  story=null;liga=null;stopCine();config();newGame();setNames();S.intro=INTRO+.2;net.started=true;release();applyQuality();
+  broadcast({t:'start'});hide();paused=false;if(net.me>=0)startCine('intro');
   awake();
 }
 // pantalla siempre encendida durante la partida: si el móvil se apaga, se corta
