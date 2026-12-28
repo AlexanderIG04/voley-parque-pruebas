@@ -4,7 +4,7 @@ export default function createGame(env){
 const{window,document,localStorage,location,navigator,matchMedia,addEventListener,removeEventListener,setInterval,setTimeout,clearInterval,clearTimeout,requestAnimationFrame,fetch,WebSocket,Image,innerWidth,innerHeight,devicePixelRatio,history,getComputedStyle,THREE}=env;
 
 const $=id=>document.getElementById(id);
-const VERSION=116; // igual que en sw.js; se enseña como 1.61
+const VERSION=117; // igual que en sw.js; se enseña como 1.61
 const vname=v=>'1.'+v;
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -577,6 +577,7 @@ function step(dt){
       let lost=false; // si nadie de ese equipo lo lleva una persona, no siempre llegan a salvarlo
       if(off&&!S.hum[t*2]&&!S.hum[t*2+1])lost=Math.random()>clamp(lvlOf(t).speed-.55,.15,.55);
       Object.assign(S,{chain:0,dug:false,super:false,possess:t,touches:1,last:i,blocked:i,t:0,text:soft?'¡Toque de bloqueo! Quedan 2 toques':off?'¡Sale de las manos!':'¡BLOQUEO!',shake:.2,plan:lost?{giveup:t}:{},hard:false});
+      if(S.tut)S.tutHit={i,type:'block'};
       S.top=b.y;S.p[i].pose='block';S.p[i].blk=true;S.p[i].swing=.3;sfx('block');
     }
   }
@@ -2822,7 +2823,7 @@ function draw(){
   {const jg=cue?cue==='jump'||cue==='hit'&&!cf:smashNow||airSmash,dg=!!cue&&cue==='hit'&&cf,el=$('cue');
     jb.classList.toggle('go',jg);db.classList.toggle('go',dg);jb.classList.toggle('wait',!!cue&&!jg);db.classList.toggle('wait',!!cue&&!dg);
     const late=cue&&performance.now()-S.tut.nag<900;
-    const txt=!cue||cue==='done'?'':jg?(cue==='jump'?'① ¡Toca SALTA!':'② ¡Toca REMATA!'):dg?'② ¡Toca FINTA!':late?'¡Aún no! Espera…':'Espera… ⏳';
+    const txt=!cue||cue==='done'?'':jg?(cue==='jump'?(TUT[S.tut.n].kind==='block'?'🧱 ¡Toca SALTA!':'① ¡Toca SALTA!'):'② ¡Toca REMATA!'):dg?'② ¡Toca FINTA!':late?'¡Aún no! Espera…':'Espera… ⏳';
     el.hidden=!txt;if(el.textContent!==txt)el.textContent=txt;el.classList.toggle('now',jg||dg);el.classList.toggle('blue',dg)}
   aim.scale.setScalar(S.state==='serve'&&S.kind==='power'?2.2:1);
   const sc=S.score[0]+','+S.score[1];if($('score').dataset.v!==sc){$('score').dataset.v=sc;$('score').innerHTML=`<b class="b">${S.score[0]|0}</b><b class="r">${S.score[1]|0}</b>`}
@@ -3089,6 +3090,8 @@ function openGift(c,stars){
 
 }
 function leagues(quiet){
+  const won=CATS.filter((c,i)=>cleared[i]>=STAGES.length).length;
+  $('storyhint').textContent=won<CATS.length?`🎁 Desbloquea personajes · ${won}/${CATS.length}`:'✅ Personajes desbloqueados';
   $('matename').textContent=mateOk(mate,[])?'Con '+CHARS[mate]:'Compañero sorpresa';
   const here=leagueOf(rank.cups),L=LEAGUES[here],next=LEAGUES[here+1];
   $('cups').textContent=`🏆 ${rank.cups}  ⭐ ${rank.stars}`;
@@ -3184,6 +3187,8 @@ const TUT=[
     solo:'Ahora tú, a cámara lenta: espera a que se encienda <u>¡SALTA!</u> y después toca <u>¡REMATA!</u>'},
   {kind:'feint',title:'Finta',text:'Empieza igual: <u>① ¡SALTA!</u> y, ya arriba, en vez de rematar, <u>② FINTA</u> (el botón azul). El balón cae corto, pegado a la red.',
     solo:'Ahora tú, a cámara lenta: <u>¡SALTA!</u> cuando se encienda y después el azul, <u>FINTA</u>.'},
+  {kind:'block',title:'Bloqueo',text:'Cuando el rival remate, salta pegado a la barra. El juego se parará: toca <u>¡SALTA!</u> y tus manos tapan el balón.',
+    solo:'Ahora tú, a cámara lenta: toca <u>¡SALTA!</u> justo cuando se encienda.'},
   {kind:'end'}];
 function startTutorial(back){
   leaveRoom();save();liga=null;config();story=null;two=false;both=false;lvl=LV[0];target=99;BAR=2.7;
@@ -3204,18 +3209,19 @@ function tutSetup(){
   S.serving=kind==='move'?1:0;S.server=[0,0];setupServe();release();
   Object.assign(S,{text:'',chain:0,dug:false,first:false,super:false,hard:false,feint:false,blocked:-1,post:0,plan:{},smash:null,over:false,freeze:0});
   if(kind==='end'){paused=true;tutCard();return}
-  if(['recv','set','spike','feint'].includes(kind)){
+  if(['recv','set','spike','feint','block'].includes(kind)){
     const put=(i,x,z)=>Object.assign(S.p[i],{x,z}),ball=(x,y,z,tx,ty,tz,apex)=>{Object.assign(S.b,{x,y,z,g:G,fl:false,safe:false,age:0});Object.assign(S.b,launch(tx,ty,tz,apex));S.top=apex};
     put(1,-4.8,2.3);S.state='play';S.toss=null;S.rally=1;
     if(kind==='recv'){put(0,-3.8,-1.6);Object.assign(S,{possess:1,touches:1,last:2});ball(2.6,2.2,.6,-2.8,1,-.6,BAR+1.6)}
     else if(kind==='set'){put(0,-1.8,.6);Object.assign(S,{possess:0,touches:1,last:1,first:true});ball(-3.6,1.4,1.6,-.95,1.9,-.2,3.9)}
+    else if(kind==='block'){put(0,-.45,0);put(2,1.5,0);Object.assign(S,{possess:1,touches:3,last:2});ball(2.3,4.1,0,-2.6,R,0,4.25)} // remate del rival por encima de la barra
     else{put(0,-1.7,0);Object.assign(S,{possess:0,touches:2,last:1,first:true,chain:1});ball(-1.4,1.9,1.5,-.9,2.4,-.1,BAR+1.7)}
     S.freeze=1.6; // un momento para leer antes de que vuele
   }
   tutCard();
 }
 // remate y finta, paso a paso: la primera vez el juego se para en cada toque; la segunda va a cámara lenta
-const attackStep=()=>S.tut&&['spike','feint'].includes(TUT[S.tut.n].kind);
+const attackStep=()=>S.tut&&['spike','feint','block'].includes(TUT[S.tut.n].kind); // pasos con parón y cámara lenta
 function jumpSpot(){ // si saltara ahora, ¿cuándo y dónde le llegaría el balón a la mano?
   const b={...S.b,fl:false};let y=0,v=4.3;
   for(let t=1/60;t<1.5;t+=1/60){fly(b,1/60);v-=G/60;y=Math.max(0,y+v/60);if(b.vy<0&&b.y-y<=2.1)return{t,x:b.x,z:b.z}}
@@ -3225,6 +3231,11 @@ function tutHold(dt){
   const T=S.tut;if(!attackStep()||T.wait>0||S.state!=='play'){T.cue=null;return false}
   const p=S.p[0],inp=input[0],tap=inp.tap,air=p.y>0||p.vy>0,feint=TUT[T.n].kind==='feint',early=()=>{if(tap.jump||tap.def)T.nag=performance.now();inp.tap={}};
   if(T.cue==='done'){inp.tap={};return false}
+  if(TUT[T.n].kind==='block'){ // un solo toque: saltar justo antes de que el balón llegue a la barra
+    const t=S.b.vx<0?-S.b.x/S.b.vx:9;T.cue=t<=(T.rep?.45:.36)?'jump':'wait';
+    if(T.cue==='jump'&&tap.jump){inp.tap={jump:true};T.cue='done';return false}
+    early();return!T.rep&&T.cue==='jump';
+  }
   if(!air){
     if(T.cue!=='jump'){const c=jumpSpot();T.cue=c&&c.t<=(T.rep?.5:.42)?'jump':'wait';
       if(c){const k=Math.min(1,dt*5);p.x+=(Math.min(c.x-.15,-.35)-p.x)*k;p.z+=(c.z-p.z)*k}} // te coloca debajo: aquí solo se aprenden los toques
@@ -3245,13 +3256,14 @@ function tutStep(dt){
   if(kind==='move'){S.t=0;const p=S.p[0];T.walked+=Math.hypot(p.vx||0,p.vz||0)*dt;if(T.walked>4)say(1,'¡Perfecto!',1.2);return}
   const h=S.tutHit;S.tutHit=null;
   if(h&&h.i===0){
+    if(kind==='block')return h.type==='block'?say(1,T.rep?'¡Vaya muro!':'¡Bloqueado! Ahora tú solo.'):say(0,'Salta con las manos arriba, sin apartarte de la barra.');
     if(kind==='float')return h.type==='serve'?say(1,'¡Bien sacado!'):say(0,'Ese ha sido de potencia. Prueba con FLOTANTE.');
     if(kind==='power')return h.type==='jserve'?say(1,'¡Eso es potencia!'):say(0,'Ese ha sido flotante. Prueba con POTENCIA.');
     if(kind==='recv'||kind==='set')return say(1,S.judge&&S.judge.g===2?'¡PERFECTO!':'¡Bien!');
     if(kind==='spike')return h.type==='atk'?say(1,T.rep?'¡Remate!':'¡Eso es! Ahora tú solo.'):say(0,'Primero salta y, en el aire, toca ¡REMATA!');
     if(kind==='feint')return h.type==='atk'&&h.feint?say(1,T.rep?'¡Vaya finta!':'¡Eso es! Ahora tú solo.'):say(0,'En pleno salto, pulsa FINTA antes de golpear.');
   }
-  if(S.state==='tutwait')say(0,kind==='spike'||kind==='feint'?'Casi. Salta y vuelve a tocar en el aire.':'Casi. Vamos otra vez.',1.6);
+  if(S.state==='tutwait')say(0,kind==='spike'||kind==='feint'?'Casi. Salta y vuelve a tocar en el aire.':kind==='block'?'Casi. Salta justo cuando se encienda el botón.':'Casi. Vamos otra vez.',1.6);
 }
 function seenTutorial(){try{return!!localStorage.getItem('pruebas-voley-tutorial')}catch(e){return true}}
 function tutEnd(){
@@ -3317,7 +3329,7 @@ function editorSync(){
 }
 $('custom').onclick=()=>{if(watching)watch(false);editing=!editing;editorSync()};
 function syncUI(){
-  // EN PRUEBAS todos los momentos del parque están abiertos en partida libre y online; en el juego oficial se decidirá
+  // en partida libre y online solo hay parque de noche y pabellón; día, tarde y Campeones se juegan en el modo carrera
   const courts=document.querySelector('.seg[data-for=court]');
   if(courts&&courts.children&&courts.children.length)for(const b of Array.from(courts.children))if(b.dataset.v==='night')b.textContent='Noche';
   for(const b of $('roster').children){const c=+b.dataset.v,open=isOpen(c);b.disabled=!open;b.hidden=c===GORILA&&!open;b.classList.toggle('secret',!open&&c!==GORILA);
@@ -3510,7 +3522,7 @@ function accept(conn){
     if(!seat||net.seats.indexOf(seat)<0){sendTo(conn,{t:'gone'});return}
     if(seat.conn!==conn)return; // restos de la conexión anterior
     if(m.t==='ping')sendTo(conn,{t:'pong',ts:m.ts});
-    else if(m.t==='start'){if(seat===net.owner&&(!net.started||paused)){for(const[k,ok]of[['court',['day','dusk','night','party','hall']],['lvl',['0','1','2']],['pts',['7','11','21']],['bar',['2.3','2.7','3.1']]])if(ok.includes(m[k]))$(k).value=m[k];startOnline()}}
+    else if(m.t==='start'){if(seat===net.owner&&(!net.started||paused)){for(const[k,ok]of[['court',['night','hall']],['lvl',['0','1','2']],['pts',['7','11','21']],['bar',['2.3','2.7','3.1']]])if(ok.includes(m[k]))$(k).value=m[k];startOnline()}}
     else if(m.t==='bye'){gone();conn.close()}
     else if(m.t==='look'){seat.look=cleanLook(m.look,net.seats.indexOf(seat));if(net.started)setNames()}
     else if(m.t==='slot')moveSeat(net.seats.indexOf(seat),m.i|0);
