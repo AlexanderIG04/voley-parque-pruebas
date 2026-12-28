@@ -4,8 +4,8 @@ export default function createGame(env){
 const{window,document,localStorage,location,navigator,matchMedia,addEventListener,removeEventListener,setInterval,setTimeout,clearInterval,clearTimeout,requestAnimationFrame,fetch,WebSocket,Image,innerWidth,innerHeight,devicePixelRatio,history,getComputedStyle,THREE}=env;
 
 const $=id=>document.getElementById(id);
-const VERSION=117; // igual que en sw.js; se enseña como 1.61
-const vname=v=>'1.'+v;
+const VERSION=118; // igual que en sw.js; se enseña como 1.61
+const vname=v=>v>=118?'2.'+(v-118):'1.'+v; // la 2.0 es la versión 118
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
 // perf/atk: colocación y remate perfectos, sfail: saque fallado, pow: saque de potencia
@@ -1840,7 +1840,7 @@ function choosePose(p,i,moving){
     return S.t>.35?P.sad:P.stand;
   }
   if(p.dive>0||p.down>.3)return p.arm?P.diveR:P.dive;
-  if(S.state==='serve'&&i===serverI&&p.y===0)return S.toss===null?hitPose('hold',i):hitPose('toss',i);
+  if(S.state==='serve'&&i===serverI&&p.y===0)return S.toss===null?(isLefty(i)?righty.hold:P.hold):hitPose('toss',i); // el balón se sujeta con la mano buena: el diestro con la derecha
   if(p.blk&&p.swing>0)return P.blockHit; // manos firmes por encima de la red, sin gesto de remate
   if(p.swing>0){
     if(p.pose==='bump')return P.bumpHit;
@@ -2784,8 +2784,8 @@ function draw(){
   ball.position.set(b.x,b.y,b.z);
   if(S.state==='serve'){ // en el saque el balón sale de la mano
     const k=S.toss===null?0:clamp((S.t-S.toss)/.35,0,1);
-    if(k<1){const m=men[S.serving*2+S.server[S.serving]];m.root.updateMatrixWorld(true);
-      const bone=m.kk&&(m.kk.bones.handr||m.kk.bones.wristr);
+    if(k<1){const who=S.serving*2+S.server[S.serving],m=men[who],h=isLefty(who)?'l':'r';m.root.updateMatrixWorld(true);
+      const bone=m.kk&&(m.kk.bones['hand'+h]||m.kk.bones['wrist'+h]);
       const hand=bone?bone.getWorldPosition(new THREE.Vector3()):m.arms[0].el.localToWorld(new THREE.Vector3(0,-.36,0));
       hand.x-=side(S.serving)*.07;hand.y+=R*.9;
       ball.position.lerpVectors(hand,ball.position,k*k)}
@@ -2895,6 +2895,25 @@ document.addEventListener('visibilitychange',release);
 
 /* ---------- menú y bucle ---------- */
 let chosen=0,cat=0,endStory=null;
+/* novedades de la versión: se abren solas una vez a quien ya jugaba */
+const NEWS='2.0',NEWSKEY='pruebas-voley-novedades';
+const newsSeen=()=>{try{return localStorage.getItem(NEWSKEY)===NEWS}catch(e){return true}};
+function showNews(){$('news').hidden=false;try{localStorage.setItem(NEWSKEY,NEWS)}catch(e){}$('newsbtn').classList.remove('fresh')}
+/* enlace de amistad: …/?amigo=CÓDIGO */
+const INVITE='pruebas-voley-invita',codeFrom=v=>(String(v).match(/amigo=([A-Za-z0-9]{6})/)||[0,v])[1].trim().toUpperCase();
+{const c=new URLSearchParams(location.search).get('amigo');
+  if(c&&/^[A-Za-z0-9]{6}$/.test(c)){try{localStorage.setItem(INVITE,c.toUpperCase())}catch(e){}history.replaceState(null,'',location.pathname)}}
+let toastT=0;
+function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,4500)}
+async function acceptInvite(){
+  let c=null;try{c=localStorage.getItem(INVITE)}catch(e){}
+  if(!c)return;
+  const d=await club(c);if(!d)return; // sin conexión: se vuelve a intentar la próxima vez
+  try{localStorage.removeItem(INVITE)}catch(e){}
+  const f=d.friends.find(f=>f.code===c);
+  while($('boot'))await new Promise(r=>setTimeout(r,300)); // que el aviso salga ya dentro del juego, no detrás de la carga
+  toast(d.added&&f?`🤝 ¡${f.name} y tú ya sois amigos!`:c===d.code?'Ese enlace es el tuyo: pásaselo a un amigo.':'Ese enlace de amistad ya no vale.');
+}
 function screen(name){stopCine();if(name!=='settings')promo(false);unlockClose();$('tut').hidden=true;$('cue').hidden=true;
   if(name==='home'&&!net.on&&S){story=null;liga=null;S.tut=null;$('court').value='night';S.court=LEAGUES[leagueOf(rank.cups)].court} // el fondo es la arena de tu liga
   if(name==='home')$('roadbox').hidden=true;document.body.classList.add('inmenu');
@@ -3065,12 +3084,15 @@ let clubBusy=false;
 async function club(add){
   if(clubBusy&&!add)return;clubBusy=true;
   const msg=t=>{$('clubmsg').textContent=t};
+  let res=null;
   try{const r=await fetch(CLUB,{method:'POST',body:JSON.stringify({id:yo.id,key:yo.key,name:ligaNick(),cups:rank.cups,look:myLook(),add})}),d=await r.json();
     if(!r.ok)throw d.error||'';
     yo.code=d.code;yo.friends=d.friends;keepYo();
     msg(add?(d.added?'¡Amigo añadido!':'No existe ese código.'):'');if(add&&d.added)$('fcode').value='';
+    res=d;
   }catch(e){msg(typeof e==='string'&&e?e:'Sin conexión: se muestran los últimos datos.')}
   clubBusy=false;const at=$('menu').dataset.screen;if(at==='home')leagues(true);else if(at==='friends')clubView();
+  return res;
 }
 function clubView(){
   $('mycode').textContent=yo.code||'······';
@@ -3080,8 +3102,18 @@ function clubView(){
     for(const[t,v]of parts){const e=document.createElement(t);e.textContent=v;d.append(e)}return d}));
   if(!yo.friends.length){const p=document.createElement('small');p.textContent='Pásale tu código a un amigo, o añade el suyo.';$('ranking').append(p)}
 }
-$('fadd').onclick=()=>{const c=$('fcode').value.trim().toUpperCase();if(c.length!==6)return $('clubmsg').textContent='El código tiene 6 letras o números.';
+$('fadd').onclick=()=>{const c=codeFrom($('fcode').value);if(c.length!==6)return $('clubmsg').textContent='El código tiene 6 letras o números.';
   if(c===yo.code)return $('clubmsg').textContent='Ese es tu propio código.';$('clubmsg').textContent='Buscando…';club(c)};
+$('invite').onclick=async()=>{
+  if(!yo.code)await club();
+  if(!yo.code)return $('clubmsg').textContent='Necesitas conexión para crear tu enlace.';
+  const url=location.origin+location.pathname+'?amigo='+yo.code,text=`¡Juega conmigo a Volley Park! Toca el enlace y nos hacemos amigos.`;
+  try{if(navigator.share)return await navigator.share({title:'Volley Park',text,url});
+    await navigator.clipboard.writeText(url);$('clubmsg').textContent='Enlace copiado: pégalo en un chat.'}
+  catch(e){if(e.name!=='AbortError')$('clubmsg').textContent=url}
+};
+$('newsbtn').onclick=showNews;$('newsok').onclick=()=>$('news').hidden=true;
+$('newstut').onclick=()=>{$('news').hidden=true;startTutorial('home')};
 $('copycode').onclick=async()=>{try{await navigator.clipboard.writeText(yo.code);$('clubmsg').textContent='Código copiado.'}catch(e){$('clubmsg').textContent='Apunta el código: '+yo.code}};
 function openGift(c,stars){
   rank.got.push(c);rank.stars+=stars;keep();
@@ -3826,6 +3858,9 @@ function start(d){
   requestAnimationFrame(loop);
   boot();
   if($('menu').dataset.screen==='home'&&$('menu').style.display!=='none'){for(const b of $('tabs').children)b.classList.toggle('on',b.dataset.go==='home');document.body.classList.add('inmenu');S.court=LEAGUES[leagueOf(rank.cups)].court;leagues();club()}
+  $('newsbtn').classList.toggle('fresh',!newsSeen());
+  if(!newsSeen()&&seenTutorial()&&paused)showNews();
+  acceptInvite();
 }
 window.claude?.hot?.snapshot(()=>({S,paused,v:Object.fromEntries(FIELDS.map(f=>[f,$(f).value]))}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

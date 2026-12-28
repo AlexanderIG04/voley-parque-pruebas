@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <title>Volley Park PRUEBAS</title>
 <meta name="apple-mobile-web-app-title" content="Volley Park">
+<meta name="description" content="Vóley 2 contra 2 en el parque, con un columpio como red. Juega gratis desde el móvil.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Volley Park · vóley 2 contra 2">
+<meta property="og:description" content="Un columpio como red, tus amigos y el camino de copas. Juega gratis desde el móvil.">
+<meta property="og:url" content="https://alexanderig04.github.io/voley-parque-pruebas/">
+<meta property="og:image" content="https://alexanderig04.github.io/voley-parque-pruebas/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="Juego de vóley en 3D, dos contra dos, con la barra de un columpio como red alta y cámara de dron. Joystick táctil, ataques cargados, planchas y bloqueos, contra la máquina o entre dos en un teclado.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
@@ -373,6 +382,20 @@ body.inmenu #btns,body.inmenu #zone,body.inmenu #pausebtn,body.inmenu #score,bod
 #rotate{display:none;position:fixed;inset:0;z-index:300;background:#0a1a30;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:900 22px system-ui;text-align:center}
 #rotate i{font-style:normal;font-size:72px}
 @media(orientation:landscape) and (max-height:560px) and (pointer:coarse){body:not(:has(input:focus,textarea:focus)) #rotate{display:flex}} /* con el teclado abierto no salta */
+#newsbtn{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 204px);z-index:4;width:64px;height:58px;border-radius:16px;border:3px solid var(--ink);background:linear-gradient(#ff5d7a,#c9284a);color:#fff;font:900 9.5px system-ui,sans-serif;box-shadow:0 4px 0 #0007;text-shadow:0 1px 2px #000b;padding:0}
+#newsbtn i{display:block;font-style:normal;font-size:24px;line-height:28px}
+#newsbtn.fresh::after{content:'';position:absolute;top:-6px;right:-6px;width:14px;height:14px;border-radius:50%;background:#ffd21a;border:2px solid #fff;animation:beat 1s ease-in-out infinite alternate}
+#news{position:fixed;inset:0;z-index:9;background:#050a1ee6;display:flex;align-items:center;justify-content:center;padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));font-family:system-ui,sans-serif}
+#news[hidden]{display:none}
+#news>div{width:min(420px,100%);max-height:100%;display:flex;flex-direction:column;gap:10px;background:linear-gradient(#2350a8,#101a3a);border:3px solid var(--ink);border-radius:20px;padding:14px;color:#fff}
+#news h2{margin:0;text-align:center;font-size:24px}#news h2 small{display:block;font-size:13px;color:#ffd34d}
+#news ul{list-style:none;margin:0;padding:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
+#news li{background:#0004;border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.35}#news li b{display:block;font-size:14px;color:#ffd34d}
+#news .big{margin:0}
+.soonsub{margin:12px 20px;text-align:center;font-weight:800;color:#fff}
+#invite{width:100%;margin:8px 0}
+#toast{position:fixed;left:14px;right:14px;top:calc(12px + env(safe-area-inset-top));z-index:80;background:#1f9d55;border:3px solid var(--ink);border-radius:14px;padding:12px;color:#fff;font:900 15px system-ui,sans-serif;text-align:center}
+#toast[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -417,6 +440,7 @@ body.inmenu #btns,body.inmenu #zone,body.inmenu #pausebtn,body.inmenu #score,bod
 <div id="cue" hidden></div>
 <div id="menu" data-screen="home"><div id="card">
 <section class="screen" data-name="home">
+  <button type="button" id="newsbtn" aria-label="Novedades"><i>📣</i>Novedades</button>
   <header class="top">
   <svg id="logo" viewBox="0 0 330 112" role="img" aria-label="Volley Park">
 <g stroke-linecap="round" fill="none"><path d="M6 38H30M2 56H24M8 74H32" stroke="#ffd34d" stroke-width="6"/></g>
@@ -476,6 +500,7 @@ body.inmenu #btns,body.inmenu #zone,body.inmenu #pausebtn,body.inmenu #score,bod
 
 <section class="screen" data-name="shop">
   <p class="soon">Próximamente</p>
+  <p class="soonsub">Guarda tus ⭐: pronto podrás canjearlas.</p>
 </section>
 
 <section class="screen" data-name="quick">
@@ -497,7 +522,8 @@ body.inmenu #btns,body.inmenu #zone,body.inmenu #pausebtn,body.inmenu #score,bod
     <b>🏆 Clasificación</b>
     <div id="ranking"></div>
     <div class="cl"><span>Tu código <strong id="mycode">······</strong></span><button type="button" class="alt" id="copycode">Copiar</button></div>
-    <div class="cl"><input id="fcode" maxlength="6" placeholder="CÓDIGO DE UN AMIGO" autocapitalize="characters" autocomplete="off" aria-label="Código de un amigo"><button type="button" class="alt" id="fadd">Añadir</button></div>
+    <button type="button" class="alt" id="invite">📲 Invitar con un enlace</button>
+    <div class="cl"><input id="fcode" maxlength="200" placeholder="CÓDIGO O ENLACE" autocapitalize="characters" autocomplete="off" aria-label="Código de un amigo"><button type="button" class="alt" id="fadd">Añadir</button></div>
     <p id="clubmsg" role="status"></p>
   </div>
   <div class="panel">
@@ -598,6 +624,21 @@ body.inmenu #btns,body.inmenu #zone,body.inmenu #pausebtn,body.inmenu #score,bod
 </nav>
 </div>
 <div id="vs" hidden></div>
+<div id="toast" hidden role="status"></div>
+<div id="news" hidden role="dialog" aria-label="Novedades"><div>
+  <h2>📣 Novedades<small>Volley Park 2.0</small></h2>
+  <ul>
+    <li><b>🏆 Modo carrera</b>Gana copas, sube por cuatro arenas y abre cofres con estrellas. Cuanto más arriba, más difícil.</li>
+    <li><b>🤝 Amigos</b>Invita con un enlace y compite en la clasificación de copas.</li>
+    <li><b>🎬 Cinemáticas</b>Presentación de las parejas y celebración de los campeones.</li>
+    <li><b>🏐 Juego</b>Ahora en vertical, con más velocidad. Los diestros sacan con la derecha y los zurdos con la izquierda.</li>
+    <li><b>🎓 Tutorial</b>Paso a paso, y ahora también enseña a bloquear.</li>
+    <li><b>✨ Nuevo aspecto</b>Menús, chándales, campo de Campeones y pabellón renovados.</li>
+    <li><b>🛒 Tienda</b>Próximamente. ¡Ve guardando estrellas!</li>
+  </ul>
+  <button type="button" class="big" id="newsok">¡A jugar!</button>
+  <button type="button" class="alt" id="newstut">🎓 Ver el tutorial</button>
+</div></div>
 <div id="chest" hidden></div>
 <button type="button" id="pausebtn" aria-label="Pausa">⏸</button>
 <div id="rotate"><i>📱</i><b>Pon el móvil en vertical</b></div>
@@ -613,8 +654,8 @@ body.inmenu #btns,body.inmenu #zone,body.inmenu #pausebtn,body.inmenu #score,bod
 <div id="newver" role="alertdialog" aria-modal="true" aria-labelledby="newtitle" hidden><div><h3 id="newtitle">🆕 ¡Hay una versión nueva!</h3><p id="newtext"></p><button type="button" class="big" id="newgo">Actualizar ahora</button></div></div>
 <script>
 const $=id=>document.getElementById(id);
-const VERSION=117; // igual que en sw.js; se enseña como 1.61
-const vname=v=>'1.'+v;
+const VERSION=118; // igual que en sw.js; se enseña como 1.61
+const vname=v=>v>=118?'2.'+(v-118):'1.'+v; // la 2.0 es la versión 118
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
 // perf/atk: colocación y remate perfectos, sfail: saque fallado, pow: saque de potencia
@@ -2449,7 +2490,7 @@ function choosePose(p,i,moving){
     return S.t>.35?P.sad:P.stand;
   }
   if(p.dive>0||p.down>.3)return p.arm?P.diveR:P.dive;
-  if(S.state==='serve'&&i===serverI&&p.y===0)return S.toss===null?hitPose('hold',i):hitPose('toss',i);
+  if(S.state==='serve'&&i===serverI&&p.y===0)return S.toss===null?(isLefty(i)?righty.hold:P.hold):hitPose('toss',i); // el balón se sujeta con la mano buena: el diestro con la derecha
   if(p.blk&&p.swing>0)return P.blockHit; // manos firmes por encima de la red, sin gesto de remate
   if(p.swing>0){
     if(p.pose==='bump')return P.bumpHit;
@@ -3393,8 +3434,8 @@ function draw(){
   ball.position.set(b.x,b.y,b.z);
   if(S.state==='serve'){ // en el saque el balón sale de la mano
     const k=S.toss===null?0:clamp((S.t-S.toss)/.35,0,1);
-    if(k<1){const m=men[S.serving*2+S.server[S.serving]];m.root.updateMatrixWorld(true);
-      const bone=m.kk&&(m.kk.bones.handr||m.kk.bones.wristr);
+    if(k<1){const who=S.serving*2+S.server[S.serving],m=men[who],h=isLefty(who)?'l':'r';m.root.updateMatrixWorld(true);
+      const bone=m.kk&&(m.kk.bones['hand'+h]||m.kk.bones['wrist'+h]);
       const hand=bone?bone.getWorldPosition(new THREE.Vector3()):m.arms[0].el.localToWorld(new THREE.Vector3(0,-.36,0));
       hand.x-=side(S.serving)*.07;hand.y+=R*.9;
       ball.position.lerpVectors(hand,ball.position,k*k)}
@@ -3504,6 +3545,25 @@ document.addEventListener('visibilitychange',release);
 
 /* ---------- menú y bucle ---------- */
 let chosen=0,cat=0,endStory=null;
+/* novedades de la versión: se abren solas una vez a quien ya jugaba */
+const NEWS='2.0',NEWSKEY='pruebas-voley-novedades';
+const newsSeen=()=>{try{return localStorage.getItem(NEWSKEY)===NEWS}catch(e){return true}};
+function showNews(){$('news').hidden=false;try{localStorage.setItem(NEWSKEY,NEWS)}catch(e){}$('newsbtn').classList.remove('fresh')}
+/* enlace de amistad: …/?amigo=CÓDIGO */
+const INVITE='pruebas-voley-invita',codeFrom=v=>(String(v).match(/amigo=([A-Za-z0-9]{6})/)||[0,v])[1].trim().toUpperCase();
+{const c=new URLSearchParams(location.search).get('amigo');
+  if(c&&/^[A-Za-z0-9]{6}$/.test(c)){try{localStorage.setItem(INVITE,c.toUpperCase())}catch(e){}history.replaceState(null,'',location.pathname)}}
+let toastT=0;
+function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,4500)}
+async function acceptInvite(){
+  let c=null;try{c=localStorage.getItem(INVITE)}catch(e){}
+  if(!c)return;
+  const d=await club(c);if(!d)return; // sin conexión: se vuelve a intentar la próxima vez
+  try{localStorage.removeItem(INVITE)}catch(e){}
+  const f=d.friends.find(f=>f.code===c);
+  while($('boot'))await new Promise(r=>setTimeout(r,300)); // que el aviso salga ya dentro del juego, no detrás de la carga
+  toast(d.added&&f?`🤝 ¡${f.name} y tú ya sois amigos!`:c===d.code?'Ese enlace es el tuyo: pásaselo a un amigo.':'Ese enlace de amistad ya no vale.');
+}
 function screen(name){stopCine();if(name!=='settings')promo(false);unlockClose();$('tut').hidden=true;$('cue').hidden=true;
   if(name==='home'&&!net.on&&S){story=null;liga=null;S.tut=null;$('court').value='night';S.court=LEAGUES[leagueOf(rank.cups)].court} // el fondo es la arena de tu liga
   if(name==='home')$('roadbox').hidden=true;document.body.classList.add('inmenu');
@@ -3674,12 +3734,15 @@ let clubBusy=false;
 async function club(add){
   if(clubBusy&&!add)return;clubBusy=true;
   const msg=t=>{$('clubmsg').textContent=t};
+  let res=null;
   try{const r=await fetch(CLUB,{method:'POST',body:JSON.stringify({id:yo.id,key:yo.key,name:ligaNick(),cups:rank.cups,look:myLook(),add})}),d=await r.json();
     if(!r.ok)throw d.error||'';
     yo.code=d.code;yo.friends=d.friends;keepYo();
     msg(add?(d.added?'¡Amigo añadido!':'No existe ese código.'):'');if(add&&d.added)$('fcode').value='';
+    res=d;
   }catch(e){msg(typeof e==='string'&&e?e:'Sin conexión: se muestran los últimos datos.')}
   clubBusy=false;const at=$('menu').dataset.screen;if(at==='home')leagues(true);else if(at==='friends')clubView();
+  return res;
 }
 function clubView(){
   $('mycode').textContent=yo.code||'······';
@@ -3689,8 +3752,18 @@ function clubView(){
     for(const[t,v]of parts){const e=document.createElement(t);e.textContent=v;d.append(e)}return d}));
   if(!yo.friends.length){const p=document.createElement('small');p.textContent='Pásale tu código a un amigo, o añade el suyo.';$('ranking').append(p)}
 }
-$('fadd').onclick=()=>{const c=$('fcode').value.trim().toUpperCase();if(c.length!==6)return $('clubmsg').textContent='El código tiene 6 letras o números.';
+$('fadd').onclick=()=>{const c=codeFrom($('fcode').value);if(c.length!==6)return $('clubmsg').textContent='El código tiene 6 letras o números.';
   if(c===yo.code)return $('clubmsg').textContent='Ese es tu propio código.';$('clubmsg').textContent='Buscando…';club(c)};
+$('invite').onclick=async()=>{
+  if(!yo.code)await club();
+  if(!yo.code)return $('clubmsg').textContent='Necesitas conexión para crear tu enlace.';
+  const url=location.origin+location.pathname+'?amigo='+yo.code,text=`¡Juega conmigo a Volley Park! Toca el enlace y nos hacemos amigos.`;
+  try{if(navigator.share)return await navigator.share({title:'Volley Park',text,url});
+    await navigator.clipboard.writeText(url);$('clubmsg').textContent='Enlace copiado: pégalo en un chat.'}
+  catch(e){if(e.name!=='AbortError')$('clubmsg').textContent=url}
+};
+$('newsbtn').onclick=showNews;$('newsok').onclick=()=>$('news').hidden=true;
+$('newstut').onclick=()=>{$('news').hidden=true;startTutorial('home')};
 $('copycode').onclick=async()=>{try{await navigator.clipboard.writeText(yo.code);$('clubmsg').textContent='Código copiado.'}catch(e){$('clubmsg').textContent='Apunta el código: '+yo.code}};
 function openGift(c,stars){
   rank.got.push(c);rank.stars+=stars;keep();
@@ -4433,6 +4506,9 @@ function start(d){
   requestAnimationFrame(loop);
   boot();
   if($('menu').dataset.screen==='home'&&$('menu').style.display!=='none'){for(const b of $('tabs').children)b.classList.toggle('on',b.dataset.go==='home');document.body.classList.add('inmenu');S.court=LEAGUES[leagueOf(rank.cups)].court;leagues();club()}
+  $('newsbtn').classList.toggle('fresh',!newsSeen());
+  if(!newsSeen()&&seenTutorial()&&paused)showNews();
+  acceptInvite();
 }
 window.claude?.hot?.snapshot(()=>({S,paused,v:Object.fromEntries(FIELDS.map(f=>[f,$(f).value]))}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
