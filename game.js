@@ -4,7 +4,7 @@ export default function createGame(env){
 const{window,document,localStorage,location,navigator,matchMedia,addEventListener,removeEventListener,setInterval,setTimeout,clearInterval,clearTimeout,requestAnimationFrame,fetch,WebSocket,Image,innerWidth,innerHeight,devicePixelRatio,history,getComputedStyle,THREE}=env;
 
 const $=id=>document.getElementById(id);
-const VERSION=115; // igual que en sw.js; se enseña como 1.61
+const VERSION=116; // igual que en sw.js; se enseña como 1.61
 const vname=v=>'1.'+v;
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -936,8 +936,6 @@ const P={
   cockPow:{k:1.0,lean:-.55,tw:.95,l:[-2.9,.2,-.05],r:[-3.0,.75,-2.3]},    // carga exagerada
   smashPow:{k:.8,lean:.85,tw:-.8,l:[.35,.6,-.9],r:[-1.25,.05,0]},         // descarga con todo el cuerpo
   cheer:{k:.1,lean:-.05,l:[-2.8,.7,-.3],r:[-2.8,.7,-.3]},
-  cry:{k:.45,lean:.12,nod:.05,l:[-1.3,-.28,-2.1],r:[-1.3,-.28,-2.1]},   // los que pierden: las manos a la cara
-  cryLow:{k:1.55,lean:.2,nod:.1,l:[-1.3,-.28,-2.1],r:[-1.3,-.28,-2.1]}, // y el otro, hundido en cuclillas
   blockHit:{k:.15,lean:.22,l:[-2.55,.2,-.02],r:[-2.55,.2,-.02]},        // bloqueo: empuja el balón hacia abajo con las dos manos
   siuAir:{k:1.1,lean:-.1,l:[-2.7,.9,-.2],r:[-2.7,.9,-.2]},
   siuLand:{k:1.25,lean:.15,spread:.3,l:[.3,.85,-.05],r:[.3,.85,-.05]},
@@ -1834,9 +1832,7 @@ const party=i=>S.state==='point'&&S.t>.3&&team(i)===S.serving&&S.p[i].dive<=0&&S
 const isLefty=i=>{const l=lookOf(i);return l.c===CUSTOM&&!!l.cu&&l.cu[9]===1};
 const righty={};for(const k of['hold','toss','cock','smash','cockPow','smashPow'])righty[k]={...P[k],l:P[k].r,r:P[k].l,tw:-(P[k].tw||0)};
 const hitPose=(k,i)=>isLefty(i)?P[k]:righty[k];
-const loser=i=>!!cine&&cine.type==='end'&&team(i)!==S.serving;
 function choosePose(p,i,moving){
-  if(loser(i))return i%2?P.cryLow:P.cry;
   const t=team(i),b=S.b,serverI=S.serving*2+S.server[S.serving];
   if(S.state==='point'){
     if(party(i))return moveOf(i).pose;
@@ -2416,13 +2412,22 @@ function buildHall(){
   const flat=(w,d,m,y)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);o.rotation.x=-Math.PI/2;o.position.y=y;o.receiveShadow=true;scene.add(o)};
   const lam=map=>new THREE.MeshLambertMaterial({map});
   flat(21,19,new THREE.MeshLambertMaterial({color:0x3f87a3}),-.012); // el mismo suelo en todo el pabellón
-  { const paint=(w,d,c,x,z)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshLambertMaterial({color:c}));o.rotation.x=-Math.PI/2;o.position.set(x,-.006,z);o.receiveShadow=true;scene.add(o)};
-    for(const k of[-1,1]){paint(20.8,.09,0xe8783c,0,k*4.9);paint(.09,9.8,0xe8783c,k*8.6,0);paint(.06,19,0xd9c84a,k*7.1,0)} }
+  { const m=80,GL=9.35,SL=5.55,PW=1.55,AR=3.6; // líneas de fútbol sala: van por debajo de la pista de vóley, que las tapa
+    const lines=texture(21*m,19*m,g=>{const X=x=>(x+10.5)*m,Z=z=>(z+9.5)*m,seg=(a,b,c,d)=>{g.beginPath();g.moveTo(X(a),Z(b));g.lineTo(X(c),Z(d));g.stroke()},
+        arc=(x,z,r,a,b)=>{g.beginPath();g.arc(X(x),Z(z),r*m,a,b);g.stroke()},dot=(x,z)=>{g.beginPath();g.arc(X(x),Z(z),.09*m,0,7);g.fill()},Q=Math.PI/2;
+      g.strokeStyle=g.fillStyle='#f4f6f8';g.lineWidth=.08*m;
+      g.strokeRect(X(-GL),Z(-SL),2*GL*m,2*SL*m);seg(0,-SL,0,SL);arc(0,0,1.8,0,7);
+      for(const k of[-1,1]){const x=k*GL,face=k<0?0:2*Q; // área: un cuarto de círculo desde cada poste y una recta
+        arc(x,-PW,AR,k<0?-Q:2*Q,k<0?0:3*Q);arc(x,PW,AR,k<0?0:Q,k<0?Q:2*Q);seg(x-k*AR,-PW,x-k*AR,PW);
+        dot(x-k*AR,0);dot(k*(GL-5.6),0);
+        for(const j of[-1,1])arc(x,j*SL,.3,Math.atan2(-j,0)+(k*j>0?-Q:0),Math.atan2(-j,0)+(k*j>0?0:Q))}});
+    const o=new THREE.Mesh(new THREE.PlaneGeometry(21,19),new THREE.MeshLambertMaterial({map:lines,transparent:true,depthWrite:false}));o.rotation.x=-Math.PI/2;o.position.y=-.006;o.receiveShadow=true;scene.add(o) }
   const M=100,X=x=>(x+5.1)*M,Z=z=>(z+4)*M;
   flat(10.2,8,lam(texture(1020,800,(g,w,h)=>{ // la pista, marcada sobre ese suelo
     g.fillStyle='#3f87a3';g.fillRect(0,0,w,h);
     g.fillStyle='#e8803a';g.fillRect(X(-HX),Z(-HZ),2*HX*M,2*HZ*M);
     g.fillStyle='#f09448';for(const k of[-1,1])g.fillRect(X(k<0?-1.67:0),Z(-HZ),1.67*M,2*HZ*M);
+    g.strokeStyle='#f4f6f8';g.lineWidth=8;for(const k of[-1,1]){g.beginPath();g.moveTo(X(0),Z(k*HZ));g.lineTo(X(0),Z(k*4));g.stroke()} // la línea central de fútbol sala llega hasta la banda, a la altura de la de vóley
     g.strokeStyle='#fff';g.lineWidth=7;g.strokeRect(X(-HX),Z(-HZ),2*HX*M,2*HZ*M);
     for(const x of[-1.67,0,1.67]){g.beginPath();g.moveTo(X(x),Z(-HZ));g.lineTo(X(x),Z(HZ));g.stroke()}
     g.setLineDash([20,16]);for(const x of[-1.67,1.67])for(const k of[-1,1]){g.beginPath();g.moveTo(X(x),Z(k*HZ));g.lineTo(X(x),Z(k*(HZ+1.1)));g.stroke()}
@@ -2666,19 +2671,6 @@ let dizzy=[];
 function starTexture(){return texture(64,64,g=>{g.translate(32,33);g.beginPath();
   for(let i=0;i<10;i++){const a=i*Math.PI/5,r=i%2?12:29;g.lineTo(Math.sin(a)*r,-Math.cos(a)*r)}
   g.closePath();g.fillStyle='#ffe23a';g.fill();g.lineWidth=4;g.lineJoin='round';g.strokeStyle='#10131f';g.stroke()})}
-let tears=[];
-function drawTears(){ // lagrimones de los que pierden
-  if(!tears.length){if(!(cine&&cine.type==='end'))return;
-    const map=texture(64,64,g=>{g.fillStyle='#7fd4ff';g.strokeStyle='#eaf8ff';g.lineWidth=5;g.beginPath();g.moveTo(32,4);g.quadraticCurveTo(58,40,48,52);g.quadraticCurveTo(32,68,16,52);g.quadraticCurveTo(6,40,32,4);g.fill();g.stroke()});
-    tears=[0,1,2,3].map(()=>[0,1,2,3,4,5].map(()=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map,transparent:true,depthWrite:false}));scene.add(s);return s}))}
-  const t=performance.now()/1000;
-  tears.forEach((set,i)=>{const on=loser(i),m=men[i];
-    if(on){const head=m.kk?m.kk.bones.head:m.head;head.updateWorldMatrix(true,false);head.getWorldPosition(va)}
-    set.forEach((s,n)=>{s.visible=on;if(!on)return;const u=(t*1.3+n/6*2+i*.37)%1,k=n%2?1:-1,a=m.body.rotation.y,fx=Math.sin(a),fz=Math.cos(a);
-      const out=.3+u*.28; // saltan hacia los lados y caen
-      s.position.set(va.x+fx*.42+fz*k*out,va.y+.3+u*.22-u*u*.85,va.z+fz*.42-fx*k*out);
-      s.scale.setScalar(.21*(1-u*.4));s.material.opacity=Math.min(1,(1-u)*3)})});
-}
 function drawDizzy(){
   if(!dizzy.length){const map=starTexture();
     dizzy=[0,1,2,3].map(()=>[0,1,2,3,4].map(()=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map,depthTest:false,transparent:true}));s.renderOrder=6;scene.add(s);return s}))}
@@ -2734,7 +2726,6 @@ function draw(){
     m.body.rotation.x=flat*1.4;m.body.position.y=flat*.2;
     m.body.rotation.z=0;m.body.position.x=m.body.position.z=0;
     m.tag.position.set(0,0,0);
-    if(loser(i)){const sob=Math.max(0,Math.sin(now/170+i*2))*Math.max(0,Math.sin(now/900+i));m.body.rotation.set(.03+sob*.07,m.body.rotation.y,0);m.body.position.y=sob*.035} // sollozos a rachas
     if(party(i)){const a=moveOf(i),yaw=a.face!==undefined?a.face:Math.atan2(camera.position.x-p.x-(a.ox||0),camera.position.z-p.z-(a.oz||0))+(a.yaw||0); // celebran mirando a la cámara (o al compañero)
       const rx=a.rx||0,rz=a.rz||0,c=.72,ox=c*Math.sin(rz)*Math.cos(rx)+(a.dx||0),oz=-c*Math.sin(rx); // giran por la cintura, no por los pies
       m.body.rotation.set(rx,yaw,rz);
@@ -2842,7 +2833,7 @@ function draw(){
   $('sub').textContent=paused||S.tut?'':smashNow?'¡Salta cuando el aro se cierre!':airSmash?'¡Toca otra vez: REMATA o FINTA!':S.state==='serve'?(!mine.includes(serverI)?'Saca '+names[serverI]+'…':S.toss===null?'Muévete por la zona de saque · SALTO para lanzar':!S.kind?'REMATE: potencia · DEFENDER: flotante':''):'';
   playEvents();drawRef();placeCamera();menuView();if(cine)cineStep();
   if(hallEnds)for(const n of[-1,1])hallEnds[n].visible=camera.position.x*n<7.5; /* fuera la portería del fondo desde el que se mira */
-  drawTears();drawDizzy();syncCrowd();drawFx();renderer.render(scene,camera);
+  drawDizzy();syncCrowd();drawFx();renderer.render(scene,camera);
 }
 
 /* ---------- controles ---------- */
@@ -3032,12 +3023,13 @@ function cineStep(){
   else{S.t+=dt;const u=ease(Math.min(1,t/5)),d=myTeam()?-1:1,w=S.serving*2,
       a=-.34+.46*u,dist=7.4-1.3*u,cx=-d*2.4; // la cámara gira despacio alrededor de la pareja, con la red detrás
     camera.position.set(cx-d*Math.cos(a)*dist,3.45-.4*u,Math.sin(a)*dist);camera.lookAt(cx+d*.7,1.1,0);
-    for(let n=0;n<4;n++)men[n].body.rotation.y=Math.atan2(camera.position.x-S.p[n].x,camera.position.z-S.p[n].z)} // los cuatro de cara
+    for(let n=0;n<4;n++)men[n].root.visible=n===w||n===w+1; // solo salen los campeones
+    for(const n of[w,w+1])men[n].body.rotation.y=Math.atan2(camera.position.x-S.p[n].x,camera.position.z-S.p[n].z)}
   if(t>(cine.type==='intro'?INTRO:5.5))endCine();
 }
 function poseEnd(w){
   const d=myTeam()?-1:1,pos=[[-2.4,-.62],[-2.4,.62],[1.5,-1.75],[1.5,1.75]];
-  // ganadores delante de la red celebrando; perdedores al otro lado, cabizbajos
+  // los ganadores celebran delante de la red; los perdedores no salen en la cinemática
   const order=w?[2,3,0,1]:[0,1,2,3];
   order.forEach((i,k)=>Object.assign(S.p[i],{x:d*pos[k][0],y:0,z:pos[k][1],vx:0,vz:0,swing:0,spike:0,dive:0,down:0,blk:false}));
   S.state='point';S.serving=w;S.t=.4;S.over=true;S.smash=null;S.clash=false;S.six=false;S.emo=[];S.emo[w*2]=1;S.emo[w*2+1]=2;
