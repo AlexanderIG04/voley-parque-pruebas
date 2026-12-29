@@ -4,7 +4,7 @@ export default function createGame(env){
 const{window,document,localStorage,location,navigator,matchMedia,addEventListener,removeEventListener,setInterval,setTimeout,clearInterval,clearTimeout,requestAnimationFrame,fetch,WebSocket,Image,innerWidth,innerHeight,devicePixelRatio,history,getComputedStyle,THREE}=env;
 
 const $=id=>document.getElementById(id);
-const VERSION=123; // igual que en sw.js; se enseña como 1.61
+const VERSION=124; // igual que en sw.js; se enseña como 1.61
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -1116,10 +1116,15 @@ function matePicker(box,rivals){
     if(c<0)b.innerHTML='<i>🎲</i>';else{const im=document.createElement('img');im.alt='';im.dataset.thumb=c;const src=document.querySelector(`#roster [data-v="${c}"] img`)?.src;if(src)im.src=src;b.append(im)}
     const t=document.createElement('span');t.textContent=label;b.append(t);
     b.disabled=c>=0&&rivals.includes(c);if(b.disabled)t.textContent='Rival';
-    b.onclick=()=>{mate=c;try{localStorage.setItem('pruebas-voley-pareja',c)}catch(e){}matePicker(box,rivals);if(box.id==='cmate')$('matename').textContent=c<0?'Compañero sorpresa':'Con '+CHARS[c]};return b};
-  const title=document.createElement('b');title.textContent='Tu compañero';
+    b.onclick=()=>{mate=c;try{localStorage.setItem('pruebas-voley-pareja',c)}catch(e){}box.dataset.open='';matePicker(box,rivals);if(box.id==='cmate')$('matename').textContent=c<0?'Compañero sorpresa':'Con '+CHARS[c]};return b};
+  // desplegable: cerrado solo ocupa una línea con quién va contigo
+  const cur=mateOk(mate,rivals)?mate:-1,open=box.dataset.open==='1';
+  const title=document.createElement('button');title.type='button';title.className='matesel';title.setAttribute('aria-expanded',open);
+  const face0=chip(cur,cur<0?'Sorpresa':CHARS[cur]).firstChild,txt=document.createElement('span'),arrow=document.createElement('em');
+  txt.innerHTML='<small>Tu compañero</small>';txt.append(cur<0?'Sorpresa':CHARS[cur]);arrow.textContent=open?'Cerrar ▴':'Cambiar ▾';title.append(face0,txt,arrow);
+  title.onclick=()=>{box.dataset.open=open?'':'1';matePicker(box,rivals)};
   const row=document.createElement('div');row.append(chip(-1,'Sorpresa'),...[...PLAY,GORILA].filter(c=>isOpen(c)&&c!==+$('chr').value).map(c=>chip(c,CHARS[c])));
-  box.replaceChildren(title,row);
+  row.hidden=!open;box.replaceChildren(title,row);
 }
 const lookOf=i=>{
   if(net.on)return cleanLook(net.looks&&net.looks[i],i);
@@ -1215,8 +1220,8 @@ function dyeCloth(model){ // Mery viste de morado: se cambia solo el verde de la
 const OPT={h:['Calvo','Caballero','George','Mery','China','Tormenta','Melena larga','Melena corta','Coleta alta','Dos coletas','Trenza','Moño alto','Dos moños'],e:['Redondos','Con pestañas'],n:['Ancha','Pequeña','Recta','Afilada'],b:['Anchas','Rectas','Finas','Arqueadas'],f:['Sin barba','Barba','Bigote y perilla','Bigote','Perilla']};
 const SKINS=['#f8cba8','#ee9a6c','#d98a5c','#b56f47','#8d5434','#5e3a28'];
 const HAIRS=['#1b1719','#44291a','#74401f','#9a3318','#d06a28','#cc9a4a','#f2d680','#b9bbc4','#f6f6f6','#2f6bd0','#d4252f','#8243b8','#2f9c63'];
-const CUMAX=[OPT.h.length,OPT.e.length,OPT.b.length,OPT.f.length,SKINS.length,HAIRS.length,HAIRS.length,0,OPT.n.length,2]; // el 7 es el dorsal; el 9, la mano (0 diestro, 1 zurdo)
-const cleanCu=a=>{const d=[1,0,1,0,1,1,1,12,0,0],v=Array.isArray(a)?a:d;return d.map((x,i)=>{const n=Number.isFinite(+v[i])?+v[i]|0:x;return i===7?clamp(n,0,99):clamp(n,0,CUMAX[i]-1)})};
+const CUMAX=[OPT.h.length,OPT.e.length,OPT.b.length,OPT.f.length,SKINS.length,HAIRS.length,HAIRS.length,0,OPT.n.length,2,HAIRS.length+1]; // el 7 es el dorsal; el 9, la mano (0 diestro, 1 zurdo); el 10, el color de la barba (0: como el pelo)
+const cleanCu=a=>{const d=[1,0,1,0,1,1,1,12,0,0,0],v=Array.isArray(a)?a:d;return d.map((x,i)=>{const n=Number.isFinite(+v[i])?+v[i]|0:x;return i===7?clamp(n,0,99):clamp(n,0,CUMAX[i]-1)})};
 let face=cleanCu();
 try{face=cleanCu(JSON.parse(localStorage.getItem('pruebas-voley-cara')))}catch(e){}
 function cutHead(model){ // separa una cabeza en sus piezas
@@ -1326,7 +1331,7 @@ function buildHead(model,bones,cu,hair,rings){
     add(list,c=>{const k=clamp(luma(c)/(m||1),.65,1.35);return to.map(v=>Math.min(1,v*k))})};
   add(parts.base,asSkin);if(rings)add(parts.ring,c=>c);add(parts.nose[cu[8]],asSkin);add(parts.e[cu[1]],c=>c);
   dyed(parts.h[cu[0]],hair||HAIRS[cu[5]]);const tie=cu[0]===4?parts.tie:parts.ties[cu[0]];if(tie)add(tie,c=>c);
-  dyed(parts.b[cu[2]],HAIRS[cu[6]]);dyed(parts.f[cu[3]],HAIRS[cu[5]]);
+  dyed(parts.b[cu[2]],HAIRS[cu[6]]);dyed(parts.f[cu[3]],HAIRS[cu[10]?cu[10]-1:cu[5]]);
   const geo=new THREE.BufferGeometry();
   for(const[n,a]of[['position',pos],['normal',nor],['color',col]])geo.setAttribute(n,new THREE.Float32BufferAttribute(a,3));
   geo.scale(.68,.68,.68);
@@ -3048,7 +3053,7 @@ function screen(name){stopCine();if(name!=='settings')promo(false);unlockClose()
   for(const b of $('tabs').children)b.classList.toggle('on',b.dataset.go===name);
   if(name==='home'){leagues();club()}
   if(name==='friends'){clubView();club()}
-  if(name==='char')matePicker($('cmate'),[]);
+  if(name==='char'){$('cmate').dataset.open='';matePicker($('cmate'),[])}
   if(name==='home')$('hudstreak').style.display='none';
   const box=name==='char'?$('stage'):$('hero');if($('preview').parentNode!==box)box.prepend($('preview'))}
 function hide(){$('cue').hidden=true;document.body.classList.remove('inmenu');unlockClose();$('menu').style.display='none';$('tut').hidden=!(S&&S.tut);document.activeElement?.blur();hudStreak()}
@@ -3102,7 +3107,7 @@ const leagueOf=c=>LEAGUES.reduce((n,l,i)=>c>=l.cups?i:n,0);
 // abandonar un partido de carrera (salirse o cerrar el juego) cuenta como derrota
 function forfeit(){
   if(rank.pend===undefined)return 0;
-  const before=rank.cups,cups=Math.max(LEAGUES[leagueOf(before)].cups,before-rank.pend);
+  const before=rank.cups,cups=Math.max(0,before-rank.pend); // se puede bajar de liga
   delete rank.pend;rank.cups=cups;rank.streak=0;keep();return before-cups;
 }
 const pick=a=>a.splice(Math.random()*a.length|0,1)[0];
@@ -3121,7 +3126,7 @@ function rivalAI(c){const i=CURVE.findIndex(([x])=>x>c);if(i<0)return CURVE[CURV
 const allyAI=c=>blend(PARTNER,CATS[1].to,clamp(c/1800,0,1)); // tu pareja también mejora, pero menos que los rivales
 function matchFor(){
   const n=leagueOf(rank.cups),L=LEAGUES[n],cups=Math.max(0,Math.round(rank.cups-40+Math.random()*100)),diff=cups-rank.cups;
-  const bonus=rank.streak>=2?5:0,win=Math.round(clamp([30,29,27,26][n]+diff/10,20,36))+bonus,loss=Math.min(rank.cups-L.cups,Math.round(Math.max(8,L.loss+diff/10)));
+  const bonus=rank.streak>=2?5:0,win=Math.round(clamp([30,29,27,26][n]+diff/10,20,36))+bonus,loss=Math.min(rank.cups,Math.round(Math.max(8,L.loss+diff/10)));
   return{n,riv:rivalsFor(n),cups,win,loss,bonus};
 }
 function playLeague(){
@@ -3197,18 +3202,18 @@ function poseEnd(w){
 function endLeague(){
   const won=S.score[0]>S.score[1];poseEnd(won?0:1);
   // las copas se apuntan ya, aunque se cierre la app durante la cinemática
-  const before=rank.cups,cups=Math.max(LEAGUES[leagueOf(before)].cups,before+(won?liga.win:-liga.loss));
-  liga.res={won,before,cups,up:leagueOf(cups)>leagueOf(before)};delete rank.pend;
+  const before=rank.cups,cups=Math.max(0,before+(won?liga.win:-liga.loss));
+  liga.res={won,before,cups,up:leagueOf(cups)>leagueOf(before),down:leagueOf(cups)<leagueOf(before)};delete rank.pend;
   rank.cups=cups;rank.best=Math.max(rank.best,cups);rank.streak=won?rank.streak+1:0;keep();club();
   startCine('end',showLeagueResult);
 }
 function showLeagueResult(){
-  const{won,before,cups,up}=liga.res,n=leagueOf(cups),L=LEAGUES[n],next=LEAGUES[n+1],d=cups-before;
+  const{won,before,cups,up,down}=liga.res,n=leagueOf(cups),L=LEAGUES[n],next=LEAGUES[n+1],d=cups-before;
   const pct=c=>next?clamp((c-L.cups)/(next.cups-L.cups)*100,0,100):100,ready=GIFTS.filter(([c])=>c<=cups&&!rank.got.includes(c)).length;
   endStory=null;
-  result(up?`🎉 ¡Nueva arena: ${L.name}!`:won?'¡Victoria!':'Derrota','',(next?`${L.icon} ${cups} / ${next.cups} para ${next.name}`:`👑 ${cups} copas`)+(rank.streak>1?` · 🔥 Racha de ${rank.streak}`:''),'Otra batalla');
+  result(up?`🎉 ¡Nueva arena: ${L.name}!`:down?`⬇️ Bajas a ${L.name}`:won?'¡Victoria!':'Derrota','',(next?`${L.icon} ${cups} / ${next.cups} para ${next.name}`:`👑 ${cups} copas`)+(rank.streak>1?` · 🔥 Racha de ${rank.streak}`:''),'Otra batalla');
   const el=$('endstars');el.classList.add('cupcount');el.textContent=`🏆 ${before}`;
-  $('endstreak').innerHTML=`<div class="pbar"><i style="width:${pct(up?L.cups:before)}%"></i></div>`+(ready?`<p>🎁 Tienes ${ready} cofre${ready>1?'s':''} en el camino</p>`:'');
+  $('endstreak').innerHTML=`<div class="pbar"><i style="width:${pct(up?L.cups:down?next.cups:before)}%"></i></div>`+(ready?`<p>🎁 Tienes ${ready} cofre${ready>1?'s':''} en el camino</p>`:'');
   const t0=performance.now(),tick=()=>{const u=Math.min(1,(performance.now()-t0)/1300);el.textContent=`🏆 ${Math.round(before+d*u)}  (${d>=0?'+':''}${d})`;if(u<1)requestAnimationFrame(tick)};
   setTimeout(()=>{const bar=$('endstreak').querySelector('.pbar i');if(bar)bar.style.width=pct(cups)+'%';tick()},250);
 }

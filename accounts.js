@@ -1,3 +1,4 @@
+import{NICK,plain,banned}from'./nombres.js';
 // Cuentas de jugador: entrar con Google, ID propio, progreso guardado y recuento de uso
 const CLIENT_ID='137589867512-p17oa478iebu6o7fmcpuu32lbjb2o3dm.apps.googleusercontent.com';
 const ADMIN='volleypark.app@gmail.com'; // quién puede ver el panel
@@ -9,6 +10,8 @@ const random=n=>crypto.getRandomValues(new Uint8Array(n));
 const sha=async s=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))));
 const today=()=>new Date().toISOString().slice(0,10);
 const CODE='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+// nombre de usuario: único (sin mirar mayúsculas ni tildes); se elige y se puede cambiar una sola vez más
+const left=u=>u.nick?1-(u.changes||0):1;
 export class Accounts{
   constructor(ctx,env){this.db=ctx.storage;this.env=env;this.certs=null;this.until=0}
   async keys(){
@@ -30,13 +33,14 @@ export class Accounts{
   async session(u){const t=hex(random(32)),h=await sha(t);u.sessions.push(h);
     while(u.sessions.length>5)await this.db.delete('s:'+u.sessions.shift()); // como mucho cinco móviles a la vez
     await this.db.put('s:'+h,u.id);return t}
-  view(u,extra){return json({id:u.id,email:u.email,rev:u.rev,data:u.data,...extra})}
+  view(u,extra){return json({id:u.id,email:u.email,nick:u.nick||'',left:left(u),rev:u.rev,data:u.data,...extra})}
   async fetch(req){
     const text=await req.text();if(text.length>9000)return json({error:'Demasiado grande'},413);
     let m;try{m=JSON.parse(text)}catch(e){return json({error:'Datos no válidos'},400)}
     if(!m||typeof m.op!=='string')return json({error:'Datos no válidos'},400);
-    if(m.op==='login'||m.op==='stats'){
+    if(m.op==='login'||m.op==='stats'||m.op==='clear'){
       const g=await this.google(String(m.credential||''));if(!g)return json({error:'Google no ha confirmado la cuenta'},401);
+      if(m.op==='clear')return g.email===ADMIN&&g.email_verified?this.clear(String(m.id||'')):json({error:'Esta cuenta no puede hacer esto'},403);
       if(m.op==='stats')return g.email===ADMIN&&g.email_verified?this.stats():json({error:'Esta cuenta no puede ver el panel'},403);
       let id=await this.db.get('g:'+g.sub),u=id&&await this.db.get('u:'+id),fresh=false;
       if(!u){
@@ -53,7 +57,17 @@ export class Accounts{
     if(!u)return json({error:'sesion'},401);
     if(m.op==='logout'){u.sessions=u.sessions.filter(x=>x!==h);await this.db.delete('s:'+h);await this.db.put('u:'+id,u);return json({ok:true})}
     if(m.op==='delete'){ // se borra todo lo que se sabe de esa persona
-      for(const x of u.sessions)await this.db.delete('s:'+x);await this.db.delete('g:'+u.sub);await this.db.delete('u:'+id);return json({ok:true})}
+      for(const x of u.sessions)await this.db.delete('s:'+x);await this.db.delete('g:'+u.sub);if(u.nick)await this.db.delete('n:'+plain(u.nick));await this.db.delete('u:'+id);return json({ok:true})}
+    if(m.op==='nick'){
+      if(u.nick&&!left(u))return json({error:'fijo',nick:u.nick},409);
+      const n=String(m.nick||'').normalize('NFC');
+      if(!NICK.test(n)||banned(n))return json({error:'novale'},400);
+      const owner=await this.db.get('n:'+plain(n));
+      if(n===u.nick||owner&&owner!==id)return json({error:'ocupado'},409);
+      if(m.dry===true)return json({ok:true,free:true}); // solo preguntar si está libre
+      if(u.nick){await this.db.delete('n:'+plain(u.nick));u.changes=(u.changes||0)+1}
+      await this.db.put('n:'+plain(n),id);u.nick=n;await this.db.put('u:'+id,u);return json({ok:true,nick:n,left:left(u)});
+    }
     if(m.op!=='sync')return json({error:'Datos no válidos'},400);
     this.seen(u);u.games+=Math.max(0,Math.min(50,m.games|0));
     let conflict=false;
@@ -64,11 +78,16 @@ export class Accounts{
     await this.db.put('u:'+id,u);
     return this.view(u,{conflict});
   }
+  // el administrador retira un nombre que no debería estar: queda vetado y esa persona puede elegir otro
+  async clear(id){
+    const u=await this.db.get('u:'+id);if(!u||!u.nick)return json({error:'No hay nombre que quitar'},404);
+    await this.db.put('n:'+plain(u.nick),'vetado');u.nick='';u.changes=0;await this.db.put('u:'+id,u);return json({ok:true});
+  }
   async stats(){
     const all=[...(await this.db.list({prefix:'u:'})).values()],day=today(),week=new Date(Date.now()-6*864e5).toISOString().slice(0,10);
     return json({total:all.length,today:all.filter(u=>u.days.includes(day)).length,week:all.filter(u=>u.days.some(d=>d>=week)).length,
       new7:all.filter(u=>u.created>Date.now()-7*864e5).length,games:all.reduce((n,u)=>n+u.games,0),
-      players:all.sort((a,b)=>b.last-a.last).slice(0,200).map(u=>{let nick='',cups=0;try{nick=JSON.parse(u.data['']).n0}catch(e){}try{cups=JSON.parse(u.data['-liga']).cups}catch(e){}
+      players:all.sort((a,b)=>b.last-a.last).slice(0,200).map(u=>{const nick=u.nick||'';let cups=0;try{cups=JSON.parse(u.data['-liga']).cups}catch(e){}
         return{id:u.id,nick,email:u.email,cups,games:u.games,days:u.days.length,last:u.last,created:u.created}})});
   }
 }
