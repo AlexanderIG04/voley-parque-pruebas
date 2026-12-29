@@ -43,23 +43,23 @@ css.textContent+=`
 #ficha #logos img{display:block;width:100%;height:auto}#ficha #logos button.on{border-color:#2a63d6;background:#6cc6ff55}
 .unlock{display:flex;justify-content:center;gap:18px;margin:4px 0 14px}.unlock i{width:58px;height:58px;border-radius:50%;background:radial-gradient(circle,#fff 0 22%,#ff5fb4 40%,#ff1e9666 62%,#0000 72%);animation:unlock 1.1s ease-in-out infinite alternate}.unlock i+i{animation-delay:.55s}@keyframes unlock{to{transform:scale(1.22)}}
 .love{display:block;margin-top:12px;padding:10px;border:2px solid #ff77c4;border-radius:14px;background:#0006}#accask button small:empty{display:none}#accask button:has(small:empty){text-align:center}
-#auras{display:none;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
-#auras h3{grid-column:1/-1;margin:6px 0 0;font:900 15px system-ui;text-align:left}
-#auras button{display:flex;flex-direction:column;align-items:center;gap:8px;border:3px solid var(--ink);border-radius:18px;background:#0b1538cc;padding:9px 8px;color:#fff;font:800 14px system-ui}
-#auras button.on{border-color:#ffd34d}#auras button.locked{opacity:.9}#auras small{font:700 12px system-ui;color:#ffd34d;line-height:1.3}
+#auras{display:none;flex-direction:column;gap:8px;margin:6px 0}
+#auras .autiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#auras .demo{margin:0}
+#auras .autiles button{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0;min-height:0;border:3px solid var(--ink);border-radius:16px;background:#0b1538cc;padding:8px 3px;color:#fff;font:800 12px/1.15 system-ui}#auras .autiles span{min-height:28px;display:flex;align-items:center}
+#auras .autiles button.on{border-color:#ffd34d;background:#1f4fae}#auras .autiles button.locked{opacity:.75}#auras small{font:800 10px system-ui;color:#ffd34d}
 #auras i{width:46px;height:46px;border-radius:50%}
 #auras i.saque{background:radial-gradient(circle,#fff 0 22%,#ff8c14 40%,#ff8c1466 62%,#0000 72%)}
 #auras i.ataque{background:radial-gradient(circle,#fff 0 22%,#c36eff 40%,#c36eff66 62%,#0000 72%)}
 #auras i.rosa{background:radial-gradient(circle,#fff 0 22%,#ff5fb4 40%,#ff1e9666 62%,#0000 72%);position:relative}
-#auras button.seen{box-shadow:0 0 0 3px #6cc6ff}
-#auras .demo{grid-column:1/-1;position:relative;border:3px solid var(--ink);border-radius:18px;overflow:hidden;background:radial-gradient(circle at 50% 60%,#33508f,#0b1538)}
+#auras .autiles button.seen{box-shadow:0 0 0 3px #6cc6ff}
+#auras .demo{position:relative;border:3px solid var(--ink);border-radius:18px;overflow:hidden;background:radial-gradient(circle at 50% 60%,#33508f,#0b1538)}
 #auras .demo canvas{display:block;position:static;width:100%!important;height:auto!important;aspect-ratio:32/15}#auras .demo b{position:absolute;left:10px;bottom:7px;font:900 12px system-ui;color:#fff;text-shadow:0 1px 3px #000}
 #auras i.rosa::after{content:'✦ ✦';position:absolute;inset:-4px -8px;color:#ffd0ea;font:normal 15px system-ui;text-align:left;letter-spacing:34px;white-space:nowrap}`;
 css.textContent+=`
 #chartabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;flex:none;margin:0 0 8px}
 #chartabs button{margin:0;padding:10px;border:3px solid var(--ink);border-radius:14px;background:#0b1538cc;color:#fff;font:900 14px system-ui}
 #chartabs button.on{background:#ffd34d;color:#14213d}
-[data-name=char].showauras #auras{display:grid}
+[data-name=char].showauras #auras{display:flex}
 [data-name=char].showauras .split>.panel:not(#me)>:not(#auras):not(.big),[data-name=char].showauras #me{display:none!important}
 [data-name=home] .top #logo{width:118px;flex:none}
 #accchip{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;width:80px;margin:0 0 0 4px;padding:0;border:0;background:none;box-shadow:none}
@@ -90,6 +90,18 @@ css.textContent+=`
 @keyframes estampa{from{transform:rotate(-30deg) scale(2.4);opacity:0}}
 #ficha .logolink{display:block;margin:10px auto 0;padding:6px 12px;border:0;background:none;box-shadow:none;color:#c9d6ff;font:700 13px system-ui;text-decoration:underline}
 #ficha .in{display:block;width:100%;margin:10px 0 0;padding:11px;border:0;border-radius:14px;background:#ffd34d;color:#14213d;font:900 13px system-ui}`;
+css.textContent+=`
+.carnetbox{perspective:1100px}.flip{position:relative;transform-style:preserve-3d}.flip .carnet{-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.dorso{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2cqw;border:3px solid #ffd34d;border-radius:5cqw;background:repeating-linear-gradient(120deg,#ffffff0a 0 3cqw,#0000 3cqw 6cqw),linear-gradient(150deg,#24408f,#0d1436);color:#fff;transform:rotateY(180deg);-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.dorso b{font:italic 900 9cqw system-ui;color:#ffd34d}.dorso i{font-style:normal;font-size:16cqw}.dorso small{font:900 3cqw system-ui;letter-spacing:1cqw}
+.brillo{position:absolute;inset:0;border-radius:5cqw;pointer-events:none;background:linear-gradient(105deg,#0000 38%,#ffffffcc 50%,#0000 62%) 160% 0/300% 100% no-repeat;opacity:0;transform:translateZ(1px)}
+#ficha.intro{animation:velo .35s both}@keyframes velo{from{opacity:0}}
+#ficha.intro .flip{animation:carnetin 1.5s cubic-bezier(.25,.8,.3,1) both}
+@keyframes carnetin{0%{transform:translateY(70vh) rotateY(180deg) rotate(-14deg) scale(.55)}42%{transform:translateY(-3vh) rotateY(180deg) rotate(2deg) scale(1.02)}58%{transform:translateY(0) rotateY(180deg)}86%{transform:rotateY(-10deg) scale(1.05)}100%{transform:none}}
+#ficha.intro .brillo{animation:brillo .8s 1.2s ease-out both}@keyframes brillo{0%{opacity:1;background-position:160% 0}100%{opacity:1;background-position:-60% 0}}
+#ficha.intro .in,#ficha.intro #cedit{animation:sheet .35s 1.35s both}
+.carnet.pulse{animation:pulso .45s ease-out}@keyframes pulso{40%{transform:scale(1.04)}}
+@media(prefers-reduced-motion:reduce){#ficha.intro .flip,#ficha.intro .brillo{animation:none}}`;
 document.head.append(css);
 const perk=()=>{if(typeof net==='object'&&!net.on&&$('heroname'))$('n0').dispatchEvent(new Event('input'))};
 // escaparate: el balón con el aura elegida, con las mismas luces que en el partido
@@ -102,9 +114,7 @@ function demoSetup(){
   const spr=map=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map,transparent:true,depthWrite:false}));sc.add(m);return m};
   const glow=spr(auras[0]),trail=Array.from({length:9},()=>spr(auras[0]));
   const ring=new THREE.Mesh(new THREE.RingGeometry(.44,.52,32),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,depthTest:false}));sc.add(ring);
-  const st=document.createElement('canvas');st.width=st.height=64;const g=st.getContext('2d');g.shadowColor='#ff2f9e';g.shadowBlur=10;g.fillStyle='#fff';g.beginPath();
-  for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,q=k%2?11:26;g.lineTo(32+Math.cos(a)*q,32+Math.sin(a)*q)}g.fill();g.fill();
-  const map=new THREE.CanvasTexture(st),stars=Array.from({length:40},()=>spr(map));
+  const stars=Array.from({length:40},()=>spr(bitMap('dot')));
   // chispas calculadas a partir del tiempo: nacen en el golpe y van soltándose por el camino
   const rnd=n=>{const v=Math.sin(n*127.1)*43758.5453;return v-Math.floor(v)};
   demo={c,r,sc,cam,skin,glow,trail,ring,stars,rnd,t0:performance.now(),on:false};
@@ -117,7 +127,7 @@ function demoColor(){
   const bone=c===5||c>=7&&c<CUSTOM;return serve?(bone?8:0):(bone?7:5);
 }
 function demoFrame(t){ // t: segundos dentro del ciclo de 1,7
-  const serve=pick[0]==='-aurasaque',i=demoColor(),pink=i===11||i===12,lv=serve?1:1.4,hit=.35,fly=.85;
+  const serve=pick[0]==='-aurasaque',i=demoColor(),lv=serve?1:1.4,hit=.35,fly=.85;
   const a=serve?[-1.55,-.35]:[-1.45,.75],b=serve?[1.55,-.15]:[1.45,-.6],arc=serve?.75:0;
   const at=x=>{const u=Math.max(0,Math.min(1,(x-hit)/fly));return[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u+Math.sin(u*Math.PI)*arc,0]};
   const p=at(t),flying=t>hit&&t<hit+fly;
@@ -127,8 +137,9 @@ function demoFrame(t){ // t: segundos dentro del ciclo de 1,7
   const k=(t-hit)/(serve?.3:.45);demo.ring.visible=k>=0&&k<1;demo.ring.position.set(a[0],a[1],0);demo.ring.material.color.setHex(hex(AURA[i]));demo.ring.scale.setScalar(.7+k*(serve?1.1:2));demo.ring.material.opacity=.8*(1-k);
   demo.stars.forEach((m,n)=>{
     const burst=n<10,born=burst?hit:hit+(n-10)/34,age=t-born,life=.35+demo.rnd(n+1)*.3,q=1-age/life,v=burst?3:.9;
-    m.visible=pink&&age>=0&&q>0&&born<=hit+fly;if(!m.visible)return;const o=at(born),d=j=>(demo.rnd(n*3+j+9)-.5)*v;
-    m.position.set(o[0]+d(0)*(age+.08),o[1]+d(1)*(age+.08),.1);m.scale.setScalar((.15+demo.rnd(n+60)*.12)*(.5+.5*q));m.material.opacity=Math.min(1,q*1.8);m.material.rotation=n+t*2.5});
+    m.visible=age>=0&&q>0&&born<=hit+fly;if(!m.visible)return;const o=at(born),d=j=>(demo.rnd(n*3+j+9)-.5)*v,st=bitStyle(i,n),skull=st.k==='skull';
+    m.material.map=bitMap(st.k);m.material.color.setHex(st.col);
+    m.position.set(o[0]+d(0)*(age+.08)*(skull?.5:1),o[1]+d(1)*(age+.08)*(skull?.5:1)+(skull?age*.45:0),.1);m.scale.setScalar((.15+demo.rnd(n+60)*.12)*st.size*(.5+.5*q));m.material.opacity=Math.min(1,q*1.8);m.material.rotation=skull?0:n+t*2.5});
   demo.r.render(demo.sc,demo.cam);
 }
 function demoLoop(now){
@@ -150,21 +161,29 @@ function showAura(box,kind,n){
 }
 // tienda: las auras se ven siempre; la rosa se desbloquea al entrar con Google
 const owns=()=>!!meta&&Array.isArray(meta.gifts)&&meta.gifts.includes('rosa');
-let founders=true,asked=false; // ¿sigue abierto el plazo del regalo?
+let founders=true,asked=false,auraTab='-aurasaque'; // ¿sigue abierto el plazo del regalo?
 function drawShop(){
   const box=$('auras'),mine=owns(),open=meta&&meta.founders!==undefined?meta.founders:founders;
   if(!meta&&!asked&&$('menu').dataset.screen==='char'){asked=true;call({op:'founders'}).then(r=>{if(r.status===200){founders=!!r.open;drawShop()}}).catch(()=>asked=false)}
   const eq=window.TIENDA?TIENDA.mine():{},key=slot=>slot==='-aurasaque'?'as':'aa';
-  const card=(slot,pink)=>{const on=pink?mine&&get(P+slot)==='rosa':!(mine&&get(P+slot)==='rosa')&&!eq[key(slot)],locked=pink&&!mine;
-    return`<button type="button" class="${locked?'locked':on?'on':''}${pick[0]===slot&&pick[1]===(pink?'rosa':'')?' seen':''}" data-slot="${slot}" data-aura="${pink?'rosa':''}"><i class="${pink?'rosa':slot==='-aurasaque'?'saque':'ataque'}"></i>${locked?'🔒 ':''}${pink?'Rosa':'Clásica'}<small>${locked?meta?open?'Conectando…':'Ya no disponible':open?'Entra con Google ›':'Ya no disponible':on?'Puesta ✓':'Ponérmela'}</small></button>`};
-  const shop=slot=>window.TIENDA?TIENDA.AURAS[key(slot)].map(([n,name,r,col])=>`<button type="button" class="${eq[key(slot)]===n?'on':''}${pick[0]===slot&&pick[1]==='s'+n?' seen':''}" data-slot="${slot}" data-aura="s${n}"><i style="background:radial-gradient(circle,#fff 0 18%,${col} 50%,${col}00 72%)"></i>${name}<small>${eq[key(slot)]===n?'Puesta ✓':'Ponérmela'}</small></button>`).join(''):'';
-  box.innerHTML=[['-aurasaque','Saque potente'],['-auraataque','Ataque fuerte']].map(([slot,name])=>`<h3>${name}</h3>${card(slot,false)}${card(slot,true)}${shop(slot)}`).join('');
-  for(const b of box.querySelectorAll('button[data-slot]'))b.onclick=()=>{const{slot,aura}=b.dataset;
+  const slot=auraTab,k=key(slot),cur=mine&&get(P+slot)==='rosa'?'rosa':eq[k]?'s'+eq[k]:'';
+  if(pick[0]!==slot)pick=[slot,cur];
+  const orb=c=>`<i style="background:radial-gradient(circle,#fff 0 20%,${c} 46%,${c}00 72%)"></i>`,i=classic(slot);
+  const tile=(aura,name,color,note,locked)=>`<button type="button" class="${cur===aura?'on':''}${pick[1]===aura?' seen':''}${locked?' locked':''}" data-slot="${slot}" data-aura="${aura}">${orb(color)}<span>${name}</span><small>${locked?note:cur===aura?'Puesta ✓':'Usar'}</small></button>`;
+  if(!box.querySelector('.autiles')){box.innerHTML='<div class="look"><div class="demohost"></div><div class="tabs4" style="grid-template-columns:1fr 1fr"><button type="button" data-t="-aurasaque">🏐 Saque potente</button><button type="button" data-t="-auraataque">💥 Ataque fuerte</button></div></div><div class="autiles"></div><p class="shopnote"></p>';
+    for(const b of box.querySelectorAll('[data-t]'))b.onclick=()=>{auraTab=b.dataset.t;pick=[auraTab,'?'];drawShop()}}
+  for(const b of box.querySelectorAll('[data-t]')){b.classList.toggle('on',b.dataset.t===slot);b.setAttribute('aria-pressed',b.dataset.t===slot)}
+  if(pick[1]==='?')pick=[slot,cur];
+  box.querySelector('.autiles').innerHTML=tile('','Clásica',rgb(AURA[i]))+(window.TIENDA?TIENDA.AURAS[k].map(([n,name,r,col])=>tile('s'+n,name,col)).join(''):'')+tile('rosa','Rosa','#ff5fb4',meta?open?'Conectando…':'Ya no disponible':open?'Entra con Google':'Ya no disponible',!mine);
+  box.querySelector('.shopnote').textContent=slot==='-aurasaque'?'Se ve al clavar el saque en potencia.':'Se ve en los remates tras una buena jugada.';
+  for(const b of box.querySelectorAll('button[data-aura]'))b.onclick=()=>{const{slot,aura}=b.dataset;
     const again=pick[0]===slot&&pick[1]===aura;pick=[slot,aura];if(demo)demo.t0=performance.now();
     if(aura==='rosa'&&!owns()){if(again&&!meta&&open)screen('settings');else drawShop();return} // bloqueada: el primer toque la enseña; el segundo lleva a entrar
-    set(P+slot,aura==='rosa'?aura:null);if(window.TIENDA)TIENDA.equip(key(slot),aura[0]==='s'?+aura.slice(1):0);drawShop();perk();send()};
-  if(document.querySelector('[data-name=char]').classList.contains('showauras'))demoShow(box);
+    set(P+slot,aura==='rosa'?aura:null);if(window.TIENDA)TIENDA.equip(k,aura[0]==='s'?+aura.slice(1):0);drawShop();perk();send()};
+  if(document.querySelector('[data-name=char]').classList.contains('showauras')){const h=box.querySelector('.demohost');for(const d of h.querySelectorAll('.demo'))d.remove();demoShow(h)}
 }
+// el color de serie del personaje que llevas puesto
+function classic(slot){const c=myLook().c,serve=slot==='-aurasaque';if(c===GORILA)return 9;const bone=c===5||c>=7&&c<CUSTOM;return serve?(bone?8:0):(bone?7:5)}
 // pestañas de «Tu jugador»: personaje o auras
 function charTab(t){const s=document.querySelector('[data-name=char]');s.classList.toggle('showauras',t==='auras');s.classList.toggle('showgest',t==='gest');s.classList.toggle('showcomp',t==='comp');
   for(const b of $('chartabs').children){b.classList.toggle('on',b.dataset.t===t);b.setAttribute('aria-pressed',b.dataset.t===t)}
@@ -220,6 +239,10 @@ function openFicha(){
     <ul>${stat('🏆 '+rank.cups,'COPAS')}${stat('⭐ '+rank.stars,'ESTRELLAS')}${stat('🔥 '+rank.streak,'RACHA')}${stat((yo.friends||[]).length,'AMIGOS')}</ul>
     ${owns()?seal():''}
   </div></div>${meta?'':'<button type="button" class="in">Entra con Google para tener tu nombre y logo ›</button>'}</div>`;
+  const box_=d.querySelector('.carnetbox'),card=box_.querySelector('.carnet'),flip=document.createElement('div');flip.className='flip';box_.append(flip);flip.append(card);
+  flip.insertAdjacentHTML('beforeend','<div class="dorso"><b>VOLLEY PARK</b><i>🏐</i><small>CARNET DE JUGADOR</small></div><div class="brillo"></div>');
+  d.classList.add('intro');setTimeout(()=>d.classList.remove('intro'),1900);
+  if(typeof sfx==='function'){try{sfx('toss')}catch(e){}setTimeout(()=>{if(d.isConnected)try{sfx('great')}catch(e){}},950)}
   document.body.append(d);
   photo(src=>{const i=$('fichafoto');if(i)i.src=src});
   $('fichax').onclick=closeFicha;d.onclick=e=>{if(e.target===d)closeFicha()};
