@@ -27,7 +27,6 @@ const css=document.createElement('style');css.textContent=`
 #n0{display:none}#nametag{display:block;width:100%;margin:0;padding:8px;border:0;background:none;box-shadow:none;color:#fff;font:700 18px system-ui;text-align:center}
 #nametag small{display:block;font:800 12px system-ui;color:#ffd34d;margin-top:2px}#nametag:disabled{opacity:1;cursor:default}#acc p{margin:0}#acc label{display:flex;gap:8px;align-items:flex-start;margin:0;font-size:12px}#acc input{width:auto;flex:none;margin-top:2px}
 #acc a{color:#9fd8ff}#acc .alt{margin:0}#gbtn{min-height:40px;display:flex;justify-content:center}#gbtn.off{opacity:.35;pointer-events:none}
-#accchip{border:3px solid var(--ink);border-radius:20px;background:#fff;color:#14213d;font:900 13px system-ui;padding:6px 11px;margin-left:8px}
 #accask{position:fixed;inset:0;z-index:195;display:flex;align-items:center;justify-content:center;background:#050b22e6;padding:16px;color:#fff;text-align:center}
 #accask>div{background:#1b2d6b;border:3px solid var(--ink);border-radius:20px;padding:18px;max-width:340px;width:100%}
 #accask button{display:block;width:100%;margin:10px 0 0;border:0;border-radius:14px;padding:12px;font:800 14px system-ui;background:#ffd34d;color:#14324a;text-align:left}
@@ -40,33 +39,139 @@ const css=document.createElement('style');css.textContent=`
 #accopts #accout{width:100%;margin:0;padding:9px;border:2px solid #ffffff55;border-radius:12px;background:none;box-shadow:none;color:#fff;font:800 13px system-ui}
 #accopts .danger{margin-top:18px;color:#ff9aa2}`;
 css.textContent+=`
-#logos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#acc #logos button{margin:0;padding:4px;border:3px solid transparent;border-radius:50%;background:none;box-shadow:none;aspect-ratio:1}
-#logos img{display:block;width:100%}#acc #logos button.on{border-color:#fff;background:#6cc6ff55}
-#auras{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+#logos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 18px 0}#logos[hidden]{display:none}#ficha #logos button{margin:0;padding:4px;border:3px solid transparent;border-radius:50%;background:none;box-shadow:none;aspect-ratio:1}
+#ficha #logos img{display:block;width:100%;height:auto}#ficha #logos button.on{border-color:#2a63d6;background:#6cc6ff55}
+#ficha #logobtn{display:block;margin:6px auto 0;width:auto;padding:4px 12px;border:2px solid #ffffff88;border-radius:12px;background:none;box-shadow:none;color:#fff;font:800 12px system-ui}
+#auras{display:none;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
 #auras h3{grid-column:1/-1;margin:6px 0 0;font:900 15px system-ui;text-align:left}#auras .auragift{grid-column:1/-1;background:#0006;border:2px solid #ff77c4;border-radius:14px;padding:10px;text-align:center}
-#auras button{display:flex;flex-direction:column;align-items:center;gap:8px;border:3px solid var(--ink);border-radius:18px;background:#0b1538cc;padding:14px 8px;color:#fff;font:800 14px system-ui}
+#auras button{display:flex;flex-direction:column;align-items:center;gap:8px;border:3px solid var(--ink);border-radius:18px;background:#0b1538cc;padding:9px 8px;color:#fff;font:800 14px system-ui}
 #auras button.on{border-color:#ffd34d}#auras button.locked{opacity:.9}#auras small{font:700 12px system-ui;color:#ffd34d;line-height:1.3}
-#auras i{width:62px;height:62px;border-radius:50%;background:radial-gradient(circle,#fff 0 22%,#7db8ff 40%,#8a5cff66 62%,#0000 72%)}
+#auras i{width:46px;height:46px;border-radius:50%}
+#auras i.saque{background:radial-gradient(circle,#fff 0 22%,#ff8c14 40%,#ff8c1466 62%,#0000 72%)}
+#auras i.ataque{background:radial-gradient(circle,#fff 0 22%,#c36eff 40%,#c36eff66 62%,#0000 72%)}
 #auras i.rosa{background:radial-gradient(circle,#fff 0 22%,#ff5fb4 40%,#ff1e9666 62%,#0000 72%);position:relative}
+#auras button.seen{box-shadow:0 0 0 3px #6cc6ff}
+#auras .demo{grid-column:1/-1;position:relative;border:3px solid var(--ink);border-radius:18px;overflow:hidden;background:radial-gradient(circle at 50% 60%,#33508f,#0b1538)}
+#auras .demo canvas{display:block;position:static;width:100%!important;height:auto!important;aspect-ratio:32/15}#auras .demo b{position:absolute;left:10px;bottom:7px;font:900 12px system-ui;color:#fff;text-shadow:0 1px 3px #000}
+#auras .auragift button{display:block;width:100%;margin:8px 0 0;padding:8px;border:0;border-radius:12px;background:#ffd34d;color:#14213d;font:900 13px system-ui}
 #auras i.rosa::after{content:'✦ ✦';position:absolute;inset:-4px -8px;color:#ffd0ea;font:normal 15px system-ui;text-align:left;letter-spacing:34px;white-space:nowrap}`;
+css.textContent+=`
+#chartabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;flex:none;margin:0 0 8px}
+#chartabs button{margin:0;padding:10px;border:3px solid var(--ink);border-radius:14px;background:#0b1538cc;color:#fff;font:900 14px system-ui}
+#chartabs button.on{background:#ffd34d;color:#14213d}
+[data-name=char].showauras #auras{display:grid}
+[data-name=char].showauras .split>.panel:not(#me)>:not(#auras):not(.big),[data-name=char].showauras #me{display:none!important}
+[data-name=home] .top #logo{width:118px;flex:none}
+#accchip{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;width:80px;margin:0 0 0 4px;padding:0;border:0;background:none;box-shadow:none}
+#accchip i{display:flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:50%;background:#1b2d6b;border:3px solid #ffd34d;box-shadow:0 3px 0 var(--ink);font:normal 26px system-ui;overflow:hidden}
+#accchip img{width:100%;height:100%}
+#accchip b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#14213d;color:#fff;border-radius:10px;padding:2px 5px;font:900 10px system-ui}
+@media(max-width:370px){[data-name=home] .top #logo{width:88px}[data-name=home] #cups{font-size:12px;padding:3px 7px}#accchip{width:66px}#accchip i{width:46px;height:46px}#accchip b{font-size:9px}}
+#ficha{position:fixed;inset:0;z-index:190;display:flex;background:#0b1538e6;padding:16px;overflow:auto;text-align:center;font-family:system-ui}
+#ficha>div{position:relative;width:100%;max-width:340px;margin:auto;background:#fff;border:4px solid #14213d;border-radius:24px;overflow:hidden;color:#14213d}
+#ficha header{display:block;background:linear-gradient(135deg,#17439c,#2a63d6);padding:12px;margin:0;color:#fff}
+#ficha header i{display:block;font:normal 52px/76px system-ui;height:76px}#ficha header img{width:76px;height:76px}
+#ficha header h3{margin:2px 0;font:italic 900 27px system-ui;color:#fff}
+#ficha header span{display:inline-block;background:#ffd34d;color:#14213d;border-radius:12px;padding:3px 12px;font:900 13px system-ui}
+#ficha #fichax{position:absolute;right:6px;top:6px;width:40px;height:40px;margin:0;padding:0;border:0;background:none;box-shadow:none;color:#fff;font:900 22px system-ui}
+#fichadoll{width:136px;height:157px;margin:8px auto 0;border-radius:14px;background:radial-gradient(circle at 50% 70%,#6b7a99,#1b2d6b)}
+#fichadoll canvas{display:block;width:100%!important;height:100%!important}
+#ficha ul{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;list-style:none;margin:8px 12px;padding:0}
+#ficha li{background:#eef1fa;border-radius:12px;padding:8px 2px}#ficha li b{display:block;font:900 17px system-ui;color:#14213d}#ficha li small{font:700 11px system-ui;color:#5a6488}
+#ficha .code,#ficha .in{display:block;width:calc(100% - 24px);margin:4px 12px 12px;padding:9px;border:3px dashed #14213d;border-radius:14px;background:none;box-shadow:none;color:#14213d;font:800 13px system-ui}
+#ficha .code b{font-size:19px;letter-spacing:3px}#ficha .in{border-style:solid;background:#ffd34d}`;
 document.head.append(css);
 const perk=()=>{if(typeof net==='object'&&!net.on&&$('heroname'))$('n0').dispatchEvent(new Event('input'))};
+// escaparate: el balón con el aura elegida, con las mismas luces que en el partido
+let pick=['-aurasaque',''],demo=null;
+function demoSetup(){
+  const c=document.createElement('canvas'),r=new THREE.WebGLRenderer({canvas:c,antialias:true,alpha:true});r.setPixelRatio(Math.min(2,devicePixelRatio||1));r.setSize(320,150,false);
+  const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,320/150,.1,20);cam.position.set(0,0,4.1);
+  sc.add(new THREE.HemisphereLight(0xffffff,0x556699,.9));const d=new THREE.DirectionalLight(0xffffff,.55);d.position.set(2,3,4);sc.add(d);
+  const skin=new THREE.Mesh(new THREE.SphereGeometry(R*1.06,32,22),new THREE.MeshPhongMaterial({map:ball.children[0].material.map,specular:0x333333,shininess:28}));sc.add(skin);
+  const spr=map=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map,transparent:true,depthWrite:false}));sc.add(m);return m};
+  const glow=spr(auras[0]),trail=Array.from({length:9},()=>spr(auras[0]));
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.44,.52,32),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,depthTest:false}));sc.add(ring);
+  const st=document.createElement('canvas');st.width=st.height=64;const g=st.getContext('2d');g.shadowColor='#ff2f9e';g.shadowBlur=10;g.fillStyle='#fff';g.beginPath();
+  for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,q=k%2?11:26;g.lineTo(32+Math.cos(a)*q,32+Math.sin(a)*q)}g.fill();g.fill();
+  const map=new THREE.CanvasTexture(st),stars=Array.from({length:40},()=>spr(map));
+  // chispas calculadas a partir del tiempo: nacen en el golpe y van soltándose por el camino
+  const rnd=n=>{const v=Math.sin(n*127.1)*43758.5453;return v-Math.floor(v)};
+  demo={c,r,sc,cam,skin,glow,trail,ring,stars,rnd,t0:performance.now(),on:false};
+}
+function demoColor(){
+  const [slot,aura]=pick,serve=slot==='-aurasaque',c=myLook().c;
+  if(aura)return serve?11:12;
+  if(c===GORILA)return 9;
+  const bone=c===5||c>=7&&c<CUSTOM;return serve?(bone?8:0):(bone?7:5);
+}
+function demoFrame(t){ // t: segundos dentro del ciclo de 1,7
+  const serve=pick[0]==='-aurasaque',i=demoColor(),pink=i>=11,lv=serve?1:1.4,hit=.35,fly=.85;
+  const a=serve?[-1.55,-.35]:[-1.45,.75],b=serve?[1.55,-.15]:[1.45,-.6],arc=serve?.75:0;
+  const at=x=>{const u=Math.max(0,Math.min(1,(x-hit)/fly));return[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u+Math.sin(u*Math.PI)*arc,0]};
+  const p=at(t),flying=t>hit&&t<hit+fly;
+  demo.skin.position.set(...p);demo.skin.rotation.set(t*7,t*3,0);
+  demo.glow.material.map=auras[i];demo.glow.position.set(...p);demo.glow.scale.setScalar(1.1+Math.sin(t*22)*.16);
+  demo.trail.forEach((m,n)=>{m.material.map=auras[i];m.position.set(...at(t-n/34));m.scale.setScalar((.56-n*.048)*lv);m.material.opacity=.75-n*.075;m.visible=flying&&n>0});
+  const k=(t-hit)/(serve?.3:.45);demo.ring.visible=k>=0&&k<1;demo.ring.position.set(a[0],a[1],0);demo.ring.material.color.setHex(hex(AURA[i]));demo.ring.scale.setScalar(.7+k*(serve?1.1:2));demo.ring.material.opacity=.8*(1-k);
+  demo.stars.forEach((m,n)=>{
+    const burst=n<10,born=burst?hit:hit+(n-10)/34,age=t-born,life=.35+demo.rnd(n+1)*.3,q=1-age/life,v=burst?3:.9;
+    m.visible=pink&&age>=0&&q>0&&born<=hit+fly;if(!m.visible)return;const o=at(born),d=j=>(demo.rnd(n*3+j+9)-.5)*v;
+    m.position.set(o[0]+d(0)*(age+.08),o[1]+d(1)*(age+.08),.1);m.scale.setScalar((.15+demo.rnd(n+60)*.12)*(.5+.5*q));m.material.opacity=Math.min(1,q*1.8);m.material.rotation=n+t*2.5});
+  demo.r.render(demo.sc,demo.cam);
+}
+function demoLoop(now){
+  if(!demo.c.offsetParent||$('menu').style.display==='none'){demo.on=false;return}
+  requestAnimationFrame(demoLoop);demoFrame(demo.hold!==undefined?demo.hold:(now-demo.t0)/1000%1.7);
+}
+function demoShow(box){
+  if(!ball||!auras.length)return;
+  if(!demo)demoSetup();
+  const d=document.createElement('div');d.className='demo';d.innerHTML=`<b>${pick[0]==='-aurasaque'?'Saque potente':'Ataque fuerte'} · ${pick[1]?'Rosa':'Clásica'}</b>`;d.prepend(demo.c);box.prepend(d);
+  if(!demo.on){demo.on=true;requestAnimationFrame(demoLoop)}
+}
 // tienda: las auras se ven siempre; la rosa se desbloquea al entrar con Google
 const owns=()=>!!meta&&Array.isArray(meta.gifts)&&meta.gifts.includes('rosa');
 let founders=true,asked=false; // ¿sigue abierto el plazo del regalo?
 function drawShop(){
   const box=$('auras'),mine=owns(),open=meta&&meta.founders!==undefined?meta.founders:founders;
-  if(!meta&&!asked&&$('menu').dataset.screen==='shop'){asked=true;call({op:'founders'}).then(r=>{if(r.status===200){founders=!!r.open;drawShop()}}).catch(()=>asked=false)}
+  if(!meta&&!asked&&$('menu').dataset.screen==='char'){asked=true;call({op:'founders'}).then(r=>{if(r.status===200){founders=!!r.open;drawShop()}}).catch(()=>asked=false)}
   const card=(slot,pink)=>{const on=(mine&&get(P+slot)==='rosa')===pink,locked=pink&&!mine;
-    return`<button type="button" class="${locked?'locked':on?'on':''}" data-slot="${slot}" data-aura="${pink?'rosa':''}"><i class="${pink?'rosa':''}"></i>${locked?'🔒 ':''}${pink?'Rosa':'Clásica'}<small>${locked?meta?open?'Conectando…':'Ya no disponible':open?'Entra con Google ›':'Ya no disponible':on?'Puesta ✓':'Ponérmela'}</small></button>`};
-  box.innerHTML=`<p class="auragift">${mine?'💛 <b>¡Gracias por estar desde el principio!</b> El aura rosa es tuya para siempre.':open?'⏳ <b>Regalo por tiempo limitado:</b> entra con Google y el aura rosa será tuya para siempre.':'El aura rosa fue un regalo para los primeros jugadores.'}</p>`
+    return`<button type="button" class="${locked?'locked':on?'on':''}${pick[0]===slot&&pick[1]===(pink?'rosa':'')?' seen':''}" data-slot="${slot}" data-aura="${pink?'rosa':''}"><i class="${pink?'rosa':slot==='-aurasaque'?'saque':'ataque'}"></i>${locked?'🔒 ':''}${pink?'Rosa':'Clásica'}<small>${locked?meta?open?'Conectando…':'Ya no disponible':open?'Entra con Google ›':'Ya no disponible':on?'Puesta ✓':'Ponérmela'}</small></button>`};
+  box.innerHTML=`<p class="auragift">${mine?'💛 <b>¡Gracias por estar desde el principio!</b> El aura rosa es tuya para siempre.':open?'⏳ <b>Regalo por tiempo limitado:</b> entra con Google y el aura rosa será tuya para siempre.':'El aura rosa fue un regalo para los primeros jugadores.'}${!meta&&open?'<button type="button" id="aurago">Entrar con Google ›</button>':''}</p>`
     +[['-aurasaque','Saque potente'],['-auraataque','Ataque fuerte']].map(([slot,name])=>`<h3>${name}</h3>${card(slot,false)}${card(slot,true)}`).join('');
-  for(const b of box.querySelectorAll('button'))b.onclick=()=>{const{slot,aura}=b.dataset;
-    if(aura&&!owns()){if(!meta&&open)screen('settings');return}
+  if($('aurago'))$('aurago').onclick=()=>screen('settings');
+  for(const b of box.querySelectorAll('button[data-slot]'))b.onclick=()=>{const{slot,aura}=b.dataset;
+    pick=[slot,aura];if(demo)demo.t0=performance.now();
+    if(aura&&!owns()){drawShop();return} // bloqueada: se puede ver, pero no ponérsela
     set(P+slot,aura||null);drawShop();perk();send()};
+  if(document.querySelector('[data-name=char]').classList.contains('showauras'))demoShow(box);
+}
+// pestañas de «Tu jugador»: personaje o auras
+function charTab(t){const s=document.querySelector('[data-name=char]');s.classList.toggle('showauras',t==='auras');
+  for(const b of $('chartabs').children){b.classList.toggle('on',b.dataset.t===t);b.setAttribute('aria-pressed',b.dataset.t===t)}
+  if(t==='auras'){watch(false);editing=false;editorSync();drawShop()}}
+for(const b of $('chartabs').children)b.onclick=()=>charTab(b.dataset.t);
+// ficha de jugador
+const myLogo=()=>(meta&&get(P+'-logo'))??'0'; // mientras no se elija otro (o sin cuenta), el balón
+const face=()=>window.LOGOS?`<img src="${LOGOS.url(+myLogo())}" alt="">`:'🏐';
+function closeFicha(){const d=$('ficha');if(!d)return;$('hero').prepend($('preview'));d.remove()}
+function openFicha(){
+  closeFicha();const L=LEAGUES[leagueOf(rank.cups)],d=document.createElement('div');d.id='ficha';d.setAttribute('role','dialog');d.setAttribute('aria-label','Ficha de jugador');
+  const stat=(v,k)=>`<li><b>${v}</b><small>${k}</small></li>`;
+  d.innerHTML=`<div><header><button type="button" id="fichax" aria-label="Cerrar">✕</button><i id="fichaface">${face()}</i><h3>${esc(meta&&meta.nick||guest)}</h3>${owns()?'<span>⭐ Desde el principio</span>':''}${meta&&window.LOGOS?'<button type="button" id="logobtn" aria-expanded="false">✏️ Cambiar logo</button>':''}</header>
+    ${meta&&window.LOGOS?`<div id="logos" hidden>${LOGOS.names.map((n,i)=>`<button type="button" data-logo="${i}" class="${myLogo()===String(i)?'on':''}" aria-label="${n}" aria-pressed="${myLogo()===String(i)}"><img src="${LOGOS.url(i)}" alt=""></button>`).join('')}</div>`:''}
+    <div id="fichadoll"></div><ul>${stat('🏆 '+rank.cups,'Copas')}${stat(Math.max(rank.best,rank.cups),'Récord')}${stat('⭐ '+rank.stars,'Estrellas')}${stat('🔥 '+rank.streak,'Racha')}${stat(L.icon,esc(L.name))}${stat((yo.friends||[]).length,'Amigos')}</ul>
+    ${yo.code?`<button type="button" class="code">Código de amigo <b>${esc(yo.code)}</b> 📋</button>`:''}${meta?'':'<button type="button" class="in">Entra con Google para tener tu nombre y logo ›</button>'}</div>`;
+  document.body.append(d);$('fichadoll').append($('preview'));
+  $('fichax').onclick=closeFicha;d.onclick=e=>{if(e.target===d)closeFicha()};
+  const lb=$('logobtn');if(lb){const grid=$('logos'),show=on=>{grid.hidden=!on;lb.setAttribute('aria-expanded',on)};lb.onclick=()=>show(grid.hidden);
+    for(const b of grid.children)b.onclick=()=>{set(P+'-logo',b.dataset.logo);$('fichaface').innerHTML=face();for(const o of grid.children){o.classList.toggle('on',o===b);o.setAttribute('aria-pressed',o===b)}show(false);draw();perk();send()}}
+  const c=d.querySelector('.code');if(c)c.onclick=async()=>{try{await navigator.clipboard.writeText(yo.code);c.textContent='Código copiado ✓'}catch(e){c.textContent='Apunta el código: '+yo.code}};
+  const g=d.querySelector('.in');if(g)g.onclick=()=>{closeFicha();screen('settings')};
 }
 const box=document.createElement('div');box.id='acc';document.querySelector('[data-name=settings] .panel').prepend(box);
-const chip=document.createElement('button');chip.id='accchip';chip.type='button';chip.onclick=()=>screen('settings');$('cups').after(chip);
+const chip=document.createElement('button');chip.id='accchip';chip.type='button';chip.onclick=()=>openFicha();$('cups').after(chip);
 let msg='',manage=false; // cerrar sesión y borrar van plegados, para no tocarlos sin querer
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const tag=document.createElement('button');tag.type='button';tag.id='nametag';tag.onclick=()=>screen('settings');$('n0').after(tag);
@@ -86,16 +191,15 @@ async function pickNick(n){
 }
 function draw(){
   drawShop();
-  chip.textContent=meta?'☁️ '+(meta.nick||'Elige nombre'):'☁️ Entrar';
+  const who=meta&&meta.nick||guest;chip.innerHTML=`<i>${face()}</i><b>${esc(who)}</b>`;chip.setAttribute('aria-label','Tu ficha de jugador: '+who);
   const name=meta&&meta.nick||guest;if($('n0').value!==name){$('n0').value=name;$('n0').dispatchEvent(new Event('input'))}
-  tag.innerHTML=meta&&meta.nick?`👤 <b>${esc(meta.nick)}</b>`:`👤 <b>${esc(guest)}</b><small>${meta?'Elige tu nombre de usuario ›':'Entra para tener tu nombre ›'}</small>`;
-  const lg=get(P+'-logo');if(meta&&lg!==null&&window.LOGOS)tag.insertAdjacentHTML('afterbegin',`<img src="${LOGOS.url(+lg)}" alt="" style="width:34px;height:34px;vertical-align:middle;margin-right:6px">`);
+  tag.innerHTML=meta&&meta.nick?`<b>${esc(meta.nick)}</b>`:`<b>${esc(guest)}</b><small>${meta?'Elige tu nombre de usuario ›':'Entra para tener tu nombre ›'}</small>`;
+  if(window.LOGOS)tag.insertAdjacentHTML('afterbegin',`<img src="${LOGOS.url(+myLogo())}" alt="" style="width:34px;height:34px;vertical-align:middle;margin-right:6px">`);
   tag.disabled=!!(meta&&meta.nick);
   if(meta){box.innerHTML=`<b>☁️ Tu cuenta</b>${meta.nick&&!renaming?`<p class="nick">${esc(meta.nick)}</p><p class="hint">${meta.left?'Tu nombre de usuario. Puedes cambiarlo una vez más.':'Tu nombre de usuario ya es definitivo.'}</p>`
         :`<p><strong>${meta.nick?'Tu nuevo nombre':'Elige tu nombre de usuario'}</strong></p><p class="hint">De 3 a 14 letras, números o _. ${meta.nick?'Es tu único cambio.':'Después solo podrás cambiarlo una vez.'}</p>
         <input id="accnick" maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Nombre de usuario" placeholder="Nombre de usuario"><button type="button" id="accnickok">${meta.nick?'Cambiar a este nombre':'Quedarme este nombre'}</button>${meta.nick?'<button type="button" class="acclink" id="accnickno">Dejarlo como está</button>':''}<p id="accmsg">${esc(msg)}</p>`}<p>${esc(meta.email)}</p><p>ID de jugador: <strong>${esc(meta.id)}</strong></p><p>Tu progreso se guarda solo.</p>
-      <p><strong>Tu logo</strong></p><div id="logos">${window.LOGOS?LOGOS.names.map((n,i)=>`<button type="button" data-logo="${i}" class="${get(P+'-logo')===String(i)?'on':''}" aria-label="${n}" aria-pressed="${get(P+'-logo')===String(i)}"><img src="${LOGOS.url(i)}" alt=""></button>`).join(''):''}</div>
-      ${owns()&&!get(P+'-aurasaque')&&!get(P+'-auraataque')?'<p class="hint">💛 ¡Gracias por estar desde el principio! Tienes el aura rosa: póntela en la Tienda.</p>':''}
+      ${owns()&&!get(P+'-aurasaque')&&!get(P+'-auraataque')?'<p class="hint">💛 ¡Gracias por estar desde el principio! Tienes el aura rosa: póntela en Jugador › Auras.</p>':''}
       <button type="button" class="acclink" id="accmore" aria-expanded="${manage}">Gestionar cuenta ${manage?'▴':'▾'}</button>
       <div id="accopts"${manage?'':' hidden'}>${meta.nick&&meta.left&&!renaming?'<button type="button" class="acclink" id="accren">Cambiar nombre de usuario (1 vez)</button>':''}<button type="button" id="accout">Cerrar sesión</button><a href="privacidad.html" target="_blank">Privacidad</a>
       <button type="button" class="acclink danger" id="accdel">Borrar mi cuenta</button></div>`;
@@ -103,7 +207,6 @@ function draw(){
     if($('accnickno'))$('accnickno').onclick=()=>{renaming=false;msg='';draw()};
     if($('accnick')){const i=$('accnick');i.value=typed||(meta.nick?'':get(P+'-antes')||'').replace(/[^A-Za-z0-9_ÁÉÍÓÚÜÑáéíóúüñ]/g,'');i.oninput=()=>typed=i.value;$('accnickok').onclick=()=>pickNick(i.value.trim())}
     $('accmore').onclick=()=>{manage=!manage;draw()};
-    for(const b of box.querySelectorAll('[data-logo]'))b.onclick=()=>{set(P+'-logo',b.dataset.logo);draw();perk();send()};
     $('accout').onclick=()=>ask('¿Cerrar sesión?','Tu progreso sigue en este móvil y en tu cuenta. Lo que juegues sin sesión no se guarda en la nube.',[['No, seguir con mi cuenta','',()=>{}],['Cerrar sesión','',async()=>{
       try{await send();await call({op:'logout',token:meta.token})}catch(e){}meta=null;manage=false;keepMeta();msg='Sesión cerrada. El progreso sigue en este móvil.';draw()},'soft']]);
     $('accdel').onclick=()=>ask('¿Borrar tu cuenta?','Se borran del servidor tu correo, tu ID y el progreso guardado. Lo que hay en este móvil no se toca. No se puede deshacer.',[['No, volver','',()=>{}],['Continuar','',confirmDelete,'soft']]);
@@ -173,7 +276,7 @@ async function send(force,keepalive){
 {const cine_=startCine;startCine=function(type,...rest){if(type==='end'&&meta)set(GAMES,String((+get(GAMES)||0)+1));return cine_(type,...rest)}}
 setInterval(()=>send(),10000);
 document.addEventListener('visibilitychange',()=>document.hidden?send(false,true):send(true));
-new MutationObserver(()=>{if($('menu').dataset.screen==='shop')drawShop();if($('menu').dataset.screen==='settings')google_();else{if(manage||renaming){manage=renaming=false;msg='';draw()}send()}}).observe($('menu'),{attributes:true,attributeFilter:['data-screen']});
-window.cuenta={login,send,draw,get meta(){return meta}};
+new MutationObserver(()=>{const at=$('menu').dataset.screen;if(at!=='home')closeFicha();if(at==='char')drawShop();else charTab('me');if($('menu').dataset.screen==='settings')google_();else{if(manage||renaming){manage=renaming=false;msg='';draw()}send()}}).observe($('menu'),{attributes:true,attributeFilter:['data-screen']});
+window.cuenta={get demo(){return demo},frame:t=>{demo.hold=t;demoFrame(t)},login,send,draw,get meta(){return meta}};
 draw();send(true);
 })();

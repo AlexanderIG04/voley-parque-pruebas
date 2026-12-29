@@ -482,6 +482,7 @@ body.inmenu #btns,body.inmenu #zone,body.inmenu #pausebtn,body.inmenu #score,bod
 
 <section class="screen" data-name="char">
   <header><button type="button" class="back" data-go="home">‹ Volver</button><h2>Tu jugador</h2></header>
+  <div id="chartabs"><button type="button" class="on" data-t="me" aria-pressed="true">🧍 Personaje</button><button type="button" data-t="auras" aria-pressed="false">✨ Auras</button></div>
   <div class="split">
     <div class="panel" id="me">
       <div id="stage"></div>
@@ -496,6 +497,7 @@ body.inmenu #btns,body.inmenu #zone,body.inmenu #pausebtn,body.inmenu #score,bod
       <button type="button" id="watch" aria-expanded="false" hidden>🕺 Ver bailes</button>
       <div id="dances" hidden></div>
       
+      <div id="auras"></div>
       <button type="button" class="big" data-go="home">¡Listo!</button>
     </div>
   </div>
@@ -512,9 +514,8 @@ body.inmenu #btns,body.inmenu #zone,body.inmenu #pausebtn,body.inmenu #score,bod
 </section>
 
 <section class="screen" data-name="shop">
-  <h2 style="text-align:center;margin-top:26px">✨ Auras</h2>
-  <div id="auras"></div>
-  <p class="soonsub">Pronto habrá más cosas: guarda tus ⭐.</p>
+  <p class="soon">Próximamente</p>
+  <p class="soonsub">Guarda tus ⭐: pronto podrás canjearlas.</p>
 </section>
 
 <section class="screen" data-name="quick">
@@ -666,7 +667,7 @@ body.inmenu #btns,body.inmenu #zone,body.inmenu #pausebtn,body.inmenu #score,bod
 <div id="newver" role="alertdialog" aria-modal="true" aria-labelledby="newtitle" hidden><div><h3 id="newtitle">🆕 ¡Hay una versión nueva!</h3><p id="newtext"></p><button type="button" class="big" id="newgo">Actualizar ahora</button></div></div>
 <script>
 const $=id=>document.getElementById(id);
-const VERSION=127; // igual que en sw.js; se enseña como 1.61
+const VERSION=128; // igual que en sw.js; se enseña como 1.61
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -1823,7 +1824,7 @@ const perks=l=>({...(l&&Number.isInteger(l.lg)&&l.lg>=0&&l.lg<6?{lg:l.lg}:{}),..
 const myPerks=()=>{const m=window.cuenta&&window.cuenta.meta;if(!m||typeof m.token!=='string')return{};
   const mine=Array.isArray(m.gifts)&&m.gifts.includes('rosa');let lg=null,ps=false,pa=false;
   try{lg=localStorage.getItem('pruebas-voley-logo');ps=mine&&localStorage.getItem('pruebas-voley-aurasaque')==='rosa';pa=mine&&localStorage.getItem('pruebas-voley-auraataque')==='rosa'}catch(e){}
-  return perks({lg:lg===null?null:+lg,ps,pa})};
+  return perks({lg:lg===null?0:+lg,ps,pa})}; // sin elegir, el balón
 const cleanLook=(l,i)=>({...baseLook(l,i),...perks(l)});
 const baseLook=(l,i)=>{if(!l)return defaultLook(i);const c=clamp(l.c|0,0,CHARS.length-1);return c===CUSTOM?l.s===undefined?{c,cu:cleanCu(l.cu)}:{c,cu:cleanCu(l.cu),s:clamp(l.s|0,0,SUITS.length-1)}:{c}};
 

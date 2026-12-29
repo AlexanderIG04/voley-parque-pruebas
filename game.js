@@ -4,7 +4,7 @@ export default function createGame(env){
 const{window,document,localStorage,location,navigator,matchMedia,addEventListener,removeEventListener,setInterval,setTimeout,clearInterval,clearTimeout,requestAnimationFrame,fetch,WebSocket,Image,innerWidth,innerHeight,devicePixelRatio,history,getComputedStyle,THREE}=env;
 
 const $=id=>document.getElementById(id);
-const VERSION=127; // igual que en sw.js; se enseña como 1.61
+const VERSION=128; // igual que en sw.js; se enseña como 1.61
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -1161,7 +1161,7 @@ const perks=l=>({...(l&&Number.isInteger(l.lg)&&l.lg>=0&&l.lg<6?{lg:l.lg}:{}),..
 const myPerks=()=>{const m=window.cuenta&&window.cuenta.meta;if(!m||typeof m.token!=='string')return{};
   const mine=Array.isArray(m.gifts)&&m.gifts.includes('rosa');let lg=null,ps=false,pa=false;
   try{lg=localStorage.getItem('pruebas-voley-logo');ps=mine&&localStorage.getItem('pruebas-voley-aurasaque')==='rosa';pa=mine&&localStorage.getItem('pruebas-voley-auraataque')==='rosa'}catch(e){}
-  return perks({lg:lg===null?null:+lg,ps,pa})};
+  return perks({lg:lg===null?0:+lg,ps,pa})}; // sin elegir, el balón
 const cleanLook=(l,i)=>({...baseLook(l,i),...perks(l)});
 const baseLook=(l,i)=>{if(!l)return defaultLook(i);const c=clamp(l.c|0,0,CHARS.length-1);return c===CUSTOM?l.s===undefined?{c,cu:cleanCu(l.cu)}:{c,cu:cleanCu(l.cu),s:clamp(l.s|0,0,SUITS.length-1)}:{c}};
 
