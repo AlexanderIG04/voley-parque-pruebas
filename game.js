@@ -4,7 +4,7 @@ export default function createGame(env){
 const{window,document,localStorage,location,navigator,matchMedia,addEventListener,removeEventListener,setInterval,setTimeout,clearInterval,clearTimeout,requestAnimationFrame,fetch,WebSocket,Image,innerWidth,innerHeight,devicePixelRatio,history,getComputedStyle,THREE}=env;
 
 const $=id=>document.getElementById(id);
-const VERSION=122; // igual que en sw.js; se enseña como 1.61
+const VERSION=123; // igual que en sw.js; se enseña como 1.61
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -128,7 +128,7 @@ function smashStep(dt){
     if(m.t<2.2&&Math.abs(w.w)>.7)S.p.forEach((p,i)=>{
       if(m.hit.includes(i)||Math.abs(p.x-x)>.65||Math.abs(p.z-SWZ[m.n])>.65||y>p.y+1.9)return;
       const dir=Math.sign(w.w);m.hit.push(i);
-      Object.assign(p,{down:4,dive:0,swing:0,vy:3.4,y:Math.max(p.y,.01),fling:dir*5,face:-dir*Math.PI/2,vx:0,vz:0});
+      Object.assign(p,{down:4,dive:0,mv:undefined,swing:0,vy:3.4,y:Math.max(p.y,.01),fling:dir*5,face:-dir*Math.PI/2,vx:0,vz:0});
       w.w*=.75;S.shake=.35;S.text='¡Columpiazo a '+names[i]+'!';sfx('block')});
   }
   S.p.forEach(p=>{if(p.fling){p.x=clamp(p.x+p.fling*dt,-edge(),edge());benchBlock(p);p.fling*=Math.exp(-2.6*dt);if(Math.abs(p.fling)<.1)p.fling=0}});
@@ -374,7 +374,7 @@ const jump=p=>{if(p.y===0&&p.dive<=0&&p.down<=0){p.vy=4.3;sfx('jump')}};
 function dive(p,t,to){
   if(p.y>0||p.dive>0||p.down>0||p.cool>0)return;
   const dx=to.x-p.x,dz=to.z-p.z,l=Math.hypot(dx,dz)||1,d=Math.min(l,1.8);
-  p.arm=(S.b.x-p.x)*dz-(S.b.z-p.z)*dx>0?1:0; // estira el brazo del lado del balón
+  Object.assign(p,DEF.choose(p,t,to));
   p.dive=.34;p.dx=dx/l*d/.3;p.dz=dz/l*d/.3;p.face=Math.atan2(dx,dz);sfx('dive');
 }
 function fallTime(h){const b=S.b,g=b.g||G;return(b.vy+Math.sqrt(Math.max(0,b.vy*b.vy+2*g*(b.y-h))))/g}
@@ -425,7 +425,7 @@ function cpu(i,active,land,dt){
   }
 }
 // ¿llega corriendo? solo si no, merece la pena la plancha
-const canRun=(p,at)=>{const d=dist(p,at);return d<=1.15||d-.7<=SPEED*Math.max(0,fallTime(.6)-.05)};
+const canRun=(p,at)=>{const d=dist(p,at),r=S.hard?.68:.9;return d<=r-.05||d-(r-.1)<=SPEED*Math.max(0,fallTime(.6)-.05)}; // cuenta el alcance real: antes a veces no se lanzaba y no llegaba
 // altura ideal de contacto: recepción de antebrazos, colocación de dedos y remate en salto
 const IDEAL=[1,1.9,2.95];
 const touchNo=t=>S.possess===t?Math.min(S.touches,2):0;
@@ -2757,6 +2757,91 @@ function menuView(){ // la portada enseña tu arena vacía, vista desde detrás 
   const a=Math.sin(performance.now()/9000)*.14,d=18.5;
   camera.position.set(-Math.cos(a)*d,13,Math.sin(a)*d);camera.lookAt(.2,0,0);
 }
+// ---------- defensas lanzándose: 0 pancake, 1 plancha a una mano, 2 plancha de antebrazos, 3 caída lateral rodando ----------
+const DEF=(()=>{
+const mir=a=>a.map(v=>[-v[0],v[1],v[2]]);
+const READY_R=[[-.35,-.75,.55],[.05,-.45,.9]];
+const P0={w:[0,.6,0],r:[0,0],lean:.35,hl:-.55,nl:.95,hr:-.4,nr:.85,sp:.14,R:READY_R,L:mir(READY_R),g:1,look:0};
+const k=(t,o,base=P0)=>({...base,...o,t});
+const MOVES=[
+ { // pancake: balón muy bajo y cerca
+  name:'Pancake',tc:.78,hands:['r'],yaw:0,cam:[-4.2,2.5,2.4],z0:-1.8,
+  keys:[k(0,{}),
+   k(.3,{w:[0,.5,.25],lean:.55,hl:-1.2,nl:1.5,hr:.35,nr:.6}),
+   k(.55,{w:[0,.34,.65],r:[1.0,0],lean:.15,hl:-.3,nl:.9,hr:.25,nr:.3,R:[[-.25,.9,.35],[-.1,1,.1]],L:[[.6,.3,.7],[.1,.7,.7]],g:0}),
+   k(.78,{w:[0,.2,.95],r:[1.5,0],lean:0,hl:.1,nl:.25,hr:.15,nr:.5,sp:.2,R:[[-.12,1,.06],[-.05,1,.02]],L:[[.85,.35,.25],[-.2,.55,.75]],look:-.75,g:1}),
+   k(1.15,{w:[0,.2,1.2],r:[1.5,0],lean:0,hl:.1,nl:.55,hr:.15,nr:.9,sp:.2,R:[[-.12,1,.06],[-.05,1,.02]],L:[[.85,.35,.25],[-.2,.55,.75]],look:-.8}),
+   k(1.65,{w:[0,.34,1.1],r:[.85,0],lean:.2,hl:-1.1,nl:1.9,hr:.1,nr:1.4,R:[[-.4,.1,.9],[0,-.3,.95]],L:[[.4,.1,.9],[0,-.3,.95]],g:0}),
+   k(2.2,{w:[0,.6,1.0]}),k(2.6,{w:[0,.6,1.0]})]},
+ { // plancha a una mano: balón lejos
+  name:'Plancha a una mano',tc:.72,hands:['r'],yaw:0,cam:[-4.3,2.6,2.7],z0:-2.4,
+  keys:[k(0,{}),
+   k(.25,{w:[0,.46,.15],r:[.35,0],lean:.5,hl:-1.3,nl:1.7,hr:.3,nr:.9,R:[[-.4,-.6,-.6],[-.3,-.8,-.2]],L:[[.4,-.6,-.6],[.3,-.8,-.2]]}),
+   k(.48,{w:[0,.72,.75],r:[1.15,.15],lean:-.1,hl:.3,nl:.5,hr:.55,nr:.9,R:[[-.3,.95,.1],[-.15,1,0]],L:[[.8,.3,.4],[.3,.7,.6]],look:-.5,g:0}),
+   k(.72,{w:[0,.55,1.45],r:[1.45,.25],lean:-.2,hl:.35,nl:.9,hr:.5,nr:1.3,R:[[-.18,1,.02],[-.1,1,-.1]],L:[[.9,.1,.4],[.2,.5,.85]],look:-.7,g:0}),
+   k(1.02,{w:[0,.2,2.0],r:[1.55,0],lean:-.15,hl:.25,nl:1.2,hr:.35,nr:1.6,R:[[-.3,.95,-.05],[-.2,1,0]],L:[[.8,.25,.45],[-.15,.6,.75]],look:-.8}),
+   k(1.5,{w:[0,.2,2.3],r:[1.5,0],lean:-.05,hl:.15,nl:.6,hr:.2,nr:.9,R:[[-.5,.8,.2],[0,.8,.6]],L:[[.5,.8,.2],[0,.8,.6]],look:-.6}),
+   k(2.0,{w:[0,.38,2.2],r:[.8,0],lean:.25,hl:-1.4,nl:2.0,hr:.2,nr:1.5,R:[[-.4,.1,.9],[0,-.5,.85]],L:[[.4,.1,.9],[0,-.5,.85]],g:0}),
+   k(2.55,{w:[0,.6,2.1]}),k(2.9,{w:[0,.6,2.1]})]},
+ { // plancha de antebrazos, deslizando
+  name:'Plancha de antebrazos',tc:.7,hands:['r','l'],yaw:0,cam:[-4.3,2.6,2.7],z0:-2.4,
+  keys:[k(0,{}),
+   k(.28,{w:[0,.42,.2],r:[.45,0],lean:.45,hl:-1.25,nl:1.75,hr:.25,nr:.9,R:[[.25,-.5,.8],[.3,-.35,.9]],L:[[-.25,-.5,.8],[-.3,-.35,.9]]}),
+   k(.5,{w:[0,.5,.7],r:[1.15,0],lean:-.1,hl:.25,nl:.7,hr:.45,nr:1.0,R:[[.22,.85,.45],[.24,.92,.2]],L:[[-.22,.85,.45],[-.24,.92,.2]],look:-.6,g:0}),
+   k(.7,{w:[0,.34,1.15],r:[1.4,0],lean:-.3,hl:.3,nl:1.0,hr:.4,nr:1.3,R:[[.24,.96,-.05],[.26,.9,-.3]],L:[[-.24,.96,-.05],[-.26,.9,-.3]],look:-.8,g:0}),
+   k(1.05,{w:[0,.2,1.75],r:[1.55,0],lean:-.28,hl:.3,nl:1.7,hr:.3,nr:1.7,R:[[.22,.95,-.2],[.25,.85,-.45]],L:[[-.22,.95,-.2],[-.25,.85,-.45]],look:-.85}),
+   k(1.5,{w:[0,.2,2.15],r:[1.5,0],lean:-.1,hl:.2,nl:1.0,hr:.2,nr:1.1,R:[[-.55,.75,.25],[0,.75,.65]],L:[[.55,.75,.25],[0,.75,.65]],look:-.6}),
+   k(2.0,{w:[0,.38,2.05],r:[.8,0],lean:.25,hl:.2,nl:1.5,hr:-1.4,nr:2.0,R:[[-.4,.1,.9],[0,-.5,.85]],L:[[.4,.1,.9],[0,-.5,.85]],g:0}),
+   k(2.55,{w:[0,.6,1.95]}),k(2.9,{w:[0,.6,1.95]})]},
+ { // caída lateral rodando: balón a un lado. Se mueve hacia su derecha (-x del cuerpo) y rueda
+  name:'Caída lateral y rodada',tc:.62,hands:['r'],yaw:-Math.PI/2,side:true,cam:[-5.3,2.3,.3],
+  keys:[k(0,{}),
+   k(.3,{w:[-.45,.42,0],r:[0,.35],lean:.35,hr:-1.0,nr:1.7,hl:.1,nl:.15,sp:.45,R:[[-.85,-.45,.3],[-.9,-.25,.35]],L:[[-.05,-.6,.8],[-.3,-.4,.85]]}),
+   k(.62,{w:[-.88,.33,0],r:[.08,.9],lean:0,hr:-1.3,nr:1.9,hl:0,nl:.1,sp:.55,R:[[-.9,.27,.35],[-.92,.2,.34]],L:[[.35,-.5,.8],[-.2,-.1,.97]],g:0}),
+   k(.82,{w:[-1.2,.26,0],r:[-.5,1.75],lean:.6,hr:-1.5,nr:2.0,hl:-1.0,nl:1.6,sp:.1,R:[[-.6,.2,.75],[-.2,.3,.9]],L:[[.6,.1,.75],[.2,.2,.95]],g:0}),
+   k(1.05,{w:[-1.5,.34,0],r:[-.9,3.3],lean:.85,hr:-1.9,nr:2.2,hl:-1.8,nl:2.2,R:[[-.35,-.2,.9],[.2,.2,.95]],L:[[.35,-.2,.9],[-.2,.2,.95]],g:0}),
+   k(1.3,{w:[-1.78,.34,0],r:[-.4,4.9],lean:.75,hr:-1.7,nr:2.1,hl:-1.5,nl:2.0,R:[[-.5,-.1,.85],[0,0,1]],L:[[.5,-.1,.85],[0,0,1]],g:0}),
+   k(1.6,{w:[-2.0,.46,0],r:[.1,2*Math.PI],lean:.55,hr:-1.4,nr:2.2,hl:-.2,nl:1.6,sp:.2,g:0}),
+   k(2.0,{w:[-2.05,.6,0],r:[0,2*Math.PI]}),k(2.5,{w:[-2.05,.6,0],r:[0,2*Math.PI]})]},
+];
+const flat=o=>[...o.w,...o.r,o.lean,o.hl,o.nl,o.hr,o.nr,o.sp,...o.R.flat(),...o.L.flat(),o.g,o.look];
+const unflat=a=>({w:a.slice(0,3),r:a.slice(3,5),lean:a[5],hl:a[6],nl:a[7],hr:a[8],nr:a[9],sp:a[10],R:[a.slice(11,14),a.slice(14,17)],L:[a.slice(17,20),a.slice(20,23)],g:a[23],look:a[24]});
+function sample(keys,t){
+  let i=0;while(i<keys.length-2&&t>keys[i+1].t)i++;
+  const A=keys[i],B=keys[i+1],Z=keys[i-1]||A,C=keys[i+2]||B,h=B.t-A.t,u=Math.min(1,Math.max(0,(t-A.t)/h)),u2=u*u,u3=u2*u;
+  const a=flat(A),b=flat(B),z=flat(Z),c=flat(C);
+  return unflat(a.map((v,n)=>{const m1=(b[n]-z[n])/(B.t-Z.t||h)*h*.8,m2=(c[n]-v)/(C.t-A.t||h)*h*.8;
+    return (2*u3-3*u2+1)*v+(u3-2*u2+u)*m1+(-2*u3+3*u2)*b[n]+(u3-u2)*m2}));
+}
+// momento de cada animación: al lanzarse, al caer y ya de pie
+const PHASE=[[.3,.95,2.2],[.25,1.02,2.55],[.28,1.05,2.55],[.2,.95,2.0]];
+const flip=o=>({...o,r:[o.r[0],-o.r[1]],hl:o.hr,hr:o.hl,nl:o.nr,nr:o.nl,R:mir(o.L),L:mir(o.R)});
+function pose(m,p,i){
+  const n=p.mv,[a,b,c]=PHASE[n],t=p.dive>0?a+(1-p.dive/.34)*(b-a):b+(1-p.down/.55)*(c-b);
+  let o=sample(MOVES[n].keys,t);if(p.arm&&n!==2)o=flip(o);
+  const yaw=n===3?-side(team(i))*Math.PI/2:p.face; // la caída lateral se hace mirando a la red
+  const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(o.r[0],yaw,o.r[1],'YXZ'));
+  m.root.position.set(p.x,p.y,p.z);m.body.rotation.order='YXZ';m.body.rotation.set(o.r[0],yaw,o.r[1]);
+  m.body.position.set(0,o.w[1],0).sub(new THREE.Vector3(0,.62,0).applyQuaternion(q)); // el desplazamiento lo pone la física
+  m.torso.position.y=HIP;m.torso.rotation.order='YXZ';m.torso.rotation.set(o.lean,0,0);
+  const lat=n===3?(p.arm?.45:-.45)*Math.sin(Math.PI*Math.min(1,Math.max(0,(t-.2)/.7))):0;
+  m.head.rotation.set(-o.lean*.6+o.look,0,lat);
+  m.legs.forEach((leg,k)=>{const left=k===1;leg.hip.position.y=HIP;leg.hip.rotation.x=left?o.hl:o.hr;leg.hip.rotation.z=(left?1:-1)*o.sp;leg.knee.rotation.x=left?o.nl:o.nr});
+  m.at3=[o.R,o.L];m.reach=-1;m.clip={k:'idle',t:0,w:0};
+  retarget(m);
+  m.kk.model.position.y=0;m.root.updateMatrixWorld(true);
+  const B=m.kk.bones,v=new THREE.Vector3();let low=9;
+  for(const[name,r]of[['hips',.17],['chest',.2],['head',.24],['footl',.07],['footr',.07],['handl',.06],['handr',.06],['wristl',.06],['wristr',.06],['lowerlegl',.09],['lowerlegr',.09],['lowerarml',.07],['lowerarmr',.07]])if(B[name])low=Math.min(low,B[name].getWorldPosition(v).y-r);
+  const g=Math.min(1,Math.max(0,o.g));m.root.position.y+=low<0?-low:-low*g;
+}
+// qué defensa toca según dónde cae el balón respecto a quien la hace
+function choose(p,t,to){
+  const dx=to.x-p.x,dz=to.z-p.z,d=Math.hypot(dx,dz),ahead=-dx*side(t),right=-dz*side(t);
+  if(d>.7&&Math.abs(right)>Math.abs(ahead)*1.2)return{mv:3,arm:right>0?0:1};
+  return{mv:d<1?0:d<1.45?2:1,arm:(S.b.x-p.x)*dz-(S.b.z-p.z)*dx>0?1:0};
+}
+return{pose,choose};
+})();
 function draw(){
   serveClock();
   for(const q of spits)q.rotation.y=performance.now()/600;
@@ -2832,6 +2917,7 @@ function draw(){
     m.at3=target.at||null;
     m.reach=target===P.dive?0:target===P.diveR?1:-1;
     if(m.kk){retarget(m);if(!knocked)reachUp(m,p,i,dtv)}
+    if(m.kk&&(p.dive>0||p.down>0)&&p.mv!==undefined&&!knocked&&!party(i))DEF.pose(m,p,i);
     m.arrow.visible=!cine&&mine.includes(i);m.arrow.position.set(m.tag.position.x,2.3+m.tag.position.y+Math.sin(performance.now()/160)*.06,m.tag.position.z);
     m.arrow.material.color.set(t?0xff8a65:0xffd34d);
   });
@@ -3010,9 +3096,15 @@ const GIFTS=[[300,30],[700,50],[1200,80],[1350,30],[1500,50],[1700,60],[2000,100
 const ALIAS=[['Nico','Vera','Teo','Lola','Bruno','Alma','Iker','Noa','Hugo','Cloe','Dani','Inés'],
   ['Flecha','La Roca','Trueno','Chispa','El Muro','Pantera','Cometa','La Jefa','Turbo','Kraken','Rayo','Avispa']];
 const LIGA='pruebas-voley-liga';let rank={cups:0,best:0,stars:0,streak:0,got:[]},liga=null,cine=null;
-try{const o=JSON.parse(localStorage.getItem(LIGA));if(o){for(const k of['cups','best','stars','streak'])rank[k]=Math.max(0,o[k]|0);if(Array.isArray(o.got))rank.got=o.got}}catch(e){}
+try{const o=JSON.parse(localStorage.getItem(LIGA));if(o){for(const k of['cups','best','stars','streak'])rank[k]=Math.max(0,o[k]|0);if(Array.isArray(o.got))rank.got=o.got;if(o.pend>=0)rank.pend=o.pend|0}}catch(e){}
 const keep=()=>{try{localStorage.setItem(LIGA,JSON.stringify(rank))}catch(e){}};
 const leagueOf=c=>LEAGUES.reduce((n,l,i)=>c>=l.cups?i:n,0);
+// abandonar un partido de carrera (salirse o cerrar el juego) cuenta como derrota
+function forfeit(){
+  if(rank.pend===undefined)return 0;
+  const before=rank.cups,cups=Math.max(LEAGUES[leagueOf(before)].cups,before-rank.pend);
+  delete rank.pend;rank.cups=cups;rank.streak=0;keep();return before-cups;
+}
 const pick=a=>a.splice(Math.random()*a.length|0,1)[0];
 function rivalsFor(n){
   const any=k=>Math.random()*k|0;
@@ -3037,6 +3129,7 @@ function playLeague(){
   liga=matchFor();const L=LEAGUES[liga.n];
   names=localNames();lvl=rivalAI(rank.cups);liga.ally=allyAI(rank.cups);target=L.pts;two=false;both=$('whos').value==='2';
   newGame();S.court=L.court;release();hide();paused=true;
+  rank.pend=liga.loss;keep(); // queda apuntado por si no lo termina
   startCine('intro');
 }
 const INTRO=8.6;
@@ -3105,7 +3198,7 @@ function endLeague(){
   const won=S.score[0]>S.score[1];poseEnd(won?0:1);
   // las copas se apuntan ya, aunque se cierre la app durante la cinemática
   const before=rank.cups,cups=Math.max(LEAGUES[leagueOf(before)].cups,before+(won?liga.win:-liga.loss));
-  liga.res={won,before,cups,up:leagueOf(cups)>leagueOf(before)};
+  liga.res={won,before,cups,up:leagueOf(cups)>leagueOf(before)};delete rank.pend;
   rank.cups=cups;rank.best=Math.max(rank.best,cups);rank.streak=won?rank.streak+1:0;keep();club();
   startCine('end',showLeagueResult);
 }
@@ -3395,9 +3488,9 @@ let editing=false; // el editor solo se despliega al pedirlo
 function editorSync(){
   const mine=+$('chr').value===CUSTOM;if(!mine)editing=false;
   $('custom').hidden=!mine;$('editor').hidden=!editing;
-  $('custom').textContent=editing?'▲ Cerrar personalización':'✏️ Personalizar';$('custom').setAttribute('aria-expanded',editing);
+  
 }
-$('custom').onclick=()=>{if(watching)watch(false);editing=!editing;editorSync()};
+$('custom').onclick=()=>{if(watching)watch(false);creator.open()};
 function syncUI(){
   // en partida libre y online solo hay parque de noche y pabellón; día, tarde y Campeones se juegan en el modo carrera
   const courts=document.querySelector('.seg[data-for=court]');
@@ -3859,9 +3952,10 @@ $('uok').onclick=unlockClose;
 $('uuse').onclick=()=>{const c=CHARS.indexOf($('uname').textContent);if(c>=0){$('chr').value=c;$('chr').dispatchEvent(new Event('change'));syncUI()}unlockClose()};
 $('bmenu').onclick=()=>screen('home');
 $('tomenu').onclick=()=>screen('home');
-$('pausebtn').onclick=()=>{if(!net.on)paused=true;release();$('quit').textContent=net.on?'Salir de la sala':'Salir al menú';$('pinfo').innerHTML=story&&!net.on?missionCard(story.cat,story.n,story.round):'';screen('pause')};
+$('pausebtn').onclick=()=>{if(!net.on)paused=true;release();const risk=liga&&!liga.res&&!net.on;$('quit').textContent=net.on?'Salir de la sala':risk&&liga.loss?`Abandonar (−${liga.loss} 🏆)`:'Salir al menú';$('pinfo').innerHTML=story&&!net.on?missionCard(story.cat,story.n,story.round):risk?'<p>⚠️ Si sales o cierras el juego, cuenta como derrota.</p>':'';screen('pause')};
 $('resume').onclick=()=>{release();hide();paused=false};
-$('quit').onclick=()=>{paused=true;if(net.on){leaveRoom();lobbyOff()}screen('home')};
+$('quit').onclick=()=>{paused=true;if(net.on){leaveRoom();lobbyOff()}else if(liga&&!liga.res&&forfeit())club();screen('home')};
+{const lost=forfeit();if(lost){const d=document.createElement('div');d.id='gone';d.innerHTML=`<div><h3>Partido abandonado</h3><p>Saliste sin terminar el último partido de carrera y has perdido <b>${lost} 🏆</b>.</p><button type="button" class="big">Entendido</button></div>`;d.querySelector('button').onclick=()=>d.remove();document.body.append(d);club()}}
 let prev=0,acc=0;
 let ema=16,slow=0,gfxLevel=0;
 function applyQuality(){ // ahorro: menos resolución y sin sombras, para gastar menos batería
@@ -3923,7 +4017,7 @@ $('update').onclick=async()=>{
 };
 // si hay versión nueva, aviso en mitad de la pantalla que obliga a actualizar; nunca corta un partido a medias
 let newVersion=0;
-function nag(){$('newver').hidden=!(newVersion>VERSION&&paused)}
+function nag(){$('newver').hidden=!(newVersion>VERSION&&paused&&!(liga&&!liga.res))} // nunca en mitad de un partido de carrera: recargar lo daría por abandonado
 async function lookForNew(){
   if(!online||document.hidden)return;
   try{newVersion=await latest();if(newVersion>VERSION){$('newtext').textContent='Actualiza a la '+vname(newVersion)+' para seguir jugando. No perderás tu progreso.';nag()}}catch(e){}

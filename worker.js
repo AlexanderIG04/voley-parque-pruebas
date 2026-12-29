@@ -1,16 +1,18 @@
 import{createRoom}from'./room.js';
 export{Club}from'./club.js';
+export{Accounts}from'./accounts.js';
 // quién puede usar el servidor
 const ALLOWED=['https://alexanderig04.github.io'];
 export default{
   async fetch(req,env){
     const url=new URL(req.url);
-    if(url.pathname==='/club'){
+    if(url.pathname==='/club'||url.pathname==='/cuenta'){
       const origin=req.headers.get('Origin');if(!ALLOWED.includes(origin)&&env.OPEN!=='1')return new Response('No permitido',{status:403});
       const cors={'Access-Control-Allow-Origin':origin||'*','Access-Control-Allow-Methods':'POST,OPTIONS','Access-Control-Allow-Headers':'Content-Type'};
       if(req.method==='OPTIONS')return new Response(null,{headers:cors});
       if(req.method!=='POST')return new Response('Solo POST',{status:405,headers:cors});
-      const r=await env.CLUB.get(env.CLUB.idFromName('club'),{locationHint:'weur'}).fetch(req);
+      const box=url.pathname==='/club'?env.CLUB:env.CUENTAS;
+      const r=await box.get(box.idFromName(url.pathname.slice(1)),{locationHint:'weur'}).fetch(req);
       return new Response(r.body,{status:r.status,headers:{...cors,'Content-Type':'application/json'}});
     }
     const m=url.pathname.match(/^\/sala\/([A-Z0-9]{4})$/);
