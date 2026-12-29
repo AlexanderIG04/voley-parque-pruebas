@@ -2,7 +2,7 @@
 (()=>{
 const P='pruebas-voley',CLIENT_ID='137589867512-p17oa478iebu6o7fmcpuu32lbjb2o3dm.apps.googleusercontent.com';
 const URL_=CLUB.replace(/club$/,'cuenta'),META=P+'-cuenta',GAMES=P+'-partidas';
-const KEYS=['','-cara','-historia','-liga','-pareja','-premium','-tutorial','-yo','-logo','-aurasaque','-auraataque']; // sonido y gráficos son de cada móvil
+const KEYS=['','-cara','-historia','-liga','-pareja','-premium','-tutorial','-yo','-logo','-aurasaque','-auraataque','-equipo']; // sonido y gráficos son de cada móvil
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},set=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 let meta=null;try{meta=JSON.parse(get(META))}catch(e){}
 const keepMeta=()=>set(META,meta?JSON.stringify(meta):null);
@@ -76,6 +76,7 @@ css.textContent+=`
 #ficha .carnet header{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0;padding:0 0 2cqw;background:none;border-bottom:1cqw solid #ffd34d}
 .carnet header span{display:flex;align-items:center;gap:1.6cqw}#ficha .carnet #carnetlogo{width:7cqw;height:7cqw;min-height:0;flex:none;margin:-1cqw 0;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;cursor:pointer}#carnetlogo img{display:block;width:100%;height:100%}.carnet header strong,.carnet header small{white-space:nowrap}#ficha .carnet header{align-items:center}
 .carnet header strong{font:italic 900 6.2cqw/1.1 system-ui;color:#1f4fae}.carnet header small{font:900 2.6cqw system-ui;letter-spacing:.25cqw;color:#5a6488}
+.carnet.dark,.carnet.dark dd,.carnet.dark li b,#ficha .carnet.dark .code,#ficha .carnet.dark header strong{color:#fff;text-shadow:0 1px 3px #000c}.carnet.dark dt,.carnet.dark li small,.carnet.dark header small{color:#ffe28a;text-shadow:0 1px 3px #000c}.carnet.dark dd.titulo span{color:#14213d;text-shadow:none}
 .carnet .datos{flex:1;display:flex;gap:4cqw;align-items:center;min-height:0;margin:0;padding:0}
 .carnet .foto{flex:none;width:26cqw;height:33cqw;border:2px solid #14213d;border-radius:2cqw;overflow:hidden;background:linear-gradient(#cfe0ff,#8fb0ee)}.carnet .foto img{display:block;width:100%;height:100%}.carnet .foto img:not([src]){visibility:hidden}
 .carnet dl{flex:1;min-width:0;margin:0}.carnet dt{font:800 2.5cqw system-ui;letter-spacing:.35cqw;color:#5a6488}.carnet dd{margin:0 0 2cqw;font:900 4.2cqw/1.2 system-ui}
@@ -110,12 +111,13 @@ function demoSetup(){
 }
 function demoColor(){
   const [slot,aura]=pick,serve=slot==='-aurasaque',c=myLook().c;
-  if(aura)return serve?11:12;
+  if(aura==='rosa')return serve?11:12;
+  if(aura)return(serve?12:16)+ +aura.slice(1);
   if(c===GORILA)return 9;
   const bone=c===5||c>=7&&c<CUSTOM;return serve?(bone?8:0):(bone?7:5);
 }
 function demoFrame(t){ // t: segundos dentro del ciclo de 1,7
-  const serve=pick[0]==='-aurasaque',i=demoColor(),pink=i>=11,lv=serve?1:1.4,hit=.35,fly=.85;
+  const serve=pick[0]==='-aurasaque',i=demoColor(),pink=i===11||i===12,lv=serve?1:1.4,hit=.35,fly=.85;
   const a=serve?[-1.55,-.35]:[-1.45,.75],b=serve?[1.55,-.15]:[1.45,-.6],arc=serve?.75:0;
   const at=x=>{const u=Math.max(0,Math.min(1,(x-hit)/fly));return[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u+Math.sin(u*Math.PI)*arc,0]};
   const p=at(t),flying=t>hit&&t<hit+fly;
@@ -136,7 +138,7 @@ function demoLoop(now){
 function demoShow(box){
   if(!ball||!auras.length)return;
   if(!demo)demoSetup();
-  const d=document.createElement('div');d.className='demo';d.innerHTML=`<b>${pick[0]==='-aurasaque'?'Saque potente':'Ataque fuerte'} · ${pick[1]?'Rosa':'Clásica'}</b>`;d.prepend(demo.c);box.prepend(d);
+  const d=document.createElement('div');d.className='demo';d.innerHTML=`<b>${pick[0]==='-aurasaque'?'Saque potente':'Ataque fuerte'} · ${pick[1]==='rosa'?'Rosa':pick[1]&&window.TIENDA?TIENDA.AURAS[pick[0]==='-aurasaque'?'as':'aa'][+pick[1].slice(1)-1][1]:'Clásica'}</b>`;d.prepend(demo.c);box.prepend(d);
   if(!demo.on){demo.on=true;requestAnimationFrame(demoLoop)}
 }
 // tienda: las auras se ven siempre; la rosa se desbloquea al entrar con Google
@@ -145,20 +147,23 @@ let founders=true,asked=false; // ¿sigue abierto el plazo del regalo?
 function drawShop(){
   const box=$('auras'),mine=owns(),open=meta&&meta.founders!==undefined?meta.founders:founders;
   if(!meta&&!asked&&$('menu').dataset.screen==='char'){asked=true;call({op:'founders'}).then(r=>{if(r.status===200){founders=!!r.open;drawShop()}}).catch(()=>asked=false)}
-  const card=(slot,pink)=>{const on=(mine&&get(P+slot)==='rosa')===pink,locked=pink&&!mine;
+  const eq=window.TIENDA?TIENDA.mine():{},key=slot=>slot==='-aurasaque'?'as':'aa';
+  const card=(slot,pink)=>{const on=pink?mine&&get(P+slot)==='rosa':!(mine&&get(P+slot)==='rosa')&&!eq[key(slot)],locked=pink&&!mine;
     return`<button type="button" class="${locked?'locked':on?'on':''}${pick[0]===slot&&pick[1]===(pink?'rosa':'')?' seen':''}" data-slot="${slot}" data-aura="${pink?'rosa':''}"><i class="${pink?'rosa':slot==='-aurasaque'?'saque':'ataque'}"></i>${locked?'🔒 ':''}${pink?'Rosa':'Clásica'}<small>${locked?meta?open?'Conectando…':'Ya no disponible':open?'Entra con Google ›':'Ya no disponible':on?'Puesta ✓':'Ponérmela'}</small></button>`};
-  box.innerHTML=[['-aurasaque','Saque potente'],['-auraataque','Ataque fuerte']].map(([slot,name])=>`<h3>${name}</h3>${card(slot,false)}${card(slot,true)}`).join('');
+  const shop=slot=>window.TIENDA?TIENDA.AURAS[key(slot)].map(([n,name,r,col])=>`<button type="button" class="${eq[key(slot)]===n?'on':''}${pick[0]===slot&&pick[1]==='s'+n?' seen':''}" data-slot="${slot}" data-aura="s${n}"><i style="background:radial-gradient(circle,#fff 0 18%,${col} 50%,${col}00 72%)"></i>${name}<small>${eq[key(slot)]===n?'Puesta ✓':'Ponérmela'}</small></button>`).join(''):'';
+  box.innerHTML=[['-aurasaque','Saque potente'],['-auraataque','Ataque fuerte']].map(([slot,name])=>`<h3>${name}</h3>${card(slot,false)}${card(slot,true)}${shop(slot)}`).join('');
   for(const b of box.querySelectorAll('button[data-slot]'))b.onclick=()=>{const{slot,aura}=b.dataset;
     const again=pick[0]===slot&&pick[1]===aura;pick=[slot,aura];if(demo)demo.t0=performance.now();
-    if(aura&&!owns()){if(again&&!meta&&open)screen('settings');else drawShop();return} // bloqueada: el primer toque la enseña; el segundo lleva a entrar
-    set(P+slot,aura||null);drawShop();perk();send()};
+    if(aura==='rosa'&&!owns()){if(again&&!meta&&open)screen('settings');else drawShop();return} // bloqueada: el primer toque la enseña; el segundo lleva a entrar
+    set(P+slot,aura==='rosa'?aura:null);if(window.TIENDA)TIENDA.equip(key(slot),aura[0]==='s'?+aura.slice(1):0);drawShop();perk();send()};
   if(document.querySelector('[data-name=char]').classList.contains('showauras'))demoShow(box);
 }
 // pestañas de «Tu jugador»: personaje o auras
-function charTab(t){const s=document.querySelector('[data-name=char]');s.classList.toggle('showauras',t==='auras');
+function charTab(t){const s=document.querySelector('[data-name=char]');s.classList.toggle('showauras',t==='auras');s.classList.toggle('showgest',t==='gest');s.classList.toggle('showcomp',t==='comp');
   for(const b of $('chartabs').children){b.classList.toggle('on',b.dataset.t===t);b.setAttribute('aria-pressed',b.dataset.t===t)}
-  if(t==='auras'){watch(false);editing=false;editorSync();drawShop()}}
-for(const b of $('chartabs').children)b.onclick=()=>charTab(b.dataset.t);
+  if(t!=='me'){watch(false);editing=false;editorSync()}
+  if(t==='auras')drawShop();else if(window.TIENDA)TIENDA.charPanel(t)}
+$('chartabs').onclick=e=>{const b=e.target.closest('button');if(b)charTab(b.dataset.t)};
 // sello de fundador: un tampón de tinta estampado sobre el carnet
 function seal(){
   const ball='M100 100C93 86 96 76 107 70M100 100C116 98 125 105 128 116M100 100C91 112 81 115 70 108';
@@ -194,25 +199,24 @@ function photo(done){
   });
 }
 // ficha de jugador
-const myLogo=()=>(meta&&get(P+'-logo'))??'0'; // mientras no se elija otro (o sin cuenta), el balón
+const myLogo=()=>get(P+'-logo')??'0'; // mientras no se elija otro (o sin cuenta), el balón
 const face=()=>window.LOGOS?`<img src="${LOGOS.url(+myLogo())}" alt="">`:'🏐';
 function closeFicha(){const d=$('ficha');if(d)d.remove()}
 function openFicha(){
   closeFicha();const L=LEAGUES[leagueOf(rank.cups)],d=document.createElement('div');d.id='ficha';d.setAttribute('role','dialog');d.setAttribute('aria-label','Carnet de jugador');
-  const stat=(v,k)=>`<li><small>${k}</small><b>${v}</b></li>`,name=esc(meta&&meta.nick||guest),own=meta&&window.LOGOS;
+  const stat=(v,k)=>`<li><small>${k}</small><b>${v}</b></li>`,name=esc(meta&&meta.nick||guest);
   const mrz=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,'<').padEnd(30,'<').slice(0,30);
   d.innerHTML=`<div><button type="button" id="fichax" aria-label="Cerrar">✕</button><div class="carnetbox"><div class="carnet">
-    <header><strong>VOLLEY PARK</strong><span><small>CARNET DE JUGADOR</small>${window.LOGOS&&meta?`<button type="button" id="carnetlogo" aria-label="Cambiar logo"><img src="${LOGOS.url(+myLogo())}" alt=""></button>`:''}</span></header>
+    <header><strong>VOLLEY PARK</strong><span><small>CARNET DE JUGADOR</small>${window.LOGOS?`<button type="button" id="carnetlogo" aria-label="Cambiar logo"><img src="${LOGOS.url(+myLogo())}" alt=""></button>`:''}</span></header>
     <div class="datos"><div class="foto"><img id="fichafoto" alt="Foto de tu personaje"></div>
       <dl><dt>NOMBRE</dt><dd class="nombre">${name}</dd><dt>TÍTULO</dt><dd class="titulo"><span>${owns()?'Desde el principio':'Recién llegado'}</span></dd><dt>Nº DE JUGADOR</dt><dd>${yo.code?`<button type="button" class="code">${esc(yo.code)}</button>`:'——'}</dd></dl></div>
     <ul>${stat('🏆 '+rank.cups,'COPAS')}${stat('⭐ '+rank.stars,'ESTRELLAS')}${stat('🔥 '+rank.streak,'RACHA')}${stat((yo.friends||[]).length,'AMIGOS')}</ul>
     ${owns()?seal():''}
-  </div></div>${own?`<button type="button" class="logolink" id="fichalogo" aria-expanded="false">Cambiar logo</button><div id="logos" hidden>${LOGOS.names.map((n,i)=>`<button type="button" data-logo="${i}" class="${myLogo()===String(i)?'on':''}" aria-label="${n}" aria-pressed="${myLogo()===String(i)}"><img src="${LOGOS.url(i)}" alt=""></button>`).join('')}</div>`:''}${meta?'':'<button type="button" class="in">Entra con Google para tener tu nombre y logo ›</button>'}</div>`;
-  document.body.append(d);photo(src=>{const i=$('fichafoto');if(i)i.src=src});
+  </div></div>${meta?'':'<button type="button" class="in">Entra con Google para tener tu nombre y logo ›</button>'}</div>`;
+  document.body.append(d);
+  photo(src=>{const i=$('fichafoto');if(i)i.src=src});
   $('fichax').onclick=closeFicha;d.onclick=e=>{if(e.target===d)closeFicha()};
-  const lb=$('fichalogo');if(lb){const grid=$('logos'),show=on=>{grid.hidden=!on;lb.setAttribute('aria-expanded',on)};lb.onclick=()=>{show(grid.hidden);if(!grid.hidden)grid.scrollIntoView({block:'nearest'})};
-    const card=d.querySelector('.carnet');card.style.cursor='pointer';card.onclick=e=>{if(!e.target.closest('.code'))lb.onclick()}; // tocando el carnet también (y su logo pequeño)
-    for(const b of grid.children)b.onclick=()=>{set(P+'-logo',b.dataset.logo);for(const o of grid.children){o.classList.toggle('on',o===b);o.setAttribute('aria-pressed',o===b)}const mini=d.querySelector('#carnetlogo img');if(mini)mini.src=LOGOS.url(+b.dataset.logo);show(false);draw();perk();send()}}
+  if(window.TIENDA)TIENDA.carnet(d,()=>{draw();perk();send()});
   const c=d.querySelector('.code');if(c)c.onclick=async()=>{try{await navigator.clipboard.writeText(yo.code);c.textContent='Copiado ✓'}catch(e){c.textContent=yo.code}};
   const g=d.querySelector('.in');if(g)g.onclick=()=>{closeFicha();screen('settings')};
 }
@@ -331,6 +335,6 @@ async function send(force,keepalive){
 setInterval(()=>send(),10000);
 document.addEventListener('visibilitychange',()=>document.hidden?send(false,true):send(true));
 new MutationObserver(()=>{const at=$('menu').dataset.screen;if(at!=='home')closeFicha();if(at==='char')drawShop();else charTab('me');if($('menu').dataset.screen==='settings')google_();else{if(manage||renaming){manage=renaming=false;msg='';draw()}send()}}).observe($('menu'),{attributes:true,attributeFilter:['data-screen']});
-window.cuenta={get demo(){return demo},frame:t=>{demo.hold=t;demoFrame(t)},login,send,draw,get meta(){return meta}};
+window.cuenta={refresh:()=>{draw();perk();send()},get demo(){return demo},frame:t=>{demo.hold=t;demoFrame(t)},login,send,draw,get meta(){return meta}};
 draw();send(true);
 })();

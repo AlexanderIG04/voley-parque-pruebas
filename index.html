@@ -647,7 +647,7 @@ body.inmenu #btns,body.inmenu #zone,body.inmenu #pausebtn,body.inmenu #score,bod
     <li><b>🏐 Juego</b>Ahora en vertical, con más velocidad. Los diestros sacan con la derecha y los zurdos con la izquierda.</li>
     <li><b>🎓 Tutorial</b>Paso a paso, y ahora también enseña a bloquear.</li>
     <li><b>✨ Nuevo aspecto</b>Menús, chándales, campo de Campeones y pabellón renovados.</li>
-    <li><b>🛒 Tienda</b>Próximamente. ¡Ve guardando estrellas!</li>
+    <li><b>🛒 Tienda</b>Auras, marcos, fondos, títulos, logos, celebraciones y corona. En pruebas está todo desbloqueado.</li>
   </ul>
   <button type="button" class="big" id="newsok">¡A jugar!</button>
   <button type="button" class="alt" id="newstut">🎓 Ver el tutorial</button>
@@ -667,7 +667,7 @@ body.inmenu #btns,body.inmenu #zone,body.inmenu #pausebtn,body.inmenu #score,bod
 <div id="newver" role="alertdialog" aria-modal="true" aria-labelledby="newtitle" hidden><div><h3 id="newtitle">🆕 ¡Hay una versión nueva!</h3><p id="newtext"></p><button type="button" class="big" id="newgo">Actualizar ahora</button></div></div>
 <script>
 const $=id=>document.getElementById(id);
-const VERSION=130; // igual que en sw.js; se enseña como 1.61
+const VERSION=131; // igual que en sw.js; se enseña como 1.61
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -750,7 +750,7 @@ function serveTap(i,kind){
   const p=S.p[i];
   if(S.toss===null){S.toss=S.t;S.kind='';S.b.vy=6;S.text='';sfx('toss')}
   else if(!S.kind){S.kind=kind;if(kind==='power'){S.jserve=true;jump(p);
-    const dt=S.t-S.toss,human=!!S.hum[i],late=net.on&&!mine.includes(i)?.15:0;
+    const dt=S.t-S.toss,human=!!S.hum[i],late=net.on?.15:0; // online, un margen por el retraso de la conexión
     S.sperf=human?dt>=SERVE_WIN[0]&&dt<=SERVE_WIN[1]+late:Math.random()<lvlOf(team(i)).perf;
     if(human)S.judge={n:((S.judge&&S.judge.n)||0)+1,i,g:S.sperf?2:0,text:S.sperf?'¡PERFECTO!':dt<SERVE_WIN[0]?'Muy pronto':'Muy tarde'}}}
 }
@@ -1015,6 +1015,11 @@ function point(t,why){
   if(S.ace)S.emo[t*2+S.server[t]]=0; // siuuu para quien ha sacado
   S.six=S.score.slice().sort().join()==='6,7'; // 6-7 o 7-6: toca el six seven
   S.clash=!S.six&&!S.ace&&Math.random()<.35;S.clashT=0;S.clapped=false; // a veces lo celebran juntos
+  S.cel=[0,0,0,0];
+  if(!S.six){const both=[t*2,t*2+1],own=i=>{const e=lookOf(i).eq;return e&&!e.rn&&(e.e1||e.e2)},ace=i=>S.ace&&i===t*2+S.server[t];
+    if(both.some(own)||both.some(i=>ace(i)&&(lookOf(i).eq||{}).ea))S.clash=false;
+    if(!S.clash)for(const i of both)setGest(i,favGest(i,ace(i)))}
+  S.celT=Math.max(CEL_T[S.cel[t*2]]||0,CEL_T[S.cel[t*2+1]]||0); // da tiempo a verla entera
   S.ref={w:t,why:/Fuera/.test(why)?'out':/Dobles/.test(why)?'two':/Cuatro/.test(why)?'four':/red/.test(why)?'net':/debajo/.test(why)?'under':'in'};
   S.text=(S.ace?'¡Punto directo de saque!':S.blockout?'¡Block out!':why)+' Punto para '+names[t*2]+' y '+names[t*2+1];
   S.over=S.score[t]>=target&&S.score[t]-S.score[1-t]>=2;
@@ -1174,7 +1179,7 @@ function step(dt){
       if(!S.clashT&&S.t>.3&&[S.p[k],S.p[k+1]].every(p=>p.dive<=0&&p.down<=0))S.clashT=S.t;
       if(S.clashT&&!S.clapped&&S.t-S.clashT>=CLASH_AT){S.clapped=true;sfx('clap')}
     }
-    if(S.state==='point'&&S.t>Math.max(S.smash&&S.smash.hit.length?4.4:S.ace?4:3.4,S.clash&&S.clashT?S.clashT+2.8:0,S.lift?S.lift.t+LIFT_CLAP+1.6:0)){if(S.over)return end();S.text='';setupServe()}
+    if(S.state==='point'&&S.t>Math.max(S.smash&&S.smash.hit.length?4.4:S.ace?4:3.4,S.clash&&S.clashT?S.clashT+2.8:0,S.celT?S.celT+.4:0,S.lift?S.lift.t+LIFT_CLAP+1.6:0)){if(S.over)return end();S.text='';setupServe()}
     return;
   }
   S.lock=(S.lock||0)-dt;
@@ -1803,7 +1808,13 @@ function linkArms(m,i){
   const n2=wr.getWorldPosition(new THREE.Vector3()).sub(low.getWorldPosition(new THREE.Vector3())).normalize();
   point3(low,wr,n2.lerp(dir,w).normalize());m.root.updateMatrixWorld(true);
 }
-const moveOf=i=>inLift(i)?liftMove(i):S.clash?clashMove(i):emoOf(i)===0?siuMove(i):emote(emoOf(i),S.t-.3);
+const celOf=i=>S.six||inLift(i)?0:(S.cel||[])[i]|0; // celebración de la tienda (1-6) o «sin gesto» (20)
+// lo que ha elegido cada jugador: 1-6 tienda, 11-17 las de siempre, 20 ninguna
+function favGest(i,ace){
+  const e=lookOf(i).eq;if(!e)return 0;if(ace)return e.ea||11;
+  const list=e.rn?[11,12,13,14,15,16,17,1,2,3,4,5]:[e.e1,e.e2].filter(x=>x);return list.length?list[Math.random()*list.length|0]:0}
+function setGest(i,g){if(g>=11&&g<=17)S.emo[i]=g-11;else if(g)S.cel[i]=g}
+const moveOf=i=>inLift(i)?liftMove(i):celOf(i)?{pose:P.stand,y:0}:S.clash?clashMove(i):emoOf(i)===0?siuMove(i):emote(emoOf(i),S.t-.3);
 /* ---------- personajes KayKit: copian los gestos del muñeco oculto ---------- */
 function dress(model){ // cada personaje con su ropa original, con el sombreado de dibujo
   toon(0);
@@ -1828,12 +1839,15 @@ async function codeHash(t){const E=new TextEncoder(),k=await crypto.subtle.impor
   return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const isOpen=c=>c===GORILA?premium:!(c in LOCKED)||cleared[LOCKED[c]]>=6;
 const defaultLook=i=>({c:BASIC[i%4]});
+// lo equipado en la tienda (números pequeños: aura de saque y de ataque, marco, fondo, título, celebración y corona)
+function eqOf(e){const o={};if(e)for(const k of['as','aa','fr','bg','ti','co','ea','e1','e2','rn']){const v=e[k];if(Number.isInteger(v)&&v>0&&v<=20)o[k]=v}return Object.keys(o).length?{eq:o}:{}}
+const CEL_T=[0,4.6,4.2,4.2,3.8,3]; // cuánto dura cada celebración de la tienda
 // logo y aura de la cuenta: viajan con el aspecto (en el servidor solo se admiten con sesión)
-const perks=l=>({...(l&&Number.isInteger(l.lg)&&l.lg>=0&&l.lg<6?{lg:l.lg}:{}),...(l&&l.ps?{ps:1}:{}),...(l&&l.pa?{pa:1}:{})});
-const myPerks=()=>{const m=window.cuenta&&window.cuenta.meta;if(!m||typeof m.token!=='string')return{};
+const perks=l=>({...(l&&Number.isInteger(l.lg)&&l.lg>=0&&l.lg<6?{lg:l.lg}:{}),...(l&&l.ps?{ps:1}:{}),...(l&&l.pa?{pa:1}:{}),...eqOf(l&&l.eq)});
+const myPerks=()=>{const eq=globalThis.TIENDA?TIENDA.mine():null;const m=window.cuenta&&window.cuenta.meta;if(!m||typeof m.token!=='string')return eqOf(eq);
   const mine=Array.isArray(m.gifts)&&m.gifts.includes('rosa');let lg=null,ps=false,pa=false;
   try{lg=localStorage.getItem('pruebas-voley-logo');ps=mine&&localStorage.getItem('pruebas-voley-aurasaque')==='rosa';pa=mine&&localStorage.getItem('pruebas-voley-auraataque')==='rosa'}catch(e){}
-  return perks({lg:lg===null?0:+lg,ps,pa})}; // sin elegir, el balón
+  return perks({lg:lg===null?0:+lg,ps,pa,eq})}; // sin elegir, el balón
 const cleanLook=(l,i)=>({...baseLook(l,i),...perks(l)});
 const baseLook=(l,i)=>{if(!l)return defaultLook(i);const c=clamp(l.c|0,0,CHARS.length-1);return c===CUSTOM?l.s===undefined?{c,cu:cleanCu(l.cu)}:{c,cu:cleanCu(l.cu),s:clamp(l.s|0,0,SUITS.length-1)}:{c}};
 
@@ -2303,11 +2317,13 @@ function makeModel(look,done){
     const foot=Math.min(bones.footl.getWorldPosition(new THREE.Vector3()).y,bones.footr.getWorldPosition(new THREE.Vector3()).y);
     bones.upperarml.scale.setScalar(1.25);bones.upperarmr.scale.setScalar(1.25); // brazos algo más largos para que asomen sobre la cabeza
     const hips=bones.hips.getWorldPosition(new THREE.Vector3()).y;
-    done({model,bones,rest,foot,hips,wide:ape,hipP:bones.hips.position.clone()});
+    if(look.eq&&look.eq.co&&globalThis.TIENDA)TIENDA.crown(model,bones);
+    const snap=[];model.traverse(o=>snap.push([o,o.position.clone(),o.quaternion.clone(),o.scale.clone()])); // para volver al reposo tras celebrar
+    done({model,bones,rest,foot,hips,wide:ape,snap,hipP:bones.hips.position.clone()});
   });
 }
 function putModel(m,kk){
-  if(m.kk)m.body.remove(m.kk.model);
+  if(m.kk){if(globalThis.TIENDA)TIENDA.stop(m);m.body.remove(m.kk.model)}
   m.body.children.forEach(c=>c.visible=false);m.body.add(kk.model);m.kk=kk;
 }
 function syncLooks(){ // los cuatro jugadores se visten con lo que haya elegido cada uno
@@ -2566,7 +2582,7 @@ function charging(i){
   return S.state==='play'&&p.y>.2&&S.possess===team(i)&&S.touches>0&&S.chain>0&&S.last!==i&&Math.sign(b.x)===side(team(i))&&b.y>BAR&&dist(p)<1.3;
 }
 // color de golpe de cada jugador: fuego, rayo verde, hielo y violeta
-const AURA=[[255,140,20],[90,235,60],[40,200,255],[190,80,255],[45,130,255],[195,110,255],[255,125,15],[255,35,35],[20,12,30],[255,201,70],[255,242,180],[255,95,180],[255,30,150]]; // 4: azul, 5: lila; esqueletos: 6 naranja, 7 rojo, 8 negro; gorila: 9 dorado celestial (saque y ataque perfecto), 10 luz amarilla translúcida (ataque cargado)
+const AURA=[[255,140,20],[90,235,60],[40,200,255],[190,80,255],[45,130,255],[195,110,255],[255,125,15],[255,35,35],[20,12,30],[255,201,70],[255,242,180],[255,95,180],[255,30,150],[20,12,30],[20,215,60],[0,175,255],[195,110,255],[235,10,30],[20,215,60],[0,175,255],[255,105,0]]; // 13-16: saques de la tienda; 17-20: ataques (más intensos) // 4: azul, 5: lila; esqueletos: 6 naranja, 7 rojo, 8 negro; gorila: 9 dorado celestial (saque y ataque perfecto), 10 luz amarilla translúcida (ataque cargado)
 const isApe=i=>i>=0&&lookOf(i).c===GORILA;
 const rgb=(c,a=1)=>`rgba(${c[0]},${c[1]},${c[2]},${a})`,pale=c=>c.map(v=>v+(255-v)*.7|0),hex=c=>c[0]<<16|c[1]<<8|c[2];
 let glow,burst,trail=[],auras=[],fxSeen=0,fxAt=-1e4;
@@ -2575,8 +2591,8 @@ let pillar,ground,motes=[],moteN=0,moteAcc=0,chargeAt=0,wasCharged=false,lastFx=
 const BLUE=new THREE.Color(0x2f8cff);
 function buildFx(){
   auras=AURA.map((col,n)=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,2,32,32,32);
-    gr.addColorStop(0,n>8?'#fff':rgb(col[0]<30?col:pale(col))); // el negro, sin centro claro; el gorila, con corazón de luz blanca
-    gr.addColorStop(n===9?.34:.4,rgb(col,n===10?.55:n===9?.9:.85));gr.addColorStop(1,rgb(col,0));g.fillStyle=gr;g.fillRect(0,0,64,64);
+    gr.addColorStop(0,n>16||n>8&&n<13?'#fff':rgb(col[0]<30&&n!==15?col:pale(col)));if(n>16){gr.addColorStop(.22,rgb(pale(col)));gr.addColorStop(.7,rgb(col,.55))} // el negro, sin centro claro; el gorila, con corazón de luz blanca
+    gr.addColorStop(n===9?.34:n>16?.44:.4,rgb(col,n===10?.55:n===9?.9:n>16?1:.85));gr.addColorStop(1,rgb(col,0));g.fillStyle=gr;g.fillRect(0,0,64,64);
     return new THREE.CanvasTexture(c)});
   const spr=()=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:auras[0],transparent:true,depthWrite:false}));m.visible=false;scene.add(m);return m};
   glow=spr();trail=Array.from({length:9},spr);
@@ -2597,7 +2613,8 @@ function buildFx(){
 const pinkOf=(i,serve,tier)=>i>=0&&(serve?!!lookOf(i).ps:tier>0&&!!lookOf(i).pa);
 // héroes: saque naranja, ataque azul y lila; esqueletos: saque negro, ataque naranja y rojo
 const bony=i=>{const c=lookOf(i).c;return c===5||c>=7&&c<CUSTOM}; // el jugador personalizado no es un esqueleto
-const fxColor=(i,serve,tier)=>pinkOf(i,serve,tier)?(!serve&&tier===2?12:11):isApe(i)?(!serve&&tier===1?10:9):serve?(bony(i)?8:0):tier===2?(bony(i)?7:5):tier===1?(bony(i)?6:4):0;
+const shopAura=(i,serve,tier)=>{const e=i>=0&&lookOf(i).eq;return!e?0:serve?(e.as?12+e.as:0):tier>0&&e.aa?16+e.aa:0};
+const fxColor=(i,serve,tier)=>shopAura(i,serve,tier)||(pinkOf(i,serve,tier)?(!serve&&tier===2?12:11):isApe(i)?(!serve&&tier===1?10:9):serve?(bony(i)?8:0):tier===2?(bony(i)?7:5):tier===1?(bony(i)?6:4):0);
 const tint=new THREE.Color();
 let auraLv=0,auraAt=-1e4,evo=[];
 function drawEvolve(now){ // sin aura → azul → lila, con un estallido en cada paso
@@ -2633,11 +2650,11 @@ function drawFx(){
   const fk=(now-fxAt)/450,fe=$('flash');fe.style.opacity=S.fx&&lv>1&&fk<1?(1-fk)*(lv===3?.85:.55):0; // fogonazo del golpe perfecto y de la ulti
   if(fe.dataset.lv!=lv){fe.dataset.lv=lv;fe.style.background=lv===3?'radial-gradient(circle,#fff 0%,#ffd34d 35%,#ff3b1a 100%)':'radial-gradient(circle,#fff0 35%,#fff 100%)'}
   const who=S.p.findIndex((p,i)=>charging(i)),aura=drawEvolve(now);glow.visible=who>=0||auraLv>0; // la buena colocación ya carga el balón
-  if(glow.visible){paint(glow,auraLv?aura.col:fxColor(who,S.state==='serve',1));glow.position.set(b.x,b.y,b.z);glow.scale.setScalar((auraLv?aura.size:1.1)+Math.sin(now/45)*.16)}
+  if(glow.visible){paint(glow,auraLv?aura.col:fxColor(who,S.state==='serve',1));glow.position.set(b.x,b.y,b.z);glow.scale.setScalar(((auraLv?aura.size:1.1)+Math.sin(now/45)*.16)*(glow.material.map===auras[0]||auras.indexOf(glow.material.map)<17?1:1.35))}
   const fire=S.state==='play'&&S.hard&&!!S.fx;
   for(let n=trail.length-1;n>=0;n--){const t=trail[n];
     if(n)t.position.copy(trail[n-1].position);else t.position.set(b.x,b.y,b.z);
-    const big=fire&&S.fx.big;t.visible=fire&&(big||n<(S.fx.soft?3:4));t.scale.setScalar(big?(.56-n*.048)*[0,1,1.5,2.2][lv]:.4-n*.06);t.material.opacity=(big?.75:S.fx&&S.fx.soft?.22:.4)-n*.075}
+    const big=fire&&S.fx.big;const loud=!!S.fx&&S.fx.c>16;t.visible=fire&&(big||n<(loud?7:S.fx.soft?3:4));t.scale.setScalar((big?(.56-n*.048)*[0,1,1.5,2.2][lv]:.4-n*.05)*(loud?1.35:1));t.material.opacity=(big?.75:S.fx&&S.fx.soft?.22:.4)-n*.075}
   drawFloat();
   drawPink(now);
   drawAura(now,Math.min(.05,(now-(lastFx||now))/1000));lastFx=now;
@@ -2656,7 +2673,7 @@ function pinkBit(x,y,z,v){
 }
 function drawPink(now){
   const b=S.b,dt=Math.min(.05,(now-(pkLast||now))/1000);pkLast=now;
-  const hit=!!S.fx&&S.fx.c>=11,flying=hit&&S.state==='play'&&S.hard,charged=S.state==='play'&&auraLv>0&&pinkOf(Math.max(0,S.last)^1,false,1);
+  const hit=!!S.fx&&(S.fx.c===11||S.fx.c===12),flying=hit&&S.state==='play'&&S.hard,charged=S.state==='play'&&auraLv>0&&pinkOf(Math.max(0,S.last)^1,false,1);
   if(!pk){if(!hit&&!charged)return;pinkSetup()}
   if(hit&&S.fx.n!==pkSeen){pkSeen=S.fx.n;for(let k=0;k<10;k++)pinkBit(S.fx.x,S.fx.y,S.fx.z,3)}
   if(flying||charged){pk.acc+=dt*(flying?34:12);while(pk.acc>=1){pk.acc--;pinkBit(b.x,b.y,b.z,.9)}}
@@ -3712,6 +3729,7 @@ function draw(){
     m.reach=target===P.dive?0:target===P.diveR?1:-1;
     if(m.kk){retarget(m);if(!knocked){reachUp(m,p,i,dtv);volleyArms(m,p,target,p.dive>0||p.down>0||party(i),dtv)}linkArms(m,i)}
     if(m.kk&&(p.dive>0||p.down>0)&&p.mv!==undefined&&!knocked&&!party(i))DEF.pose(m,p,i);
+    if(m.kk&&globalThis.TIENDA){if(party(i)&&!inLift(i)&&!S.six)TIENDA.game(m,i,celOf(i),celOf(i^1));else TIENDA.stop(m)}
     m.arrow.visible=!cine&&mine.includes(i);m.arrow.position.set(m.tag.position.x,2.3+m.tag.position.y+Math.sin(performance.now()/160)*.06,m.tag.position.z);
     m.arrow.material.color.set(t?0xff8a65:0xffd34d);
   });
@@ -3911,8 +3929,9 @@ function rivalsFor(n){
 }
 // como en los juegos de trofeos: ganar a una pareja con más copas da más y perder con ella quita menos
 // la máquina mejora copa a copa, no a saltos: de muy fácil a casi perfecta
-const CURVE=[[0,CATS[0].from],[300,CATS[0].to],[700,CATS[1].to],[1200,CATS[2].to],[2000,CATS[2].boss]]; // un escalón entero por liga, medido con partidos simulados
 const blend=(a,b,u)=>Object.fromEntries(Object.keys(a).map(k=>[k,a[k]+(b[k]-a[k])*u]));
+// en Campeones (1200) hay un salto: se pidió que costara más
+const CURVE=[[0,CATS[0].from],[300,CATS[0].to],[700,CATS[1].to],[1199,CATS[2].to],[1200,blend(CATS[2].to,CATS[2].boss,.4)],[1600,blend(CATS[2].to,CATS[2].boss,.8)],[2000,CATS[2].boss],[2600,ai(.22,.004,.02,1.17,.92,.92,.95,.025,.72)]];
 function rivalAI(c){const i=CURVE.findIndex(([x])=>x>c);if(i<0)return CURVE[CURVE.length-1][1];const[x0,a]=CURVE[i-1],[x1,b]=CURVE[i];return blend(a,b,(c-x0)/(x1-x0))}
 const allyAI=c=>blend(PARTNER,CATS[1].to,clamp(c/1800,0,1)); // tu pareja también mejora, pero menos que los rivales
 function matchFor(){
@@ -3987,7 +4006,7 @@ function poseEnd(w){
   // los ganadores celebran delante de la red; los perdedores no salen en la cinemática
   const order=w?[2,3,0,1]:[0,1,2,3];
   order.forEach((i,k)=>Object.assign(S.p[i],{x:d*pos[k][0],y:0,z:pos[k][1],vx:0,vz:0,swing:0,spike:0,dive:0,down:0,blk:false}));
-  S.state='point';S.serving=w;S.t=.4;S.over=true;S.smash=null;S.lift=null;S.clash=false;S.six=false;S.emo=winEmotes(w);
+  S.state='point';S.serving=w;S.t=.4;S.over=true;S.smash=null;S.lift=null;S.clash=false;S.six=false;S.emo=winEmotes(w);S.cel=[0,0,0,0];for(const i of[w*2,w*2+1])setGest(i,favGest(i,false));
   Object.assign(S.b,{x:0,y:R,z:4,vx:0,vy:0,vz:0});movers().forEach((o,i)=>{const q=was[i];q.x=o.x;q.y=o.y;q.z=o.z});paused=true;release();
 }
 function endLeague(){
@@ -4342,7 +4361,7 @@ const toHost=m=>sendTo(net.conn,m);
 const broadcast=m=>peers().forEach(q=>sendTo(q.conn,m));
 function lobbyNames(){return net.seats.map(q=>q?q.name:null)}
 const MATCHROWS=['courtrow','lvlrow','ptsrow','barrow']; // las opciones de partida libre, también en la sala
-function showLobby(list,logos){
+function showLobby(list,logos,eqs){
   $('online').hidden=true;$('lobby').hidden=false;const boss=net.host||net.owner; // quien creó la sala elige campo y empieza
   $('start').hidden=!boss;
   for(const r of MATCHROWS){$('start').before($(r));$(r).hidden=!boss}
@@ -4350,11 +4369,12 @@ function showLobby(list,logos){
     const b=document.createElement('button');b.className=(i<2?'blue':'red')+(i===net.me?' me':'');
     b.textContent=(i<2?'Azul':'Rojo')+' '+(i%2+1)+': '+(list[i]||'libre (máquina)');
     const lg=list[i]&&logos&&logos[i];if(Number.isInteger(lg)&&lg>=0&&lg<6&&window.LOGOS){const im=new Image();im.src=window.LOGOS.url(lg);im.alt='';im.style.cssText='width:26px;height:26px;vertical-align:middle;margin-right:7px';b.prepend(im)}
+    if(list[i]&&eqs&&eqs[i]&&globalThis.TIENDA)TIENDA.lobby(b,lg,eqs[i]);
     b.onclick=()=>{if(list[i])return;if(net.host)moveSeat(net.me,i);else toHost({t:'slot',i})};return b}));
 }
 function refreshLobby(){
-  const list=lobbyNames(),logos=net.seats.map(q=>q&&q.look&&q.look.lg!==undefined?q.look.lg:null);showLobby(list,logos);
-  peers().forEach(q=>sendTo(q.conn,{t:'lobby',list,logos,you:net.seats.indexOf(q),code:net.code,started:net.started}));
+  const list=lobbyNames(),logos=net.seats.map(q=>q&&q.look&&q.look.lg!==undefined?q.look.lg:null),eqs=net.seats.map(q=>q&&q.look&&q.look.eq||null);showLobby(list,logos,eqs);
+  peers().forEach(q=>sendTo(q.conn,{t:'lobby',list,logos,eqs,you:net.seats.indexOf(q),code:net.code,started:net.started}));
 }
 function moveSeat(from,to){
   if(![0,1,2,3].includes(to)||net.seats[to]||!net.seats[from])return;
@@ -4550,7 +4570,7 @@ function peerJoin(code){
   });
 }
 function onHostData(m){
-  if(m.t==='lobby'){net.me=m.you;net.owner=!!m.host;net.code=m.code;net.started=net.started||m.started;$('roomcode').textContent=m.code;if(!net.started){showLobby(m.list,m.logos);netMsg(net.owner?'':'Esperando a que el anfitrión empiece…')}else showLobby(m.list,m.logos)}
+  if(m.t==='lobby'){net.me=m.you;net.owner=!!m.host;net.code=m.code;net.started=net.started||m.started;$('roomcode').textContent=m.code;if(!net.started){showLobby(m.list,m.logos,m.eqs);netMsg(net.owner?'':'Esperando a que el anfitrión empiece…')}else showLobby(m.list,m.logos,m.eqs)}
   else if(m.t==='full'){leaveRoom();netMsg('La sala está llena.')}
   else if(m.t==='gone'){leaveRoom();showMenu('Se ha cerrado la sala.')}
   else if(m.t==='pong')net.rtt=net.rtt?net.rtt*.7+(performance.now()-m.ts)*.3:performance.now()-m.ts;
@@ -4824,7 +4844,7 @@ setInterval(nag,1000);setInterval(lookForNew,60000);
 document.addEventListener('visibilitychange',lookForNew);lookForNew();
 </script>
 <script src="creador.js"></script>
-<script src="logos.js"></script><script src="cuenta.js"></script>
+<script src="logos.js"></script><script src="tienda.js"></script><script src="cuenta.js"></script>
 <div aria-hidden="true" style="position:fixed;left:50%;top:2px;transform:translateX(-50%);z-index:99;pointer-events:none;background:#d4252f;color:#fff;font:800 11px system-ui,sans-serif;letter-spacing:.12em;padding:2px 10px;border-radius:8px;opacity:.85">PRUEBAS</div>
 </body>
 </html>
