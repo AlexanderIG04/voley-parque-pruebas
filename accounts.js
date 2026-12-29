@@ -52,6 +52,8 @@ export class Accounts{
       this.seen(u);const token=await this.session(u);await this.db.put('u:'+u.id,u);
       return this.view(u,{token,fresh});
     }
+    if(m.op==='who'){ // lo usa el servidor de partidas: qué nombre tiene de verdad quien presenta esta sesión
+      const id=/^[0-9a-f]{64}$/.test(m.token)&&await this.db.get('s:'+await sha(m.token)),u=id&&await this.db.get('u:'+id);return json({nick:u&&u.nick||''})}
     if(!/^[0-9a-f]{64}$/.test(m.token))return json({error:'sesion'},401);
     const h=await sha(m.token),id=await this.db.get('s:'+h),u=id&&await this.db.get('u:'+id);
     if(!u)return json({error:'sesion'},401);

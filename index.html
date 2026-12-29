@@ -665,7 +665,7 @@ body.inmenu #btns,body.inmenu #zone,body.inmenu #pausebtn,body.inmenu #score,bod
 <div id="newver" role="alertdialog" aria-modal="true" aria-labelledby="newtitle" hidden><div><h3 id="newtitle">🆕 ¡Hay una versión nueva!</h3><p id="newtext"></p><button type="button" class="big" id="newgo">Actualizar ahora</button></div></div>
 <script>
 const $=id=>document.getElementById(id);
-const VERSION=125; // igual que en sw.js; se enseña como 1.61
+const VERSION=126; // igual que en sw.js; se enseña como 1.61
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -726,12 +726,14 @@ function newGame(){
   setupServe();
 }
 const SERVE_TIME=8; // en las salas online, como en el reglamento
+// al empezar el saque se ignora un momento el botón: las pulsaciones hechas durante la celebración no lanzan el balón
+const SERVE_LOCK=.8;
 function setupServe(){
   const t=S.serving,me=t*2+S.server[t];
   S.p.forEach((p,i)=>Object.assign(p,{x:side(team(i))*2.8,z:i%2?1.35:-1.35,y:0,vy:0,cool:0,swing:0,dive:0,down:0,want:0,spike:0,fling:0,err:null,stamp:-1,g:0,pose:'',face:0,vx:0,vz:0,ix:0,iz:0}));
   S.p[me].x=side(t)*(HX+(isOurs(S.court)?.28:.55));S.p[me].z=0;S.p[me^1].x=side(t)*1.5;S.p[me^1].z=1.7;
   S.sw=S.sw||[{a:0,w:0},{a:0,w:0}];S.hum=S.hum||[];S.act=[0,2];
-  Object.assign(S,{state:'serve',t:0,clock:0,rally:0,touches:0,last:-1,possess:t,blocked:-1,plan:{},hard:false,toss:null,jserve:false,freeze:0,chain:0,dug:false,super:false,first:false,pserve:false,post:0,smash:null,lift:null,refSeed:Math.random()});
+  Object.assign(S,{state:'serve',t:0,clock:0,rally:0,touches:0,last:-1,possess:t,blocked:-1,plan:{},hard:false,toss:null,jserve:false,freeze:0,chain:0,dug:false,super:false,first:false,pserve:false,post:0,lock:SERVE_LOCK,smash:null,lift:null,refSeed:Math.random()});
   const mp=[0,1].find(k=>S.score[k]+1>=target&&S.score[k]+1-S.score[1-k]>=2);S.mp=mp===undefined?-1:mp;
   holdBall();sfx('serveWhistle');
 }
@@ -1164,6 +1166,7 @@ function step(dt){
     if(S.state==='point'&&S.t>Math.max(S.smash&&S.smash.hit.length?4.4:S.ace?4:3.4,S.clash&&S.clashT?S.clashT+2.8:0,S.lift?S.lift.t+LIFT_CLAP+1.6:0)){if(S.over)return end();S.text='';setupServe()}
     return;
   }
+  S.lock=(S.lock||0)-dt;
   const land=predict(.9),serverI=S.serving*2+S.server[S.serving];
   const used=new Set();
   for(const inp of[input[0],input[1]]){const[x,z]=worldDir(inp);inp.wx=x;inp.wz=z}
@@ -1187,7 +1190,7 @@ function step(dt){
         if(S.toss===null){
           if(you)walk(p,t,wx,wz,dt,.8); // libre por toda la zona de saque
           holdBall();
-          if(you?inp.tap.jump:S.t>1.1){serveTap(i);S.cpuKind=Math.random()<lvlOf(t).pow?'power':'float'}
+          if(you?inp.tap.jump&&!(S.lock>0):S.t>1.1){serveTap(i);S.cpuKind=Math.random()<lvlOf(t).pow?'power':'float'}
         }else if(!S.kind){
           if(you){if(inp.tap.jump)serveTap(i,'power');else if(inp.tap.def)serveTap(i,'float')}
           else if(S.t-S.toss>(S.cpuKind==='power'?.55:.15))serveTap(i,S.cpuKind)
@@ -4276,6 +4279,8 @@ $('pok').onclick=async()=>{
 const PREFIX='voleyparque-pruebas-',ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const myName=()=>$('n0').value.trim().slice(0,14)||CHARS[+$('chr').value];
 const netMsg=t=>$('netmsg').textContent=t;
+// la sesión solo se manda a nuestro servidor (para que ponga tu nombre de verdad), nunca al móvil de otro jugador
+const helloMsg=()=>({t:'hello',v:VERSION,id:net.id,have:net.started,name:myName(),look:myLook(),...(net.conn&&net.conn.server&&window.cuenta&&cuenta.meta?{tk:cuenta.meta.token}:{})});
 const peers=()=>net.seats.filter(q=>q&&q.conn);
 // los mensajes viajan como texto, con los decimales recortados para que ocupen poco
 const pack=m=>JSON.stringify(m,(k,v)=>typeof v==='number'&&v%1?Math.round(v*1000)/1000:v);
@@ -4326,7 +4331,7 @@ function joinServer(code,create,fallback){
     const link={get open(){return ws.readyState===1},send:t=>ws.send(t),close:()=>ws.close(),backlog:()=>ws.bufferedAmount,relay:false,server:true};
     const give=()=>{clearTimeout(tries.timer);ws.onclose=ws.onmessage=ws.onopen=null;try{ws.close()}catch(e){}fallback()};
     if(!again)tries.timer=setTimeout(give,6000);
-    ws.onopen=()=>{if(net.tries!==tries)return ws.close();net.conn=link;toHost({t:'hello',v:VERSION,id:net.id,have:net.started,name:myName(),look:myLook()})};
+    ws.onopen=()=>{if(net.tries!==tries)return ws.close();net.conn=link;toHost(helloMsg())};
     ws.onmessage=e=>{let m;try{m=unpack(e.data)}catch(x){return}
       if(net.tries!==tries||!m||typeof m!=='object')return;
       if(m.t==='nosala'){if(again){leaveRoom();return showMenu('Se ha cerrado la sala.')}return give()}
@@ -4457,7 +4462,7 @@ function peerJoin(code){
   leaveRoom();two=both=false;netMsg('Conectando…');
   const tries=net.tries={dead:false,timer:0,hello:0,peer:null,relay:null};
   net.id=Math.random().toString(36).slice(2,10);net.jc=net.dc=0;
-  const hello=()=>toHost({t:'hello',v:VERSION,id:net.id,have:net.started,name:myName(),look:myLook()});
+  const hello=()=>toHost(helloMsg());
   const drop=()=>{clearTimeout(tries.timer);clearInterval(tries.hello);if(tries.peer){tries.peer.destroy();tries.peer=null}if(tries.relay){tries.relay.end();tries.relay=null}net.conn=null};
   const receive=x=>{let m;try{m=unpack(x)}catch(e){return}
     if(!m||typeof m!=='object')return;
