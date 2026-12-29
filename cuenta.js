@@ -39,11 +39,12 @@ const css=document.createElement('style');css.textContent=`
 #accopts #accout{width:100%;margin:0;padding:9px;border:2px solid #ffffff55;border-radius:12px;background:none;box-shadow:none;color:#fff;font:800 13px system-ui}
 #accopts .danger{margin-top:18px;color:#ff9aa2}`;
 css.textContent+=`
-#logos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 18px 0}#logos[hidden]{display:none}#ficha #logos button{margin:0;padding:4px;border:3px solid transparent;border-radius:50%;background:none;box-shadow:none;aspect-ratio:1}
+#logos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 18px 0;padding:8px;border-radius:18px;background:#fdf8ea}#logos[hidden]{display:none}#ficha #logos button{margin:0;padding:4px;border:3px solid transparent;border-radius:50%;background:none;box-shadow:none;aspect-ratio:1}
 #ficha #logos img{display:block;width:100%;height:auto}#ficha #logos button.on{border-color:#2a63d6;background:#6cc6ff55}
-#ficha #logobtn{display:block;margin:6px auto 0;width:auto;padding:4px 12px;border:2px solid #ffffff88;border-radius:12px;background:none;box-shadow:none;color:#fff;font:800 12px system-ui}
+.unlock{display:flex;justify-content:center;gap:18px;margin:4px 0 14px}.unlock i{width:58px;height:58px;border-radius:50%;background:radial-gradient(circle,#fff 0 22%,#ff5fb4 40%,#ff1e9666 62%,#0000 72%);animation:unlock 1.1s ease-in-out infinite alternate}.unlock i+i{animation-delay:.55s}@keyframes unlock{to{transform:scale(1.22)}}
+.love{display:block;margin-top:12px;padding:10px;border:2px solid #ff77c4;border-radius:14px;background:#0006}#accask button small:empty{display:none}#accask button:has(small:empty){text-align:center}
 #auras{display:none;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
-#auras h3{grid-column:1/-1;margin:6px 0 0;font:900 15px system-ui;text-align:left}#auras .auragift{grid-column:1/-1;background:#0006;border:2px solid #ff77c4;border-radius:14px;padding:10px;text-align:center}
+#auras h3{grid-column:1/-1;margin:6px 0 0;font:900 15px system-ui;text-align:left}
 #auras button{display:flex;flex-direction:column;align-items:center;gap:8px;border:3px solid var(--ink);border-radius:18px;background:#0b1538cc;padding:9px 8px;color:#fff;font:800 14px system-ui}
 #auras button.on{border-color:#ffd34d}#auras button.locked{opacity:.9}#auras small{font:700 12px system-ui;color:#ffd34d;line-height:1.3}
 #auras i{width:46px;height:46px;border-radius:50%}
@@ -53,7 +54,6 @@ css.textContent+=`
 #auras button.seen{box-shadow:0 0 0 3px #6cc6ff}
 #auras .demo{grid-column:1/-1;position:relative;border:3px solid var(--ink);border-radius:18px;overflow:hidden;background:radial-gradient(circle at 50% 60%,#33508f,#0b1538)}
 #auras .demo canvas{display:block;position:static;width:100%!important;height:auto!important;aspect-ratio:32/15}#auras .demo b{position:absolute;left:10px;bottom:7px;font:900 12px system-ui;color:#fff;text-shadow:0 1px 3px #000}
-#auras .auragift button{display:block;width:100%;margin:8px 0 0;padding:8px;border:0;border-radius:12px;background:#ffd34d;color:#14213d;font:900 13px system-ui}
 #auras i.rosa::after{content:'✦ ✦';position:absolute;inset:-4px -8px;color:#ffd0ea;font:normal 15px system-ui;text-align:left;letter-spacing:34px;white-space:nowrap}`;
 css.textContent+=`
 #chartabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;flex:none;margin:0 0 8px}
@@ -67,19 +67,28 @@ css.textContent+=`
 #accchip img{width:100%;height:100%}
 #accchip b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#14213d;color:#fff;border-radius:10px;padding:2px 5px;font:900 10px system-ui}
 @media(max-width:370px){[data-name=home] .top #logo{width:88px}[data-name=home] #cups{font-size:12px;padding:3px 7px}#accchip{width:66px}#accchip i{width:46px;height:46px}#accchip b{font-size:9px}}
-#ficha{position:fixed;inset:0;z-index:190;display:flex;background:#0b1538e6;padding:16px;overflow:auto;text-align:center;font-family:system-ui}
-#ficha>div{position:relative;width:100%;max-width:340px;margin:auto;background:#fff;border:4px solid #14213d;border-radius:24px;overflow:hidden;color:#14213d}
-#ficha header{display:block;background:linear-gradient(135deg,#17439c,#2a63d6);padding:12px;margin:0;color:#fff}
-#ficha header i{display:block;font:normal 52px/76px system-ui;height:76px}#ficha header img{width:76px;height:76px}
-#ficha header h3{margin:2px 0;font:italic 900 27px system-ui;color:#fff}
-#ficha header span{display:inline-block;background:#ffd34d;color:#14213d;border-radius:12px;padding:3px 12px;font:900 13px system-ui}
-#ficha #fichax{position:absolute;right:6px;top:6px;width:40px;height:40px;margin:0;padding:0;border:0;background:none;box-shadow:none;color:#fff;font:900 22px system-ui}
-#fichadoll{width:136px;height:157px;margin:8px auto 0;border-radius:14px;background:radial-gradient(circle at 50% 70%,#6b7a99,#1b2d6b)}
-#fichadoll canvas{display:block;width:100%!important;height:100%!important}
-#ficha ul{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;list-style:none;margin:8px 12px;padding:0}
-#ficha li{background:#eef1fa;border-radius:12px;padding:8px 2px}#ficha li b{display:block;font:900 17px system-ui;color:#14213d}#ficha li small{font:700 11px system-ui;color:#5a6488}
-#ficha .code,#ficha .in{display:block;width:calc(100% - 24px);margin:4px 12px 12px;padding:9px;border:3px dashed #14213d;border-radius:14px;background:none;box-shadow:none;color:#14213d;font:800 13px system-ui}
-#ficha .code b{font-size:19px;letter-spacing:3px}#ficha .in{border-style:solid;background:#ffd34d}`;
+#ficha{position:fixed;inset:0;z-index:190;display:flex;background:#0b1538ee;padding:14px 12px;overflow:auto;font-family:system-ui}
+#ficha>div{width:100%;max-width:360px;margin:auto}
+#ficha #fichax{display:block;width:40px;height:40px;margin:0 0 4px auto;padding:0;border:0;background:none;box-shadow:none;color:#fff;font:900 24px system-ui}
+.carnetbox{container-type:inline-size;width:100%}
+.carnet{position:relative;aspect-ratio:856/540;display:flex;flex-direction:column;padding:3.6cqw 4cqw 2.6cqw;border:3px solid #14213d;border-radius:5cqw;overflow:hidden;color:#14213d;text-align:left;box-shadow:0 10px 30px #000a;
+  background:repeating-radial-gradient(circle at 110% 60%,#0000 0 7px,#2a63d614 7px 8px),repeating-radial-gradient(circle at -15% 110%,#0000 0 9px,#ff4fa814 9px 10px),linear-gradient(160deg,#fdf8ea,#e4edfb)}
+#ficha .carnet header{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0;padding:0 0 2cqw;background:none;border-bottom:1cqw solid #ffd34d}
+.carnet header span{display:flex;align-items:center;gap:1.6cqw}#ficha .carnet #carnetlogo{width:7cqw;height:7cqw;min-height:0;flex:none;margin:-1cqw 0;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;cursor:pointer}#carnetlogo img{display:block;width:100%;height:100%}.carnet header strong,.carnet header small{white-space:nowrap}#ficha .carnet header{align-items:center}
+.carnet header strong{font:italic 900 6.2cqw/1.1 system-ui;color:#1f4fae}.carnet header small{font:900 2.6cqw system-ui;letter-spacing:.25cqw;color:#5a6488}
+.carnet .datos{flex:1;display:flex;gap:4cqw;align-items:center;min-height:0;margin:0;padding:0}
+.carnet .foto{flex:none;width:26cqw;height:33cqw;border:2px solid #14213d;border-radius:2cqw;overflow:hidden;background:linear-gradient(#cfe0ff,#8fb0ee)}.carnet .foto img{display:block;width:100%;height:100%}.carnet .foto img:not([src]){visibility:hidden}
+.carnet dl{flex:1;min-width:0;margin:0}.carnet dt{font:800 2.5cqw system-ui;letter-spacing:.35cqw;color:#5a6488}.carnet dd{margin:0 0 2cqw;font:900 4.2cqw/1.2 system-ui}
+.carnet dd.nombre{font-size:6.4cqw;font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.carnet dd.titulo span{display:inline-block;margin-top:.4cqw;padding:.6cqw 2.4cqw;border-radius:5cqw;background:#ffd34d;font-size:3.4cqw;text-transform:uppercase}
+.carnet dd:last-child{margin:0}
+#ficha .carnet .code{width:auto;margin:0;padding:0;border:0;background:none;box-shadow:none;color:#14213d;font:900 4.4cqw ui-monospace,monospace;letter-spacing:.6cqw}
+.carnet ul{display:grid;grid-template-columns:repeat(4,1fr);list-style:none;margin:0;padding:2cqw 0 0;border-top:1px solid #14213d44}
+.carnet li small{display:block;font:800 2.4cqw system-ui;letter-spacing:.25cqw;color:#5a6488}.carnet li b{display:block;font:900 4.6cqw system-ui;color:#14213d;white-space:nowrap}
+#seal{position:absolute;right:2cqw;top:28.5cqw;width:23cqw;height:23cqw;transform:rotate(-14deg);mix-blend-mode:multiply;opacity:.9;pointer-events:none;animation:estampa .45s .25s cubic-bezier(.3,1.5,.6,1) backwards}
+@keyframes estampa{from{transform:rotate(-30deg) scale(2.4);opacity:0}}
+#ficha .logolink{display:block;margin:10px auto 0;padding:6px 12px;border:0;background:none;box-shadow:none;color:#c9d6ff;font:700 13px system-ui;text-decoration:underline}
+#ficha .in{display:block;width:100%;margin:10px 0 0;padding:11px;border:0;border-radius:14px;background:#ffd34d;color:#14213d;font:900 13px system-ui}`;
 document.head.append(css);
 const perk=()=>{if(typeof net==='object'&&!net.on&&$('heroname'))$('n0').dispatchEvent(new Event('input'))};
 // escaparate: el balón con el aura elegida, con las mismas luces que en el partido
@@ -138,12 +147,10 @@ function drawShop(){
   if(!meta&&!asked&&$('menu').dataset.screen==='char'){asked=true;call({op:'founders'}).then(r=>{if(r.status===200){founders=!!r.open;drawShop()}}).catch(()=>asked=false)}
   const card=(slot,pink)=>{const on=(mine&&get(P+slot)==='rosa')===pink,locked=pink&&!mine;
     return`<button type="button" class="${locked?'locked':on?'on':''}${pick[0]===slot&&pick[1]===(pink?'rosa':'')?' seen':''}" data-slot="${slot}" data-aura="${pink?'rosa':''}"><i class="${pink?'rosa':slot==='-aurasaque'?'saque':'ataque'}"></i>${locked?'🔒 ':''}${pink?'Rosa':'Clásica'}<small>${locked?meta?open?'Conectando…':'Ya no disponible':open?'Entra con Google ›':'Ya no disponible':on?'Puesta ✓':'Ponérmela'}</small></button>`};
-  box.innerHTML=`<p class="auragift">${mine?'💛 <b>¡Gracias por estar desde el principio!</b> El aura rosa es tuya para siempre.':open?'⏳ <b>Regalo por tiempo limitado:</b> entra con Google y el aura rosa será tuya para siempre.':'El aura rosa fue un regalo para los primeros jugadores.'}${!meta&&open?'<button type="button" id="aurago">Entrar con Google ›</button>':''}</p>`
-    +[['-aurasaque','Saque potente'],['-auraataque','Ataque fuerte']].map(([slot,name])=>`<h3>${name}</h3>${card(slot,false)}${card(slot,true)}`).join('');
-  if($('aurago'))$('aurago').onclick=()=>screen('settings');
+  box.innerHTML=[['-aurasaque','Saque potente'],['-auraataque','Ataque fuerte']].map(([slot,name])=>`<h3>${name}</h3>${card(slot,false)}${card(slot,true)}`).join('');
   for(const b of box.querySelectorAll('button[data-slot]'))b.onclick=()=>{const{slot,aura}=b.dataset;
-    pick=[slot,aura];if(demo)demo.t0=performance.now();
-    if(aura&&!owns()){drawShop();return} // bloqueada: se puede ver, pero no ponérsela
+    const again=pick[0]===slot&&pick[1]===aura;pick=[slot,aura];if(demo)demo.t0=performance.now();
+    if(aura&&!owns()){if(again&&!meta&&open)screen('settings');else drawShop();return} // bloqueada: el primer toque la enseña; el segundo lleva a entrar
     set(P+slot,aura||null);drawShop();perk();send()};
   if(document.querySelector('[data-name=char]').classList.contains('showauras'))demoShow(box);
 }
@@ -152,22 +159,61 @@ function charTab(t){const s=document.querySelector('[data-name=char]');s.classLi
   for(const b of $('chartabs').children){b.classList.toggle('on',b.dataset.t===t);b.setAttribute('aria-pressed',b.dataset.t===t)}
   if(t==='auras'){watch(false);editing=false;editorSync();drawShop()}}
 for(const b of $('chartabs').children)b.onclick=()=>charTab(b.dataset.t);
+// sello de fundador: un tampón de tinta estampado sobre el carnet
+function seal(){
+  const ball='M100 100C93 86 96 76 107 70M100 100C116 98 125 105 128 116M100 100C91 112 81 115 70 108';
+  return`<svg id="seal" viewBox="0 0 200 200" role="img" aria-label="Sello de fundador: desde el principio">
+  <defs><filter id="tinta" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="3" seed="3" result="m"/>
+    <feColorMatrix in="m" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -4 3.1" result="a"/><feComposite in="d" in2="a" operator="in"/></filter>
+    <path id="arr" d="M25 100A75 75 0 0 1 175 100"/><path id="aba" d="M14 100A86 86 0 0 0 186 100"/></defs>
+  <g filter="url(#tinta)" fill="none" stroke="#b8125f" color="#b8125f">
+    <circle cx="100" cy="100" r="94" stroke-width="5"/><circle cx="100" cy="100" r="68" stroke-width="2.5"/><circle cx="100" cy="100" r="30" stroke-width="3"/><path d="${ball}" stroke-width="2.5"/>
+    <g fill="#b8125f" stroke="none" font-family="system-ui,sans-serif" font-weight="900">
+      <text font-size="17" letter-spacing="2"><textPath href="#arr" startOffset="50%" text-anchor="middle">VOLLEY PARK</textPath></text>
+      <text font-size="13.5" letter-spacing="1.5"><textPath href="#aba" startOffset="50%" text-anchor="middle">DESDE EL PRINCIPIO</textPath></text>
+      <text x="17" y="107" font-size="18">★</text><text x="166" y="107" font-size="18">★</text></g>
+    <rect x="12" y="84" width="176" height="33" rx="5" fill="#fff" stroke-width="4"/>
+    <text x="100" y="109" text-anchor="middle" textLength="156" lengthAdjust="spacingAndGlyphs" fill="#b8125f" stroke="none" font-family="system-ui,sans-serif" font-weight="900" font-size="26">FUNDADOR</text></g></svg>`;
+}
+// la foto del carnet: un primer plano de tu personaje, tal como lo lleves puesto
+let studio=null;const photos={};
+function photo(done){
+  const look={...cleanLook(myLook(),0),casual:$('court').value!=='hall'},key=JSON.stringify(look);
+  if(photos[key])return done(photos[key]);
+  if(!window.THREE||!ramp)return;
+  makeModel(look,kk=>{
+    if(!studio){const c=document.createElement('canvas'),r=new THREE.WebGLRenderer({canvas:c,antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(240,300,false);
+      const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xffffff,0x887766,.95));const l=new THREE.DirectionalLight(0xffffff,.5);l.position.set(2,4,5);sc.add(l);studio={c,r,sc}}
+    armsDown(kk);studio.sc.add(kk.model);kk.model.updateMatrixWorld(true);
+    const box=new THREE.Box3();kk.model.traverse(o=>{if(o.isMesh&&o.visible&&/Head/.test(o.name)){o.geometry.computeBoundingBox();box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld))}});
+    const p=new THREE.Vector3();if(box.isEmpty()){kk.bones.head.getWorldPosition(p);box.set(p.clone().add(new THREE.Vector3(-.3,0,-.3)),p.clone().add(new THREE.Vector3(.3,.55,.3)))}
+    const mid=box.getCenter(new THREE.Vector3()),h=Math.max(.35,box.getSize(new THREE.Vector3()).y),cam=new THREE.PerspectiveCamera(30,4/5,.05,20),y=mid.y-h*.08;
+    cam.position.set(mid.x,y,mid.z+h*3.95);cam.lookAt(mid.x,y,mid.z);studio.r.render(studio.sc,cam);studio.sc.remove(kk.model);
+    done(photos[key]=studio.c.toDataURL('image/png'));
+  });
+}
 // ficha de jugador
 const myLogo=()=>(meta&&get(P+'-logo'))??'0'; // mientras no se elija otro (o sin cuenta), el balón
 const face=()=>window.LOGOS?`<img src="${LOGOS.url(+myLogo())}" alt="">`:'🏐';
-function closeFicha(){const d=$('ficha');if(!d)return;$('hero').prepend($('preview'));d.remove()}
+function closeFicha(){const d=$('ficha');if(d)d.remove()}
 function openFicha(){
-  closeFicha();const L=LEAGUES[leagueOf(rank.cups)],d=document.createElement('div');d.id='ficha';d.setAttribute('role','dialog');d.setAttribute('aria-label','Ficha de jugador');
-  const stat=(v,k)=>`<li><b>${v}</b><small>${k}</small></li>`;
-  d.innerHTML=`<div><header><button type="button" id="fichax" aria-label="Cerrar">✕</button><i id="fichaface">${face()}</i><h3>${esc(meta&&meta.nick||guest)}</h3>${owns()?'<span>⭐ Desde el principio</span>':''}${meta&&window.LOGOS?'<button type="button" id="logobtn" aria-expanded="false">✏️ Cambiar logo</button>':''}</header>
-    ${meta&&window.LOGOS?`<div id="logos" hidden>${LOGOS.names.map((n,i)=>`<button type="button" data-logo="${i}" class="${myLogo()===String(i)?'on':''}" aria-label="${n}" aria-pressed="${myLogo()===String(i)}"><img src="${LOGOS.url(i)}" alt=""></button>`).join('')}</div>`:''}
-    <div id="fichadoll"></div><ul>${stat('🏆 '+rank.cups,'Copas')}${stat(Math.max(rank.best,rank.cups),'Récord')}${stat('⭐ '+rank.stars,'Estrellas')}${stat('🔥 '+rank.streak,'Racha')}${stat(L.icon,esc(L.name))}${stat((yo.friends||[]).length,'Amigos')}</ul>
-    ${yo.code?`<button type="button" class="code">Código de amigo <b>${esc(yo.code)}</b> 📋</button>`:''}${meta?'':'<button type="button" class="in">Entra con Google para tener tu nombre y logo ›</button>'}</div>`;
-  document.body.append(d);$('fichadoll').append($('preview'));
+  closeFicha();const L=LEAGUES[leagueOf(rank.cups)],d=document.createElement('div');d.id='ficha';d.setAttribute('role','dialog');d.setAttribute('aria-label','Carnet de jugador');
+  const stat=(v,k)=>`<li><small>${k}</small><b>${v}</b></li>`,name=esc(meta&&meta.nick||guest),own=meta&&window.LOGOS;
+  const mrz=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,'<').padEnd(30,'<').slice(0,30);
+  d.innerHTML=`<div><button type="button" id="fichax" aria-label="Cerrar">✕</button><div class="carnetbox"><div class="carnet">
+    <header><strong>VOLLEY PARK</strong><span><small>CARNET DE JUGADOR</small>${window.LOGOS&&meta?`<button type="button" id="carnetlogo" aria-label="Cambiar logo"><img src="${LOGOS.url(+myLogo())}" alt=""></button>`:''}</span></header>
+    <div class="datos"><div class="foto"><img id="fichafoto" alt="Foto de tu personaje"></div>
+      <dl><dt>NOMBRE</dt><dd class="nombre">${name}</dd><dt>TÍTULO</dt><dd class="titulo"><span>${owns()?'Desde el principio':'Recién llegado'}</span></dd><dt>Nº DE JUGADOR</dt><dd>${yo.code?`<button type="button" class="code">${esc(yo.code)}</button>`:'——'}</dd></dl></div>
+    <ul>${stat('🏆 '+rank.cups,'COPAS')}${stat('⭐ '+rank.stars,'ESTRELLAS')}${stat('🔥 '+rank.streak,'RACHA')}${stat((yo.friends||[]).length,'AMIGOS')}</ul>
+    ${owns()?seal():''}
+  </div></div>${own?`<button type="button" class="logolink" id="fichalogo" aria-expanded="false">Cambiar logo</button><div id="logos" hidden>${LOGOS.names.map((n,i)=>`<button type="button" data-logo="${i}" class="${myLogo()===String(i)?'on':''}" aria-label="${n}" aria-pressed="${myLogo()===String(i)}"><img src="${LOGOS.url(i)}" alt=""></button>`).join('')}</div>`:''}${meta?'':'<button type="button" class="in">Entra con Google para tener tu nombre y logo ›</button>'}</div>`;
+  document.body.append(d);photo(src=>{const i=$('fichafoto');if(i)i.src=src});
   $('fichax').onclick=closeFicha;d.onclick=e=>{if(e.target===d)closeFicha()};
-  const lb=$('logobtn');if(lb){const grid=$('logos'),show=on=>{grid.hidden=!on;lb.setAttribute('aria-expanded',on)};lb.onclick=()=>show(grid.hidden);
-    for(const b of grid.children)b.onclick=()=>{set(P+'-logo',b.dataset.logo);$('fichaface').innerHTML=face();for(const o of grid.children){o.classList.toggle('on',o===b);o.setAttribute('aria-pressed',o===b)}show(false);draw();perk();send()}}
-  const c=d.querySelector('.code');if(c)c.onclick=async()=>{try{await navigator.clipboard.writeText(yo.code);c.textContent='Código copiado ✓'}catch(e){c.textContent='Apunta el código: '+yo.code}};
+  const lb=$('fichalogo');if(lb){const grid=$('logos'),show=on=>{grid.hidden=!on;lb.setAttribute('aria-expanded',on)};lb.onclick=()=>{show(grid.hidden);if(!grid.hidden)grid.scrollIntoView({block:'nearest'})};
+    const card=d.querySelector('.carnet');card.style.cursor='pointer';card.onclick=e=>{if(!e.target.closest('.code'))lb.onclick()}; // tocando el carnet también (y su logo pequeño)
+    for(const b of grid.children)b.onclick=()=>{set(P+'-logo',b.dataset.logo);for(const o of grid.children){o.classList.toggle('on',o===b);o.setAttribute('aria-pressed',o===b)}const mini=d.querySelector('#carnetlogo img');if(mini)mini.src=LOGOS.url(+b.dataset.logo);show(false);draw();perk();send()}}
+  const c=d.querySelector('.code');if(c)c.onclick=async()=>{try{await navigator.clipboard.writeText(yo.code);c.textContent='Copiado ✓'}catch(e){c.textContent=yo.code}};
   const g=d.querySelector('.in');if(g)g.onclick=()=>{closeFicha();screen('settings')};
 }
 const box=document.createElement('div');box.id='acc';document.querySelector('[data-name=settings] .panel').prepend(box);
@@ -189,7 +235,16 @@ async function pickNick(n){
       else say(why(r.error))}
     catch(e){say('Sin conexión. Inténtalo luego.')}}],['No, pensarlo mejor','',()=>{},'soft']]);
 }
+// aviso de regalo: una sola vez, al desbloquear el aura con la cuenta
+function thanks(){
+  if(!owns()||get(P+'-gracias')===String(meta.id)||$('accask')||!inMenu())return;
+  if($('boot')){setTimeout(thanks,600);return}
+  set(P+'-gracias',String(meta.id));
+  ask('✨ ¡Nuevo aspecto desbloqueado!','<span class="unlock"><i></i><i></i></span>Tu <b>saque potente</b> y tu <b>ataque fuerte</b> ya pueden ser <b>rosas</b>. Cámbialos en <b>Jugador › Auras</b>.<span class="love">💛 ¡Gracias por estar desde el primer momento! Es un regalo por tiempo limitado, solo para quienes estáis desde el principio.</span>',
+    [['Ver mis auras','',()=>{screen('char');charTab('auras')}],['Más tarde','',()=>{},'soft']]);
+}
 function draw(){
+  queueMicrotask(thanks);
   drawShop();
   const who=meta&&meta.nick||guest;chip.innerHTML=`<i>${face()}</i><b>${esc(who)}</b>`;chip.setAttribute('aria-label','Tu ficha de jugador: '+who);
   const name=meta&&meta.nick||guest;if($('n0').value!==name){$('n0').value=name;$('n0').dispatchEvent(new Event('input'))}
@@ -199,7 +254,6 @@ function draw(){
   if(meta){box.innerHTML=`<b>☁️ Tu cuenta</b>${meta.nick&&!renaming?`<p class="nick">${esc(meta.nick)}</p><p class="hint">${meta.left?'Tu nombre de usuario. Puedes cambiarlo una vez más.':'Tu nombre de usuario ya es definitivo.'}</p>`
         :`<p><strong>${meta.nick?'Tu nuevo nombre':'Elige tu nombre de usuario'}</strong></p><p class="hint">De 3 a 14 letras, números o _. ${meta.nick?'Es tu único cambio.':'Después solo podrás cambiarlo una vez.'}</p>
         <input id="accnick" maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Nombre de usuario" placeholder="Nombre de usuario"><button type="button" id="accnickok">${meta.nick?'Cambiar a este nombre':'Quedarme este nombre'}</button>${meta.nick?'<button type="button" class="acclink" id="accnickno">Dejarlo como está</button>':''}<p id="accmsg">${esc(msg)}</p>`}<p>${esc(meta.email)}</p><p>ID de jugador: <strong>${esc(meta.id)}</strong></p><p>Tu progreso se guarda solo.</p>
-      ${owns()&&!get(P+'-aurasaque')&&!get(P+'-auraataque')?'<p class="hint">💛 ¡Gracias por estar desde el principio! Tienes el aura rosa: póntela en Jugador › Auras.</p>':''}
       <button type="button" class="acclink" id="accmore" aria-expanded="${manage}">Gestionar cuenta ${manage?'▴':'▾'}</button>
       <div id="accopts"${manage?'':' hidden'}>${meta.nick&&meta.left&&!renaming?'<button type="button" class="acclink" id="accren">Cambiar nombre de usuario (1 vez)</button>':''}<button type="button" id="accout">Cerrar sesión</button><a href="privacidad.html" target="_blank">Privacidad</a>
       <button type="button" class="acclink danger" id="accdel">Borrar mi cuenta</button></div>`;

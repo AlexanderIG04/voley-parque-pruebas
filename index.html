@@ -667,7 +667,7 @@ body.inmenu #btns,body.inmenu #zone,body.inmenu #pausebtn,body.inmenu #score,bod
 <div id="newver" role="alertdialog" aria-modal="true" aria-labelledby="newtitle" hidden><div><h3 id="newtitle">🆕 ¡Hay una versión nueva!</h3><p id="newtext"></p><button type="button" class="big" id="newgo">Actualizar ahora</button></div></div>
 <script>
 const $=id=>document.getElementById(id);
-const VERSION=128; // igual que en sw.js; se enseña como 1.61
+const VERSION=130; // igual que en sw.js; se enseña como 1.61
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -741,13 +741,18 @@ function setupServe(){
 }
 function holdBall(){
   const t=S.serving,p=S.p[t*2+S.server[t]];
-  S.b={x:p.x-side(t)*.3,y:1.3,z:p.z,vx:0,vy:0,vz:0};S.toss=null;S.jserve=false;S.kind='';
+  S.b={x:p.x-side(t)*.3,y:1.3,z:p.z,vx:0,vy:0,vz:0};S.toss=null;S.jserve=false;S.kind='';S.sperf=false;
 }
+// potencia: perfecta si se pulsa en su momento, con el balón en lo alto (un rival online llega con retraso: se le da más margen)
+const SERVE_WIN=[.38,.62],serveCue=()=>S.state==='serve'&&S.toss!==null&&!S.kind&&S.t-S.toss>=.34&&S.t-S.toss<=.56;
 // 1º SALTO lanza; después REMATE saca en potencia y DEFENDER saca flotante
 function serveTap(i,kind){
   const p=S.p[i];
   if(S.toss===null){S.toss=S.t;S.kind='';S.b.vy=6;S.text='';sfx('toss')}
-  else if(!S.kind){S.kind=kind;if(kind==='power'){S.jserve=true;jump(p)}}
+  else if(!S.kind){S.kind=kind;if(kind==='power'){S.jserve=true;jump(p);
+    const dt=S.t-S.toss,human=!!S.hum[i],late=net.on&&!mine.includes(i)?.15:0;
+    S.sperf=human?dt>=SERVE_WIN[0]&&dt<=SERVE_WIN[1]+late:Math.random()<lvlOf(team(i)).perf;
+    if(human)S.judge={n:((S.judge&&S.judge.n)||0)+1,i,g:S.sperf?2:0,text:S.sperf?'¡PERFECTO!':dt<SERVE_WIN[0]?'Muy pronto':'Muy tarde'}}}
 }
 function launch(tx,ty,tz,apex){
   const b=S.b;apex=Math.max(apex,b.y+.1,ty+.1);
@@ -898,12 +903,14 @@ function hit(i,type,ax=0,az=0){
   const dug=p.dive>0||p.down>0;
   let link='';
   if(!serve){
-    if(S.touches===1){S.chain=0;S.dug=false;S.first=false}
+    if(S.touches===1){S.chain=0;S.dug=false;S.first=false;S.clean=false}
     S.dug=S.dug||dug;
     const L=lvlOf(t);
     if(S.touches===1&&type==='pass'){ // 1º: llegar de pie y bien colocado
       S.first=!S.dug&&(human?g>=1:Math.random()<.35+L.atk*.65);
+      S.clean=S.first&&(human?g===2:Math.random()<L.perf); // perfecta: deja atacar fuerte al segundo toque
       if(S.first)link=defending?'¡Gran defensa! ★':'Buena recepción ★';
+      if(S.clean)link=defending?'¡Gran defensa! ★★':'¡Recepción perfecta! ★★';
     }else if(type==='pass'&&S.touches===2){ // 2º: colocar (de dedos y justo debajo, perfecta)
       if(S.first&&!S.dug){
         const fine=human?g===2:Math.random()<(S.hum[i^1]?.6:L.perf);
@@ -911,6 +918,7 @@ function hit(i,type,ax=0,az=0){
         if(S.chain===1)link='Buena colocación ★★';
       }
     }else{ // 3º: rematar en el momento justo
+      if(type==='atk'&&S.touches===2&&S.clean&&!S.dug&&human&&g>=1)tier=1; // al segundo: fuerte, nunca perfecto
       if(type==='atk'&&S.touches===3&&S.chain>0&&!S.dug)
         tier=human?(S.chain+g>=3?2:g>=1?1:0):(S.chain===2&&Math.random()<L.atk?2:1); // basta con fallar un poco en un toque
       S.chain=0;
@@ -955,7 +963,7 @@ function hit(i,type,ax=0,az=0){
     const z=SWZ[az<-.2?0:az>.2?1:b.z<0?0:1]+rnd()*.3,T=.45;
     v={vx:-b.x/T,vz:(z-b.z)/T,vy:(1-b.y+28*T*T/2)/T,g:28};hard=true;word='¡Saque bajo!';
   }else if(serve){ // potencia: muy agresivo, pero se falla bastante (red o fuera)
-    const fail=Math.random()<(human?.3:lvlOf(t).sfail+.1)+(1-q)*.12,long=fail&&Math.random()<.5;
+    const fail=Math.random()<(human?(S.sperf?.1:.42):lvlOf(t).sfail+.1)+(1-q)*.12,long=fail&&Math.random()<.5;
     const tx=-s*(long?5.75+Math.random()*.5:clamp(aimX+rnd()*(.5+e),1,4.4)),tz=clamp(aimZ+rnd()*(.6+e),-2.5,2.5);
     v=drive(tx,tz,.42,28,true);hard=true;
     if(fail&&!long)v.vy-=2.4; // se queda en la barra
@@ -978,9 +986,10 @@ function hit(i,type,ax=0,az=0){
   }
   if(perfect)word='¡Colocación perfecta! ★★';else if(link)word=link;
   Object.assign(b,{vx:v.vx,vy:v.vy,vz:v.vz,g:v.g||G,fl,safe,age:0});
-  const big=tier>0||serve&&hard,lv=superHit||serve&&hard?2:1; // animación según la fuerza del golpe
+  const soft=serve&&type==='jserve'&&hard&&!S.sperf; // saque de potencia sin clavar el momento: rápido pero sin aura
+  const big=tier>0||serve&&hard&&!soft,lv=superHit||serve&&hard&&!soft?2:1; // animación según la fuerza del golpe
   p.pow=big;p.swing=big?.5:.3;
-  if(hard)S.fx={n:((S.fx&&S.fx.n)||0)+1,x:b.x,y:b.y,z:b.z,serve,i,big,lv,c:fxColor(i,serve,tier)}; // cada bando, sus colores
+  if(hard)S.fx={n:((S.fx&&S.fx.n)||0)+1,x:b.x,y:b.y,z:b.z,serve,i,big,lv,soft,c:soft?10:fxColor(i,serve,tier)}; // cada bando, sus colores
   if(big){S.freeze=[0,.025,.05][lv];S.shake=[0,.2,.3][lv]}
   S.pserve=serve&&hard;
 
@@ -2553,7 +2562,7 @@ function retarget(m){
 // ¿está preparando un golpe fuerte? (saque de potencia o ataque en salto con el balón arriba)
 function charging(i){
   const p=S.p[i],b=S.b;
-  if(S.state==='serve')return S.jserve&&S.kind==='power'&&i===S.serving*2+S.server[S.serving];
+  if(S.state==='serve')return S.jserve&&S.kind==='power'&&S.sperf&&i===S.serving*2+S.server[S.serving];
   return S.state==='play'&&p.y>.2&&S.possess===team(i)&&S.touches>0&&S.chain>0&&S.last!==i&&Math.sign(b.x)===side(team(i))&&b.y>BAR&&dist(p)<1.3;
 }
 // color de golpe de cada jugador: fuego, rayo verde, hielo y violeta
@@ -2628,7 +2637,7 @@ function drawFx(){
   const fire=S.state==='play'&&S.hard&&!!S.fx;
   for(let n=trail.length-1;n>=0;n--){const t=trail[n];
     if(n)t.position.copy(trail[n-1].position);else t.position.set(b.x,b.y,b.z);
-    const big=fire&&S.fx.big;t.visible=fire&&(big||n<4);t.scale.setScalar(big?(.56-n*.048)*[0,1,1.5,2.2][lv]:.4-n*.06);t.material.opacity=(big?.75:.4)-n*.075}
+    const big=fire&&S.fx.big;t.visible=fire&&(big||n<(S.fx.soft?3:4));t.scale.setScalar(big?(.56-n*.048)*[0,1,1.5,2.2][lv]:.4-n*.06);t.material.opacity=(big?.75:S.fx&&S.fx.soft?.22:.4)-n*.075}
   drawFloat();
   drawPink(now);
   drawAura(now,Math.min(.05,(now-(lastFx||now))/1000));lastFx=now;
@@ -3747,8 +3756,9 @@ function draw(){
   const smashNow=!paused&&!(two&&!net.on)&&S.p[my].y<.05&&thirdBall(my,mt),jb=document.querySelector('[data-k=jump]');
   const airSmash=!paused&&!(two&&!net.on)&&S.p[my].y>.05&&thirdBall(my,mt);
   const jumpText=cue?cue==='jump'?'¡SALTA!':cue==='hit'?'¡REMATA!':'ESPERA…':airSmash||airSet?'¡REMATA!':second&&dist(S.p[my])<1.6?'SALTAR':smashNow?'¡SALTA!':myToss?'POTENCIA':myServe?'LANZAR':'SALTO<br>REMATE';
-  if(jb.dataset.text!==jumpText){jb.dataset.text=jumpText;jb.innerHTML=jumpText;jb.classList.toggle('go',smashNow||airSmash)}
-  {const jg=cue?cue==='jump'||cue==='hit'&&!cf:smashNow||airSmash,dg=!!cue&&cue==='hit'&&cf,el=$('cue');
+  if(jb.dataset.text!==jumpText){jb.dataset.text=jumpText;jb.innerHTML=jumpText}
+  const goServe=S.serving*2+S.server[S.serving]===my&&serveCue();
+  {const jg=cue?cue==='jump'||cue==='hit'&&!cf:smashNow||airSmash||goServe,dg=!!cue&&cue==='hit'&&cf,el=$('cue');
     jb.classList.toggle('go',jg);db.classList.toggle('go',dg);jb.classList.toggle('wait',!!cue&&!jg);db.classList.toggle('wait',!!cue&&!dg);
     const late=cue&&performance.now()-S.tut.nag<900;
     const txt=!cue||cue==='done'?'':jg?(cue==='jump'?(TUT[S.tut.n].kind==='block'?'🧱 ¡Toca SALTA!':'① ¡Toca SALTA!'):'② ¡Toca REMATA!'):dg?'② ¡Toca FINTA!':late?'¡Aún no! Espera…':'Espera… ⏳';
@@ -3759,7 +3769,7 @@ function draw(){
   $('say').textContent=S.text;$('say').classList.toggle('big',/PERFECTO!!/.test(S.text));
   const yours=S.state==='play'&&!(two&&!net.on)&&S.act[team(my)]===my&&Math.sign(predict(.9).x)===side(team(my));
   $('score').style.visibility=S.tut?'hidden':'';
-  $('sub').textContent=paused||S.tut?'':smashNow?'¡Salta cuando el aro se cierre!':airSmash?'¡Toca otra vez: REMATA o FINTA!':airSet?'Azul: coloca en salto · Rojo: remata':S.state==='serve'?(!mine.includes(serverI)?'Saca '+names[serverI]+'…':S.toss===null?'Muévete por la zona de saque · SALTO para lanzar':!S.kind?'REMATE: potencia · DEFENDER: flotante':''):'';
+  $('sub').textContent=paused||S.tut?'':smashNow?'¡Salta cuando el aro se cierre!':airSmash?'¡Toca otra vez: REMATA o FINTA!':airSet?'Azul: coloca en salto · Rojo: remata':S.state==='serve'?(!mine.includes(serverI)?'Saca '+names[serverI]+'…':S.toss===null?'Muévete por la zona de saque · SALTO para lanzar':!S.kind?'POTENCIA cuando brille el botón: saque perfecto':''):'';
   playEvents();drawRef();placeCamera();menuView();if(cine)cineStep();
   if(hallEnds)for(const n of[-1,1])hallEnds[n].visible=camera.position.x*n<7.5; /* fuera la portería del fondo desde el que se mira */
   drawDizzy();syncCrowd();drawFx();renderer.render(scene,camera);
@@ -4129,7 +4139,7 @@ function unlockClose(){
 const TUT=[
   {kind:'move',title:'Muévete',text:'Arrastra el dedo en el <u>joystick</u> (izquierda) y camina por tu campo.'},
   {kind:'float',title:'Saque flotante',text:'Pulsa <u>LANZAR</u> y después <u>FLOTANTE</u>. Es seguro y el balón baila en el aire. Apunta con el joystick.'},
-  {kind:'power',title:'Saque de potencia',text:'Pulsa <u>LANZAR</u> y después <u>POTENCIA</u>. Es mucho más fuerte, pero puede fallar: a la red o fuera.'},
+  {kind:'power',title:'Saque de potencia',text:'Pulsa <u>LANZAR</u> y después <u>POTENCIA</u>. Es mucho más fuerte, pero puede fallar. Púlsalo cuando el botón brille: sale con aura y falla mucho menos.'},
   {kind:'recv',title:'1er toque: recibir',text:'Ponte dentro del círculo y pulsa <u>DEFENDER</u> cuando el aro se cierre.'},
   {kind:'set',title:'2º toque: colocar',text:'Justo debajo del balón, pulsa <u>DEFENDER</u> a tiempo. Una buena colocación enciende el balón.'},
   {kind:'spike',title:'3er toque: rematar',text:'Son <b>dos toques</b> y van por turnos. No pulses todavía: el juego se parará y te dirá cuándo. <u>① ¡SALTA!</u> y, ya arriba, <u>② ¡REMATA!</u>',
