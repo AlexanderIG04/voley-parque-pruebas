@@ -2,7 +2,7 @@
 (()=>{
 const P='pruebas-voley',CLIENT_ID='137589867512-p17oa478iebu6o7fmcpuu32lbjb2o3dm.apps.googleusercontent.com';
 const URL_=CLUB.replace(/club$/,'cuenta'),META=P+'-cuenta',GAMES=P+'-partidas';
-const KEYS=['','-cara','-historia','-liga','-pareja','-premium','-tutorial','-yo']; // sonido y gráficos son de cada móvil
+const KEYS=['','-cara','-historia','-liga','-pareja','-premium','-tutorial','-yo','-logo','-aurasaque','-auraataque']; // sonido y gráficos son de cada móvil
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},set=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 let meta=null;try{meta=JSON.parse(get(META))}catch(e){}
 const keepMeta=()=>set(META,meta?JSON.stringify(meta):null);
@@ -39,7 +39,32 @@ const css=document.createElement('style');css.textContent=`
 #accopts{display:flex;flex-direction:column;align-items:center;gap:10px;border-top:1px solid #ffffff33;padding-top:10px}#accopts[hidden]{display:none}
 #accopts #accout{width:100%;margin:0;padding:9px;border:2px solid #ffffff55;border-radius:12px;background:none;box-shadow:none;color:#fff;font:800 13px system-ui}
 #accopts .danger{margin-top:18px;color:#ff9aa2}`;
+css.textContent+=`
+#logos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#acc #logos button{margin:0;padding:4px;border:3px solid transparent;border-radius:50%;background:none;box-shadow:none;aspect-ratio:1}
+#logos img{display:block;width:100%}#acc #logos button.on{border-color:#fff;background:#6cc6ff55}
+#auras{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+#auras h3{grid-column:1/-1;margin:6px 0 0;font:900 15px system-ui;text-align:left}#auras .auragift{grid-column:1/-1;background:#0006;border:2px solid #ff77c4;border-radius:14px;padding:10px;text-align:center}
+#auras button{display:flex;flex-direction:column;align-items:center;gap:8px;border:3px solid var(--ink);border-radius:18px;background:#0b1538cc;padding:14px 8px;color:#fff;font:800 14px system-ui}
+#auras button.on{border-color:#ffd34d}#auras button.locked{opacity:.9}#auras small{font:700 12px system-ui;color:#ffd34d;line-height:1.3}
+#auras i{width:62px;height:62px;border-radius:50%;background:radial-gradient(circle,#fff 0 22%,#7db8ff 40%,#8a5cff66 62%,#0000 72%)}
+#auras i.rosa{background:radial-gradient(circle,#fff 0 22%,#ff5fb4 40%,#ff1e9666 62%,#0000 72%);position:relative}
+#auras i.rosa::after{content:'✦ ✦';position:absolute;inset:-4px -8px;color:#ffd0ea;font:normal 15px system-ui;text-align:left;letter-spacing:34px;white-space:nowrap}`;
 document.head.append(css);
+const perk=()=>{if(typeof net==='object'&&!net.on&&$('heroname'))$('n0').dispatchEvent(new Event('input'))};
+// tienda: las auras se ven siempre; la rosa se desbloquea al entrar con Google
+const owns=()=>!!meta&&Array.isArray(meta.gifts)&&meta.gifts.includes('rosa');
+let founders=true,asked=false; // ¿sigue abierto el plazo del regalo?
+function drawShop(){
+  const box=$('auras'),mine=owns(),open=meta&&meta.founders!==undefined?meta.founders:founders;
+  if(!meta&&!asked&&$('menu').dataset.screen==='shop'){asked=true;call({op:'founders'}).then(r=>{if(r.status===200){founders=!!r.open;drawShop()}}).catch(()=>asked=false)}
+  const card=(slot,pink)=>{const on=(mine&&get(P+slot)==='rosa')===pink,locked=pink&&!mine;
+    return`<button type="button" class="${locked?'locked':on?'on':''}" data-slot="${slot}" data-aura="${pink?'rosa':''}"><i class="${pink?'rosa':''}"></i>${locked?'🔒 ':''}${pink?'Rosa':'Clásica'}<small>${locked?meta?open?'Conectando…':'Ya no disponible':open?'Entra con Google ›':'Ya no disponible':on?'Puesta ✓':'Ponérmela'}</small></button>`};
+  box.innerHTML=`<p class="auragift">${mine?'💛 <b>¡Gracias por estar desde el principio!</b> El aura rosa es tuya para siempre.':open?'⏳ <b>Regalo por tiempo limitado:</b> entra con Google y el aura rosa será tuya para siempre.':'El aura rosa fue un regalo para los primeros jugadores.'}</p>`
+    +[['-aurasaque','Saque potente'],['-auraataque','Ataque fuerte']].map(([slot,name])=>`<h3>${name}</h3>${card(slot,false)}${card(slot,true)}`).join('');
+  for(const b of box.querySelectorAll('button'))b.onclick=()=>{const{slot,aura}=b.dataset;
+    if(aura&&!owns()){if(!meta&&open)screen('settings');return}
+    set(P+slot,aura||null);drawShop();perk();send()};
+}
 const box=document.createElement('div');box.id='acc';document.querySelector('[data-name=settings] .panel').prepend(box);
 const chip=document.createElement('button');chip.id='accchip';chip.type='button';chip.onclick=()=>screen('settings');$('cups').after(chip);
 let msg='',manage=false; // cerrar sesión y borrar van plegados, para no tocarlos sin querer
@@ -60,13 +85,17 @@ async function pickNick(n){
     catch(e){say('Sin conexión. Inténtalo luego.')}}],['No, pensarlo mejor','',()=>{},'soft']]);
 }
 function draw(){
+  drawShop();
   chip.textContent=meta?'☁️ '+(meta.nick||'Elige nombre'):'☁️ Entrar';
   const name=meta&&meta.nick||guest;if($('n0').value!==name){$('n0').value=name;$('n0').dispatchEvent(new Event('input'))}
   tag.innerHTML=meta&&meta.nick?`👤 <b>${esc(meta.nick)}</b>`:`👤 <b>${esc(guest)}</b><small>${meta?'Elige tu nombre de usuario ›':'Entra para tener tu nombre ›'}</small>`;
+  const lg=get(P+'-logo');if(meta&&lg!==null&&window.LOGOS)tag.insertAdjacentHTML('afterbegin',`<img src="${LOGOS.url(+lg)}" alt="" style="width:34px;height:34px;vertical-align:middle;margin-right:6px">`);
   tag.disabled=!!(meta&&meta.nick);
   if(meta){box.innerHTML=`<b>☁️ Tu cuenta</b>${meta.nick&&!renaming?`<p class="nick">${esc(meta.nick)}</p><p class="hint">${meta.left?'Tu nombre de usuario. Puedes cambiarlo una vez más.':'Tu nombre de usuario ya es definitivo.'}</p>`
         :`<p><strong>${meta.nick?'Tu nuevo nombre':'Elige tu nombre de usuario'}</strong></p><p class="hint">De 3 a 14 letras, números o _. ${meta.nick?'Es tu único cambio.':'Después solo podrás cambiarlo una vez.'}</p>
         <input id="accnick" maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Nombre de usuario" placeholder="Nombre de usuario"><button type="button" id="accnickok">${meta.nick?'Cambiar a este nombre':'Quedarme este nombre'}</button>${meta.nick?'<button type="button" class="acclink" id="accnickno">Dejarlo como está</button>':''}<p id="accmsg">${esc(msg)}</p>`}<p>${esc(meta.email)}</p><p>ID de jugador: <strong>${esc(meta.id)}</strong></p><p>Tu progreso se guarda solo.</p>
+      <p><strong>Tu logo</strong></p><div id="logos">${window.LOGOS?LOGOS.names.map((n,i)=>`<button type="button" data-logo="${i}" class="${get(P+'-logo')===String(i)?'on':''}" aria-label="${n}" aria-pressed="${get(P+'-logo')===String(i)}"><img src="${LOGOS.url(i)}" alt=""></button>`).join(''):''}</div>
+      ${owns()&&!get(P+'-aurasaque')&&!get(P+'-auraataque')?'<p class="hint">💛 ¡Gracias por estar desde el principio! Tienes el aura rosa: póntela en la Tienda.</p>':''}
       <button type="button" class="acclink" id="accmore" aria-expanded="${manage}">Gestionar cuenta ${manage?'▴':'▾'}</button>
       <div id="accopts"${manage?'':' hidden'}>${meta.nick&&meta.left&&!renaming?'<button type="button" class="acclink" id="accren">Cambiar nombre de usuario (1 vez)</button>':''}<button type="button" id="accout">Cerrar sesión</button><a href="privacidad.html" target="_blank">Privacidad</a>
       <button type="button" class="acclink danger" id="accdel">Borrar mi cuenta</button></div>`;
@@ -74,10 +103,11 @@ function draw(){
     if($('accnickno'))$('accnickno').onclick=()=>{renaming=false;msg='';draw()};
     if($('accnick')){const i=$('accnick');i.value=typed||(meta.nick?'':get(P+'-antes')||'').replace(/[^A-Za-z0-9_ÁÉÍÓÚÜÑáéíóúüñ]/g,'');i.oninput=()=>typed=i.value;$('accnickok').onclick=()=>pickNick(i.value.trim())}
     $('accmore').onclick=()=>{manage=!manage;draw()};
+    for(const b of box.querySelectorAll('[data-logo]'))b.onclick=()=>{set(P+'-logo',b.dataset.logo);draw();perk();send()};
     $('accout').onclick=()=>ask('¿Cerrar sesión?','Tu progreso sigue en este móvil y en tu cuenta. Lo que juegues sin sesión no se guarda en la nube.',[['No, seguir con mi cuenta','',()=>{}],['Cerrar sesión','',async()=>{
       try{await send();await call({op:'logout',token:meta.token})}catch(e){}meta=null;manage=false;keepMeta();msg='Sesión cerrada. El progreso sigue en este móvil.';draw()},'soft']]);
     $('accdel').onclick=()=>ask('¿Borrar tu cuenta?','Se borran del servidor tu correo, tu ID y el progreso guardado. Lo que hay en este móvil no se toca. No se puede deshacer.',[['No, volver','',()=>{}],['Continuar','',confirmDelete,'soft']]);
-  }else{box.innerHTML=`<b>☁️ Guarda tu progreso</b><p>Entra con Google y no lo pierdas al cambiar de móvil.</p>
+  }else{box.innerHTML=`<b>☁️ Guarda tu progreso</b><p>Entra con Google y no lo pierdas al cambiar de móvil.</p><p>🎁 Elige tu logo y, por tiempo limitado, llévate el <strong>aura rosa</strong> para siempre.</p>
       <label><input type="checkbox" id="accage"><span>Tengo 14 años o más y acepto la <a href="privacidad.html" target="_blank">privacidad</a>.</span></label>
       <div id="gbtn" class="off"></div><p id="accmsg">${esc(msg)}</p>`;
     $('accage').onchange=()=>$('gbtn').classList.toggle('off',!$('accage').checked);google_();}
@@ -113,7 +143,7 @@ async function login(credential){
   try{
     const r=await call({op:'login',credential,age:true});
     if(!r.token){msg=r.error==='edad'?'Para crear la cuenta hay que tener 14 años o más.':r.error||'No se ha podido entrar.';draw();return}
-    meta={token:r.token,id:r.id,email:r.email,nick:r.nick||'',left:r.left,rev:r.rev,hash:''};keepMeta();msg='';
+    meta={token:r.token,id:r.id,email:r.email,nick:r.nick||'',left:r.left,rev:r.rev,hash:'',gifts:r.gifts||[],founders:r.founders};keepMeta();msg='';
     const local=collect();
     if(!r.data){await send()}
     else if(sig(r.data)===sig(local)){meta.hash=sig(local);keepMeta()}
@@ -133,6 +163,7 @@ async function send(force,keepalive){
     if(r.status===401){meta=null;keepMeta();draw();return}
     if(r.status!==200)return;
     if((r.nick||'')!==(meta.nick||'')||r.left!==meta.left){meta.nick=r.nick||'';meta.left=r.left;renaming=false;keepMeta();draw()}
+    if(r.gifts&&(String(r.gifts)!==String(meta.gifts)||r.founders!==meta.founders)){meta.gifts=r.gifts;meta.founders=r.founders;keepMeta();draw();perk()}
     set(GAMES,String(Math.max(0,(+get(GAMES)||0)-games)));
     if(r.conflict){if(inMenu())choose(r.data,r.rev)}
     else if(dirty){meta.rev=r.rev;meta.hash=h;keepMeta()}
@@ -142,7 +173,7 @@ async function send(force,keepalive){
 {const cine_=startCine;startCine=function(type,...rest){if(type==='end'&&meta)set(GAMES,String((+get(GAMES)||0)+1));return cine_(type,...rest)}}
 setInterval(()=>send(),10000);
 document.addEventListener('visibilitychange',()=>document.hidden?send(false,true):send(true));
-new MutationObserver(()=>{if($('menu').dataset.screen==='settings')google_();else{if(manage||renaming){manage=renaming=false;msg='';draw()}send()}}).observe($('menu'),{attributes:true,attributeFilter:['data-screen']});
+new MutationObserver(()=>{if($('menu').dataset.screen==='shop')drawShop();if($('menu').dataset.screen==='settings')google_();else{if(manage||renaming){manage=renaming=false;msg='';draw()}send()}}).observe($('menu'),{attributes:true,attributeFilter:['data-screen']});
 window.cuenta={login,send,draw,get meta(){return meta}};
 draw();send(true);
 })();

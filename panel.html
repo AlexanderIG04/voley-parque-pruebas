@@ -3,6 +3,7 @@
 .n{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.n div{background:#1b2d6b;border-radius:14px;padding:12px}.n b{display:block;font-size:30px;color:#ffd34d}
 .t{overflow-x:auto;margin-top:16px}table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}td,th{text-align:left;padding:7px 8px;border-bottom:1px solid #ffffff22}</style>
 <h1>🏐 Panel de Volley Park</h1><p id="msg">Entra con la cuenta del juego.</p><div id="g"></div><div id="out"></div>
+<script src="logos.js"></script>
 <script>
 const CUENTA=(window.GAME_SERVER||'wss://voley-parque-pruebas.volleypark-ag.workers.dev').replace(/^ws/,'http')+'/cuenta';
 const el=(t,p,x)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;p.append(e);return e};
@@ -16,7 +17,7 @@ async function show(credential){
   const n=el('div',out);n.className='n';
   for(const[a,v]of[['Cuentas',d.total],['Activos hoy',d.today],['Activos 7 días',d.week],['Nuevas 7 días',d.new7],['Partidas terminadas',d.games]]){const c=el('div',n,a);el('b',c,v)}
   const w=el('div',out);w.className='t';const t=el('table',w),h=el('tr',t);for(const x of['ID','Nombre','Correo','Copas','Partidas','Días','Última vez','Alta',''])el('th',h,x);
-  for(const p of d.players){const tr=el('tr',t);for(const x of[p.id,p.nick||'—',p.email,p.cups,p.games,p.days,date(p.last),date(p.created)])el('td',tr,x);const c=el('td',tr);if(p.nick){const b=el('button',c,'Quitar nombre');b.onclick=()=>clearNick(p)}}
+  for(const p of d.players){const tr=el('tr',t);for(const x of[p.id,p.nick||'—',p.email,p.cups,p.games,p.days,date(p.last),date(p.created)])el('td',tr,x);if(p.logo!=null&&window.LOGOS){const i=new Image();i.src=LOGOS.url(p.logo);i.width=i.height=28;i.style.cssText='vertical-align:middle;margin-right:6px';tr.children[1].prepend(i)}const c=el('td',tr);if(p.nick){const b=el('button',c,'Quitar nombre');b.onclick=()=>clearNick(p)}}
 }
 async function clearNick(p){
   if(!confirm(`¿Quitar el nombre «${p.nick}»? Nadie podrá volver a usarlo y esa persona tendrá que elegir otro.`))return;
