@@ -4,7 +4,7 @@ export default function createGame(env){
 const{window,document,localStorage,location,navigator,matchMedia,addEventListener,removeEventListener,setInterval,setTimeout,clearInterval,clearTimeout,requestAnimationFrame,fetch,WebSocket,Image,innerWidth,innerHeight,devicePixelRatio,history,getComputedStyle,THREE}=env;
 
 const $=id=>document.getElementById(id);
-const VERSION=131; // igual que en sw.js; se enseña como 1.61
+const VERSION=132; // igual que en sw.js; se enseña como 1.61
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -1148,8 +1148,9 @@ function linkArms(m,i){
 const celOf=i=>S.six||inLift(i)?0:(S.cel||[])[i]|0; // celebración de la tienda (1-6) o «sin gesto» (20)
 // lo que ha elegido cada jugador: 1-6 tienda, 11-17 las de siempre, 20 ninguna
 function favGest(i,ace){
-  const e=lookOf(i).eq;if(!e)return 0;if(ace)return e.ea||11;
-  const list=e.rn?[11,12,13,14,15,16,17,1,2,3,4,5]:[e.e1,e.e2].filter(x=>x);return list.length?list[Math.random()*list.length|0]:0}
+  const e=lookOf(i).eq;if(!e)return 0;const ape=isApe(i),mine=g=>g===7&&!ape?11:g; // los golpes de pecho son solo del gorila
+  if(ace)return mine(e.ea||11);
+  const list=e.rn?[11,12,13,14,15,16,17,1,2,3,4,5,6,...(ape?[7]:[])]:[e.e1,e.e2].filter(x=>x);return list.length?mine(list[Math.random()*list.length|0]):0}
 function setGest(i,g){if(g>=11&&g<=17)S.emo[i]=g-11;else if(g)S.cel[i]=g}
 const moveOf=i=>inLift(i)?liftMove(i):celOf(i)?{pose:P.stand,y:0}:S.clash?clashMove(i):emoOf(i)===0?siuMove(i):emote(emoOf(i),S.t-.3);
 /* ---------- personajes KayKit: copian los gestos del muñeco oculto ---------- */
@@ -1178,7 +1179,7 @@ const isOpen=c=>c===GORILA?premium:!(c in LOCKED)||cleared[LOCKED[c]]>=6;
 const defaultLook=i=>({c:BASIC[i%4]});
 // lo equipado en la tienda (números pequeños: aura de saque y de ataque, marco, fondo, título, celebración y corona)
 function eqOf(e){const o={};if(e)for(const k of['as','aa','fr','bg','ti','co','ea','e1','e2','rn']){const v=e[k];if(Number.isInteger(v)&&v>0&&v<=20)o[k]=v}return Object.keys(o).length?{eq:o}:{}}
-const CEL_T=[0,4.6,4.2,4.2,3.8,3]; // cuánto dura cada celebración de la tienda
+const CEL_T=[0,4.6,4.2,4.2,3.8,3,4.5,4]; // cuánto dura cada celebración de la tienda
 // logo y aura de la cuenta: viajan con el aspecto (en el servidor solo se admiten con sesión)
 const perks=l=>({...(l&&Number.isInteger(l.lg)&&l.lg>=0&&l.lg<6?{lg:l.lg}:{}),...(l&&l.ps?{ps:1}:{}),...(l&&l.pa?{pa:1}:{}),...eqOf(l&&l.eq)});
 const myPerks=()=>{const eq=globalThis.TIENDA?TIENDA.mine():null;const m=window.cuenta&&window.cuenta.meta;if(!m||typeof m.token!=='string')return eqOf(eq);

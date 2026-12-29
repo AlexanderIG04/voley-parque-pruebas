@@ -141,6 +141,13 @@ function demoShow(box){
   const d=document.createElement('div');d.className='demo';d.innerHTML=`<b>${pick[0]==='-aurasaque'?'Saque potente':'Ataque fuerte'} · ${pick[1]==='rosa'?'Rosa':pick[1]&&window.TIENDA?TIENDA.AURAS[pick[0]==='-aurasaque'?'as':'aa'][+pick[1].slice(1)-1][1]:'Clásica'}</b>`;d.prepend(demo.c);box.prepend(d);
   if(!demo.on){demo.on=true;requestAnimationFrame(demoLoop)}
 }
+// la tienda enseña las auras con este mismo escaparate
+function showAura(box,kind,n){
+  pick=[kind==='as'?'-aurasaque':'-auraataque','s'+n];if(demo)demo.t0=performance.now();
+  for(const d of box.querySelectorAll('.demo'))d.remove();
+  if(!ball||!auras.length){setTimeout(()=>{if(box.offsetParent&&!box.querySelector('.demo'))showAura(box,kind,n)},300);return}
+  demoShow(box);
+}
 // tienda: las auras se ven siempre; la rosa se desbloquea al entrar con Google
 const owns=()=>!!meta&&Array.isArray(meta.gifts)&&meta.gifts.includes('rosa');
 let founders=true,asked=false; // ¿sigue abierto el plazo del regalo?
@@ -335,6 +342,6 @@ async function send(force,keepalive){
 setInterval(()=>send(),10000);
 document.addEventListener('visibilitychange',()=>document.hidden?send(false,true):send(true));
 new MutationObserver(()=>{const at=$('menu').dataset.screen;if(at!=='home')closeFicha();if(at==='char')drawShop();else charTab('me');if($('menu').dataset.screen==='settings')google_();else{if(manage||renaming){manage=renaming=false;msg='';draw()}send()}}).observe($('menu'),{attributes:true,attributeFilter:['data-screen']});
-window.cuenta={refresh:()=>{draw();perk();send()},get demo(){return demo},frame:t=>{demo.hold=t;demoFrame(t)},login,send,draw,get meta(){return meta}};
+window.cuenta={refresh:()=>{draw();perk();send()},showAura,get demo(){return demo},frame:t=>{demo.hold=t;demoFrame(t)},login,send,draw,get meta(){return meta}};
 draw();send(true);
 })();
