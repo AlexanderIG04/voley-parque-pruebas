@@ -4,7 +4,7 @@ export default function createGame(env){
 const{window,document,localStorage,location,navigator,matchMedia,addEventListener,removeEventListener,setInterval,setTimeout,clearInterval,clearTimeout,requestAnimationFrame,fetch,WebSocket,Image,innerWidth,innerHeight,devicePixelRatio,history,getComputedStyle,THREE}=env;
 
 const $=id=>document.getElementById(id);
-const VERSION=143; // igual que en sw.js; se enseña como 1.61
+const VERSION=144; // igual que en sw.js; se enseña como 1.61
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -1731,11 +1731,10 @@ function sportBody(model,bones,c,t,low,casual,marks,ref,legs,suit,eq={}){ // leg
       ball('lowerarm'+s,skin,k*.35,.753,-.012,.059);
       tube('lowerarm'+s,skin,[k*.35,.753,-.012],[k*.57,.753,0],.059,.048);
       }
-      if(legs){ // el gorila: el mismo pantalón que el chándal Original Cabezo, pieza a pieza
-        const P_=TRACKPRO.bottom;
-        tube('upperleg'+s,P_,[k*.09,.345,0],[k*.116,.2,.003],.094,.076);ball('lowerleg'+s,P_,k*.116,.198,.004,.076);
-        put('lowerleg'+s,lathe([[.063,.094],[.0685,.095],[.0695,.112],[.069,.135],[.075,.2]]),P_,k*.116,0,-.009);
-        proLeg(keep,s,k);
+      if(legs){ // el gorila: chándal largo suyo, negro liso; el oro solo en la cintura
+        const P_='#141419';
+        tube('upperleg'+s,P_,[k*.09,.35,0],[k*.116,.2,.003],.096,.08);ball('upperleg'+s,P_,k*.092,.345,0,.095,1,.8,1);
+        ball('lowerleg'+s,P_,k*.116,.2,.003,.08);put('lowerleg'+s,lathe([[.07,.096],[.079,.097],[.081,.11],[.079,.13],[.076,.15],[.08,.2]]),P_,k*.116,0,-.006);
         continue}
       // pantalón corto que acaba bien por encima de la rodilla, con las perneras separadas; debajo se ve la pierna
       tube('upperleg'+s,K.short,[k*.09,.345,0],[k*.113,.262,.002],.092,.081);
@@ -1750,8 +1749,9 @@ function sportBody(model,bones,c,t,low,casual,marks,ref,legs,suit,eq={}){ // leg
       put('lowerleg'+s,lathe([[.043,.1],[.051,.124],[.056,.146],[.055,.168],[.052,.192]]),skin,k*.116,0,-.005); // gemelo
       put('lowerleg'+s,lathe([[.049,.068],[.047,.096],[.0555,.12],[.0585,.133],[.055,.136]]),'#f8f8f6',k*.116,0,-.008); // calcetín
     }
-    if(legs){shoes('#f6f7f9','#aeb5c2','#98a0af',0,true);for(const[q,k]of[['l',1],['r',-1]])tube('foot'+q,TRACKPRO.bottom,[k*.116,.06,-.018],[k*.116,.118,-.01],.046,.05);
-      put('hips',new THREE.CylinderGeometry(.164,.166,.055,40,1,true),TRACKPRO.accent,0,.427,0,1.05,1,.93)} // el elástico de la cintura
+    if(legs){shoes('#f6f7f9','#aeb5c2','#98a0af',0,true);for(const[q,k]of[['l',1],['r',-1]])tube('foot'+q,'#17181e',[k*.117,.06,-.016],[k*.116,.125,-.008],.05,.054);
+      put('hips',new THREE.CylinderGeometry(.164,.166,.04,40,1,true),'#e0ae35',0,.43,0,1.05,1,.93); // cintura dorada con sus cordones
+      for(const q of[-1,1]){tube('hips','#f4f5f7',[q*.012,.425,.15],[q*.026,.37,.158],.0055,.0055);ball('hips','#e0ae35',q*.026,.368,.158,.008)}}
     else{hands();shoes(K.shoe,undefined,K.a,'#c99255')} // suela de caramelo en el pabellón
   }
   for(const{bone,m,list}of bins.values()){
@@ -3596,6 +3596,7 @@ if(!yo||!yo.id||!yo.key)yo={id:hexId(8),key:hexId(16),code:'',friends:[]};
 const keepYo=()=>{try{localStorage.setItem(YO,JSON.stringify(yo))}catch(e){}};keepYo();
 const ligaNick=()=>$('n0').value.trim()||CHARS[myLook().c];
 const myIcon=()=>({logo:+(localStorage.getItem('pruebas-voley-logo')??0)||0,fr:window.TIENDA?TIENDA.mine().fr|0:0});
+const myCard=()=>{const e=window.TIENDA?TIENDA.mine():{};return{ti:e.ti|0,bg:e.bg|0,st:rank.stars,sk:rank.streak,fo:window.isFounder&&isFounder()?1:0}};
 function iconImg(f){const img=new Image();img.alt='';if(window.LOGOS){const n=LOGOS.names[f.logo|0]?f.logo|0:0;img.src=LOGOS.url(n);
   if(f.fr&&window.TIENDA)TIENDA.badge(n,f.fr,src=>{img.src=src;img.className='framed'})}return img}
 let clubBusy=false;
@@ -3603,7 +3604,7 @@ async function club(add){
   if(clubBusy&&!add)return;clubBusy=true;
   const msg=t=>{$('clubmsg').textContent=t};
   let res=null;
-  try{const r=await fetch(CLUB,{method:'POST',body:JSON.stringify({id:yo.id,key:yo.key,name:ligaNick(),cups:rank.cups,look:myLook(),...myIcon(),add})}),d=await r.json();
+  try{const r=await fetch(CLUB,{method:'POST',body:JSON.stringify({id:yo.id,key:yo.key,name:ligaNick(),cups:rank.cups,look:myLook(),...myIcon(),card:myCard(),add})}),d=await r.json();
     if(!r.ok)throw d.error||'';
     yo.code=d.code;yo.friends=d.friends;keepYo();
     msg(add?(d.added?'¡Amigo añadido!':'No existe ese código.'):'');if(add&&d.added)$('fcode').value='';
@@ -3625,7 +3626,8 @@ function clubView(){
   const all=[{name:ligaNick(),cups:rank.cups,me:true,...myIcon()},...yo.friends].sort((a,b)=>b.cups-a.cups);
   $('ranking').replaceChildren(...all.map((f,i)=>{const d=document.createElement('div');d.className='fr'+(f.me?' me_':'');
     const gap=f.cups-rank.cups,parts=[['i',i<3?['🥇','🥈','🥉'][i]:i+1],['span',f.name+(f.me?' (tú)':'')],['em','🏆 '+f.cups],['small',f.me?'':gap>0?`te saca ${gap}`:gap<0?`le sacas ${-gap}`:'empate']];
-    for(const[t,v]of parts){const e=document.createElement(t);e.textContent=v;d.append(e)}d.insertBefore(iconImg(f),d.children[1]);return d}));
+    for(const[t,v]of parts){const e=document.createElement(t);e.textContent=v;d.append(e)}d.insertBefore(iconImg(f),d.children[1]);
+    d.tabIndex=0;d.setAttribute('role','button');d.onclick=()=>{if(window.openCard)openCard(f.me?null:f)};return d}));
   if(!yo.friends.length){const p=document.createElement('small');p.textContent='Pásale tu código a un amigo, o añade el suyo.';$('ranking').append(p)}
 }
 $('fadd').onclick=()=>{const c=$('fcode').value.trim().toUpperCase();if(c.length!==6)return $('clubmsg').textContent='El código tiene 6 letras o números.';

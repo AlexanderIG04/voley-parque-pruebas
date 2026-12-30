@@ -364,7 +364,7 @@ style.textContent=`[data-name=shop] .shop,#gest,#comp,#chand,#equip{display:flex
 .items{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.items button{margin:0;padding:8px 6px;min-height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:14px;background:#0b1538e6;color:#fff;border:3px solid var(--c);box-shadow:none;font:800 13px/1.15 system-ui}
 .items button small{color:var(--c);font:900 10px system-ui;text-transform:uppercase;letter-spacing:.5px}.items button i{font-style:normal;font:900 10px system-ui;color:#7dff9a}.items button em{font-style:normal;font:700 10px system-ui;color:#aab8e8}.items button.on{background:#1f4fae}
 .items img{width:50px;height:50px;border-radius:8px;object-fit:cover}.items .dot{width:36px;height:36px;border-radius:50%}
-.look{position:sticky;top:0;z-index:6;display:flex;flex-direction:column;gap:6px;padding:6px 0;background:#152a66;border-radius:0 0 18px 18px;box-shadow:0 8px 10px -6px #000a}
+.look{position:sticky;top:0;z-index:6;display:flex;flex-direction:column;gap:6px;padding:0 0 6px;background:#152a66;border-radius:18px;box-shadow:0 8px 10px -6px #000a}
 .look .stagebox{height:min(27vh,230px)}.look .pinfo{padding:8px 10px}.look .pinfo p{margin:2px 0 6px}.look .pact button{padding:9px}.look .tabs4 button,.look .slots button{min-height:0}
 .stagebox.flat{height:auto;border:0;background:none;overflow:visible}.stagebox .demo{position:relative;border:3px solid #10131f;border-radius:18px;overflow:hidden;background:radial-gradient(circle at 50% 60%,#33508f,#0b1538)}
 .stagebox .demo canvas{display:block;position:static!important;width:100%!important;height:auto!important;aspect-ratio:32/15}.stagebox .demo b{position:absolute;left:10px;bottom:7px;font:900 12px system-ui;color:#fff;text-shadow:0 1px 3px #000}
@@ -709,11 +709,11 @@ const enter=()=>{if($('menu').dataset.screen==='shop')drawShopTab()};
 new MutationObserver(enter).observe($('menu'),{attributes:true,attributeFilter:['data-screen']});
 
 /* carnet: al tocarlo se cambian el logo (con su marco), el fondo y el título */
-function dressCard(d){
-  const e=read(),card=d.querySelector('.carnet'),id=(e.bg|0)===3&&!apeMine()?0:e.bg|0,u=bg(id),ti=card.querySelector('.titulo span'),mini=d.querySelector('#carnetlogo img');
+function dressCard(d,friend){ // friend: el carnet de un amigo, con lo que él lleva puesto
+  const e=friend||read(),card=d.querySelector('.carnet'),id=(e.bg|0)===3&&!friend&&!apeMine()?0:e.bg|0,u=bg(id),ti=card.querySelector('.titulo span'),mini=d.querySelector('#carnetlogo img');
   card.classList.toggle('dark',!!u);card.style.borderColor=id===3?'#ffcf2e':'';card.style.background=u?`url(${u}) center/cover`:'';
   if(ti){if(!ti.dataset.base)ti.dataset.base=ti.textContent;ti.textContent=title(e.ti|0,ti.dataset.base)}
-  if(mini&&window.LOGOS)badge(logoNow(),e.fr|0,src=>mini.src=src);
+  if(mini&&window.LOGOS)badge(friend?(window.LOGOS&&LOGOS.names[friend.logo|0]?friend.logo|0:0):logoNow(),e.fr|0,src=>mini.src=src);
 }
 function carnet(d,after){
   dressCard(d);const card=d.querySelector('.carnet'),ed=document.createElement('div');ed.id='cedit';
@@ -757,5 +757,5 @@ function lobby(btn,lg,eq){
   if(e.ti){const s=document.createElement('small');s.textContent=title(e.ti,'');s.style.cssText='display:inline-block;margin-left:7px;padding:2px 7px;border-radius:9px;background:#ffd34d;color:#14213d;font:900 9px system-ui;text-transform:uppercase;vertical-align:middle;text-shadow:none';btn.append(s)}
   if(e.fr){const im=btn.querySelector('img')||btn.insertBefore(new Image(),btn.firstChild);im.alt='';im.style.cssText='width:34px;height:34px;vertical-align:middle;margin-right:7px';badge(lg|0,e.fr,src=>im.src=src)}
 }
-window.TIENDA={tally,mine,title,badge,bg,crown,play,game,stop,lobby,carnet,charPanel,equip,AURAS,has,goShop,PRECIO};
+window.TIENDA={tally,mine,title,badge,bg,crown,play,game,stop,lobby,carnet,dressCard,charPanel,equip,AURAS,has,goShop,PRECIO};
 })();

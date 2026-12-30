@@ -211,8 +211,8 @@ function seal(){
 }
 // la foto del carnet: un primer plano de tu personaje, tal como lo lleves puesto
 let studio=null;const photos={};
-function photo(done){
-  const look={...cleanLook(myLook(),0),casual:$('court').value!=='hall'},key=JSON.stringify(look);
+function photo(done,of){
+  const look={...cleanLook(of||myLook(),0),casual:$('court').value!=='hall'},key=JSON.stringify(look);
   if(photos[key])return done(photos[key]);
   if(!window.THREE||!ramp)return;
   makeModel(look,kk=>{
@@ -227,31 +227,35 @@ function photo(done){
   });
 }
 // ficha de jugador
+window.isFounder=()=>owns();window.openCard=f=>openFicha(f);
 const myLogo=()=>get(P+'-logo')??'0'; // mientras no se elija otro (o sin cuenta), el balón
 const face=()=>window.LOGOS?`<img src="${LOGOS.url(+myLogo())}" alt="">`:'🏐';
 // con un marco puesto, el logo se cambia por el logo ya enmarcado (tarda un momento en dibujarse)
 function framed(el){const fr=window.TIENDA?TIENDA.mine().fr|0:0,img=el.querySelector('img');if(!img||!fr)return;
   TIENDA.badge(+myLogo(),fr,src=>{img.src=src;el.classList.add('framed')})}
 function closeFicha(){const d=$('ficha');if(d)d.remove()}
-function openFicha(){
-  closeFicha();const L=LEAGUES[leagueOf(rank.cups)],d=document.createElement('div');d.id='ficha';d.setAttribute('role','dialog');d.setAttribute('aria-label','Carnet de jugador');
-  const stat=(v,k)=>`<li><small>${k}</small><b>${v}</b></li>`,name=esc(meta&&meta.nick||guest);
+function openFicha(who){
+  const fr=who&&typeof who.cups==='number'?who:null; // null: la tuya
+  closeFicha();d=document.createElement('div');d.id='ficha';d.setAttribute('role','dialog');d.setAttribute('aria-label','Carnet de jugador');
+  const stat=(v,k)=>`<li><small>${k}</small><b>${v}</b></li>`,name=esc(fr?fr.name:meta&&meta.nick||guest);
+  const v=fr?{cups:fr.cups|0,st:fr.st,sk:fr.sk,nf:fr.nf|0,code:fr.code,fo:!!fr.fo,logo:window.LOGOS&&LOGOS.names[fr.logo|0]?fr.logo|0:0}
+    :{cups:rank.cups,st:rank.stars,sk:rank.streak,nf:(yo.friends||[]).length,code:yo.code,fo:owns(),logo:+myLogo()},num=x=>x===undefined?'—':x|0;
   const mrz=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,'<').padEnd(30,'<').slice(0,30);
   d.innerHTML=`<div><button type="button" id="fichax" aria-label="Cerrar">✕</button><div class="carnetbox"><div class="carnet">
-    <header><strong>VOLLEY PARK</strong><span><small>CARNET DE JUGADOR</small>${window.LOGOS?`<button type="button" id="carnetlogo" aria-label="Cambiar logo"><img src="${LOGOS.url(+myLogo())}" alt=""></button>`:''}</span></header>
+    <header><strong>VOLLEY PARK</strong><span><small>CARNET DE JUGADOR</small>${window.LOGOS?`<button type="button" id="carnetlogo" aria-label="${fr?'Logo':'Cambiar logo'}"><img src="${LOGOS.url(v.logo)}" alt=""></button>`:''}</span></header>
     <div class="datos"><div class="foto"><img id="fichafoto" alt="Foto de tu personaje"></div>
-      <dl><dt>NOMBRE</dt><dd class="nombre">${name}</dd><dt>TÍTULO</dt><dd class="titulo"><span>${owns()?'Desde el principio':'Recién llegado'}</span></dd><dt>Nº DE JUGADOR</dt><dd>${yo.code?`<button type="button" class="code">${esc(yo.code)}</button>`:'——'}</dd></dl></div>
-    <ul>${stat('🏆 '+rank.cups,'COPAS')}${stat('⭐ '+rank.stars,'ESTRELLAS')}${stat('🔥 '+rank.streak,'RACHA')}${stat((yo.friends||[]).length,'AMIGOS')}</ul>
-    ${owns()?seal():''}
-  </div></div>${meta?'':'<button type="button" class="in">Entra con Google para tener tu nombre y logo ›</button>'}</div>`;
+      <dl><dt>NOMBRE</dt><dd class="nombre">${name}</dd><dt>TÍTULO</dt><dd class="titulo"><span>${v.fo?'Desde el principio':'Recién llegado'}</span></dd><dt>Nº DE JUGADOR</dt><dd>${v.code?`<button type="button" class="code">${esc(v.code)}</button>`:'——'}</dd></dl></div>
+    <ul>${stat('🏆 '+v.cups,'COPAS')}${stat('⭐ '+num(v.st),'ESTRELLAS')}${stat('🔥 '+num(v.sk),'RACHA')}${stat(v.nf,'AMIGOS')}</ul>
+    ${v.fo?seal():''}
+  </div></div>${meta||fr?'':'<button type="button" class="in">Entra con Google para tener tu nombre y logo ›</button>'}</div>`;
   const box_=d.querySelector('.carnetbox'),card=box_.querySelector('.carnet'),flip=document.createElement('div');flip.className='flip';box_.append(flip);flip.append(card);
   flip.insertAdjacentHTML('beforeend','<div class="dorso"><b>VOLLEY PARK</b><i>🏐</i><small>CARNET DE JUGADOR</small></div><div class="brillo"></div>');
   d.classList.add('intro');setTimeout(()=>d.classList.remove('intro'),1900);
   if(typeof sfx==='function'){try{sfx('toss')}catch(e){}setTimeout(()=>{if(d.isConnected)try{sfx('great')}catch(e){}},950)}
   document.body.append(d);
-  photo(src=>{const i=$('fichafoto');if(i)i.src=src});
+  photo(src=>{const i=$('fichafoto');if(i&&d.isConnected)i.src=src},fr&&(fr.look||{}));
   $('fichax').onclick=closeFicha;d.onclick=e=>{if(e.target===d)closeFicha()};
-  if(window.TIENDA)TIENDA.carnet(d,()=>{draw();perk();send()});
+  if(window.TIENDA){if(fr)TIENDA.dressCard(d,fr);else TIENDA.carnet(d,()=>{draw();perk();send()})}
   const c=d.querySelector('.code');if(c)c.onclick=async()=>{try{await navigator.clipboard.writeText(yo.code);c.textContent='Copiado ✓'}catch(e){c.textContent=yo.code}};
   const g=d.querySelector('.in');if(g)g.onclick=()=>{closeFicha();screen('settings')};
 }
