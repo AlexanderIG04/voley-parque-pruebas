@@ -4,7 +4,7 @@ export default function createGame(env){
 const{window,document,localStorage,location,navigator,matchMedia,addEventListener,removeEventListener,setInterval,setTimeout,clearInterval,clearTimeout,requestAnimationFrame,fetch,WebSocket,Image,innerWidth,innerHeight,devicePixelRatio,history,getComputedStyle,THREE}=env;
 
 const $=id=>document.getElementById(id);
-const VERSION=134; // igual que en sw.js; se enseña como 1.61
+const VERSION=135; // igual que en sw.js; se enseña como 1.61
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -1526,13 +1526,25 @@ const mixN=(a,b,t)=>a+(b-a)*t;
 // dónde está el eje del brazo y de la pierna (y su grosor) en cada punto
 const armAt=x=>{const up=x<.35,t=up?(x-.168)/.182:(x-.35)/.2;return[[x,.753,up?mixN(0,-.012,t):mixN(-.012,0,t)],up?mixN(.09,.072,t):mixN(.072,.062,t)]};
 const legAt=y=>{const up=y>=.2,t=up?(.345-y)/.145:(.2-y)/.115;return[[up?mixN(.09,.116,t):.116,y,up?mixN(0,.003,t):mixN(.004,-.01,t)],up?mixN(.094,.076,t):mixN(.075,.062,t)]};
+// franjas del chándal de serie: finas y pegadas, desde el cuello hasta la muñeca y del muslo al tobillo
+function trackStripes(keep,s,k,m){
+  const W=.024,put=(bone,leg,list,w)=>keep(bone,new THREE.Mesh(stripGeo({k,leg,list},w),m));
+  const neck=[[.07,.869],[.093,.864],[.116,.857],[.138,.85],[.158,.843]].map(([x,top])=>[[x,top-.055,0],.05]);
+  for(let g=8;g<=48;g+=10)neck.push([[.158,.723,0],.115,g*Math.PI/180]);
+  put('chest',false,neck,W);
+  put('upperarm'+s,false,[-56,-45,-34,-23,-12,0].map(g=>[[.17,.753,0],.09,g*Math.PI/180]),W/1.25);
+  put('upperarm'+s,false,[.168,.2,.232,.262,.292,.322,.35,.362].map(armAt),W/1.25);
+  put('lowerarm'+s,false,[.338,.35,.4,.45,.515].map(armAt),W);
+  put('upperleg'+s,true,[.34,.3,.262,.224,.196].map(legAt),W);
+  put('lowerleg'+s,true,[[.204,.0755,.003],[.17,.0722,-.006],[.135,.0698,-.009],[.112,.0702,-.009]].map(([y,r,z])=>[[.116,y,z],r]),W); // por fuera del pantalón hasta el puño
+}
 function proStripes(keep,s,k){
   // el brazo se agranda un 25 % después de vestirlo: las tiras que van en él se hacen estrechas para que todo quede igual de ancho
   const W=.075,put=(bone,leg,mat,xs,w)=>keep(bone,new THREE.Mesh(stripGeo({k,leg,list:xs.map(leg?legAt:armAt)},w),mat));
   const plain=sleeveBand('plain',k);
   // una sola pieza desde el cuello, por encima del hombro, hasta la manga
   const neck=[[.07,.869],[.093,.864],[.116,.857],[.138,.85],[.158,.843]].map(([x,top])=>[[x,top-.055,0],.05]);
-  for(let g=8;g<=68;g+=10)neck.push([[.158,.723,0],.115,g*Math.PI/180]);
+  for(let g=8;g<=48;g+=10)neck.push([[.158,.723,0],.115,g*Math.PI/180]);
   keep('chest',new THREE.Mesh(stripGeo({k,leg:false,list:neck},W),plain));
   // y por encima de la bola del hombro, para que siga llegando al cuello con los brazos en alto
   keep('upperarm'+s,new THREE.Mesh(stripGeo({k,leg:false,list:[-56,-45,-34,-23,-12,0].map(g=>[[.17,.753,0],.09,g*Math.PI/180])},W/1.25),plain));
@@ -1674,31 +1686,24 @@ function sportBody(model,bones,c,t,low,casual,marks,ref,legs,suit,eq={}){ // leg
         tube('lowerarm'+s,wear.top,[k*.35,.753,-.012],[k*.47,.753,-.005],.072,.067);tube('lowerarm'+s,wear.top,[k*.47,.753,-.005],[k*.515,.753,-.002],.067,.053);ball('lowerarm'+s,wear.top,k*.47,.753,-.005,.0668);
         tube('lowerarm'+s,wear.accent,[k*.512,.753,-.002],[k*.566,.753,0],.0535,.0525);
       }else{tube('lowerarm'+s,wear.top,[k*.35,.753,-.012],[k*.55,.753,0],.072,.062);
-        ring('lowerarm'+s,wear.trim,k*.55,.753,0,.058,.011,'x')}
+        if(!wear.accent)ring('lowerarm'+s,wear.trim,k*.55,.753,0,.058,.011,'x')}
       tube('upperleg'+s,wear.bottom,[k*.09,.345,0],[k*.116,.2,.003],.094,.076);
       ball('lowerleg'+s,wear.bottom,k*.116,.198,.004,.076);
       put('lowerleg'+s,lathe([[.063,.094],[.0685,.095],[.0695,.112],[.069,.135],[.075,.2]]),wear.bottom,k*.116,0,-.009); // de una pieza, y el puño cae sobre la zapatilla: la boca queda tapada
-      if(!wear.pro){tube('upperleg'+s,wear.trim,[k*.182,.34,0],[k*.19,.2,.003],.009,.009);
+      if(!wear.accent){tube('upperleg'+s,wear.trim,[k*.182,.34,0],[k*.19,.2,.003],.009,.009);
         tube('lowerleg'+s,wear.trim,[k*.19,.2,.003],[k*.177,.095,-.01],.009,.009)}
     }
     if(wear.accent){ // líneas rojas en mangas y pantalón, puños y cuello alto (el del club lleva en la manga una banda ancha)
       ring('chest',wear.top,0,.845,0,.078,.022,'y');ring('chest',track?'#2b2d36':wear.accent,0,.866,0,.074,.007,'y');
-      for(const[s,k]of[['l',1],['r',-1]]){if(!wear.pro)ring('lowerarm'+s,wear.accent,k*.535,.753,0,.063,.012,'x');if(!track)ring('lowerleg'+s,wear.accent,k*.116,.102,-.011,.067,.007,'y')}
-      if(!wear.pro){
-      for(const[s,k]of[['l',1],['r',-1]]){tube('upperarm'+s,wear.accent,[k*.17,.842,0],[k*.35,.83,-.012],.012,.012);ball('lowerarm'+s,wear.accent,k*.35,.83,-.012,.0125);
-        tube('lowerarm'+s,wear.accent,[k*.35,.83,-.012],[k*.545,.822,0],.0125,.012);
-        tube('upperleg'+s,wear.accent,[k*.188,.34,.018],[k*.196,.2,.022],.011,.011);tube('lowerleg'+s,wear.accent,[k*.196,.2,.022],[k*.182,.095,.008],.011,.011)}
-      }else for(const[s,k]of[['l',1],['r',-1]])proStripes(keep,s,k)}
+      for(const[s,k]of[['l',1],['r',-1]]){
+        if(!track)ring('lowerleg'+s,wear.accent,k*.116,.102,-.011,.067,.007,'y');
+        if(wear.pro)proStripes(keep,s,k);
+        else{trackStripes(keep,s,k,mat(wear.accent));tube('lowerarm'+s,wear.accent,[k*.512,.753,-.002],[k*.566,.753,0],.0665,.0645)}}} // puño plano
     if(wear.pro){ // elástico de la cintura: ancho y plano, a la medida del pantalón
-      const band=new THREE.Mesh(new THREE.CylinderGeometry(.178,.184,.082,low?16:40,1,true),mat(wear.accent));band.position.set(0,.383,0);band.scale.set(1,1,.85);keep('spine',band)}
+      const band=new THREE.Mesh(new THREE.CylinderGeometry(.179,.183,.055,low?16:40,1,true),mat(wear.accent));band.position.set(0,.383,0);band.scale.set(1,1,.85);keep('spine',band)}
     else if(track){ // goma roja en las muñecas y en la cintura
       ring('spine',wear.accent,0,.378,0,.164,.021,'y',.83);
-      for(const[s,k]of[['l',1],['r',-1]]){ring('lowerarm'+s,wear.accent,k*.549,.753,0,.06,.02,'x');
-        if(!wear.pro){ // en el «Original» la raya ya va entera, con su propio ancho
-        tube('chest',wear.accent,[k*.068,.871,0],[k*.108,.85,0],.012,.012);tube('chest',wear.accent,[k*.108,.85,0],[k*.172,.842,0],.012,.012); // la línea de la manga sigue hasta el cuello
-        ball('chest',wear.accent,k*.108,.85,0,.012);ball('chest',wear.accent,k*.17,.842,0,.012);
-        for(let a=0;a<75;a+=15){const at=g=>[k*(.17+.09*Math.sin(g*Math.PI/180)),.752+.09*Math.cos(g*Math.PI/180),0]; // baja por el hombro hasta la manga, también con los brazos caídos
-          tube('chest',wear.accent,at(a),at(a+15),.012,.012);ball('chest',wear.accent,...at(a+15),.012)}}}}
+    }
     hands();if(ref||marks)shoes(wear.shoe,wear.sole,wear.accent||wear.trim,0,true);else shoes('#f6f7f9','#aeb5c2','#98a0af',0,true); // con chándal: blancas enteras, suela y detalles en gris claro
     for(const[s,k]of[['l',1],['r',-1]])tube('foot'+s,wear.bottom,[k*.116,.06,-.018],[k*.116,.118,-.01],.046,.05); // que al mover el pie no se abra hueco bajo el puño
    
@@ -1717,6 +1722,16 @@ function sportBody(model,bones,c,t,low,casual,marks,ref,legs,suit,eq={}){ // leg
       ball('lowerarm'+s,skin,k*.35,.753,-.012,.059);
       tube('lowerarm'+s,skin,[k*.35,.753,-.012],[k*.57,.753,0],.059,.048);
       }
+      if(legs){ // el gorila se queda como estaba: es un personaje único y no adopta los cambios de los demás
+      tube('upperleg'+s,K.short,[k*.088,.345,0],[k*.116,.222,.003],.092,.088);
+      ring('upperleg'+s,'#ffffff',k*.116,.224,.003,.084,.008,'y');
+      tube('upperleg'+s,'#ffffff',[k*.182,.34,0],[k*.2,.23,.003],.008,.008);
+      tube('upperleg'+s,skin,[k*.116,.245,.002],[k*.116,.19,.005],.063,.06);
+      ball('lowerleg'+s,K.pad,k*.116,.19,.012,.072,1,1.1,1.05);
+      tube('lowerleg'+s,skin,[k*.116,.19,.005],[k*.116,.15,-.004],.058,.055);
+      tube('lowerleg'+s,'#f6f6f4',[k*.116,.155,-.004],[k*.116,.07,-.012],.06,.06);
+      ring('lowerleg'+s,K.a,k*.116,.135,-.006,.058,.008,'y');
+      continue}
       // pantalón corto que acaba bien por encima de la rodilla, con las perneras separadas; debajo se ve la pierna
       tube('upperleg'+s,K.short,[k*.09,.345,0],[k*.113,.262,.002],.092,.081);
       if(!shirt)tube('upperleg'+s,'#ffffff',[k*.1108,.27,.0019],[k*.1132,.2614,.002],.0846,.0838);
@@ -1730,7 +1745,8 @@ function sportBody(model,bones,c,t,low,casual,marks,ref,legs,suit,eq={}){ // leg
       put('lowerleg'+s,lathe([[.043,.1],[.051,.124],[.056,.146],[.055,.168],[.052,.192]]),skin,k*.116,0,-.005); // gemelo
       put('lowerleg'+s,lathe([[.049,.068],[.047,.096],[.0555,.12],[.0585,.133],[.055,.136]]),'#f8f8f6',k*.116,0,-.008); // calcetín
     }
-    if(!legs)hands();shoes(K.shoe,legs&&legs.sole,legs?legs.a:K.a,legs?0:'#c99255'); // suela de caramelo en el pabellón
+    if(legs){for(const[q,k]of[['l',1],['r',-1]]){ball('foot'+q,K.shoe,k*.118,.064,.028,.082,.92,.74,1.45);ball('foot'+q,legs.sole,k*.118,.026,.03,.082,.98,.32,1.52)}} // las zapatillas del gorila, las de siempre
+    else{hands();shoes(K.shoe,undefined,K.a,'#c99255')} // suela de caramelo en el pabellón
   }
   for(const{bone,m,list}of bins.values()){
     const geo=new THREE.BufferGeometry();
@@ -1788,7 +1804,7 @@ function makeModel(look,done){
     if(odin)model.userData={skin:SKINS[ODIN.cu[4]]};
     model.updateMatrixWorld(true);
     model.traverse(o=>{if(o.isBone)bones[o.name.replace(/\./g,'')]=o});
-    if(ape){buildGorila(model,bones);sportBody(model,bones,look.c,0,look.low,false,false,false,APELEGS,undefined,look.eq||{})}
+    if(ape){buildGorila(model,bones);sportBody(model,bones,look.c,0,look.low,false,false,false,APELEGS)}
     if(look.c===4)dyeHood(model,look.casual||look.eq&&look.eq.kt===1?2:look.t||0);
     if(own){const cu=cleanCu(look.cu);buildHead(model,bones,cu);if(cu[0]===5)wear(bones,'tormenta',HAIRS[cu[5]])}
     if(odin){buildHead(model,bones,ODIN.cu,ODIN.hair,true);wear(bones,'odin',ODIN.hair)}

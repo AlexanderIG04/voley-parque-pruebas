@@ -297,14 +297,15 @@ function flauta(m,t){
   for(const[n,i]of[['l',0],['r',1]]){const on=i===odd?kick:0,heel=n0%4>1; // dos puntas delante, dos talones atrás
     leg(m,n,mix([.12,-1,0],heel?[.8,-.6,-.15]:[.35,-.5,.85],on),mix([.09,-1,0],heel?[-.3,-.35,-.9]:[.12,-1,.55],on))}
   up(m);M.position.y-=(foot()-floor)/(m.root.scale.y||1);M.position.y+=hop;up(m);
-  if(B.head){B.head.rotation.z+=sl*(.16*set+sway*.1);B.head.rotation.x+=.1*set+.04*Math.sin(beat*Math.PI*2)*set;B.head.updateMatrixWorld(true)}
-  // las dos manos junto a la boca, con la flauta hacia su derecha y los dedos moviéndose
+  const ape=m.kk.wide; // el gorila la toca como siempre: hacia un lado
+  if(B.head){B.head.rotation.z+=ape?sl*(.16*set+sway*.1):sl*sway*.07;B.head.rotation.x+=(ape?.1:.12)*set+.04*Math.sin(beat*Math.PI*2)*set;B.head.updateMatrixWorld(true)}
+  // la flauta sale de la boca hacia el frente: una mano cerca y la otra más adelante y algo más baja, con los dedos moviéndose
   const mouth=P3(B.head),k=m.root.scale.y||1,at=(x,y,z)=>mouth.clone().add(new THREE.Vector3(-x*sl,y,z).multiplyScalar(k).applyQuaternion(M.quaternion).applyQuaternion(m.q));
   const tap=v=>Math.sin(t*19+v)*.014*set;
-  for(const[n,x,y,z,ph]of[['l',.08,.08,.4,0],['r',.3,.05,.34,2]]){
-    arm(m,n,[.45,-1,0],[.3,-1,.1]);up(m);const rest=P3(B['wrist'+n]);reach(m,n,rest.lerp(at(x,y+tap(ph),z),set),dir(m,[.75,-.65,.05],n==='l'?sl:-sl))}
+  for(const[n,x,y,z,ph]of ape?[['l',.08,.08,.4,0],['r',.3,.05,.34,2]]:[['l',.035,.07,.38,0],['r',-.035,-.03,.5,2]]){
+    arm(m,n,[.45,-1,0],[.3,-1,.1]);up(m);const rest=P3(B['wrist'+n]);reach(m,n,rest.lerp(at(x,y+tap(ph),z),set),dir(m,ape?[.75,-.65,.05]:[.8,-.6,0],n==='l'?sl:-sl))}
   o.notes.forEach((q,i)=>{const age=((t-.7-i*.28)%1.68+1.68)%1.68/1.68,show=t>.7+i*.28;q.visible=show;if(!show)return;
-    const w=at(.42+age*.55,.12+age*.65,.2);q.position.copy(local(m,w));q.position.x+=Math.sin(age*9+i)*.07;q.scale.setScalar(.17+.05*Math.sin(age*3.14));q.material.opacity=Math.min(1,age*6)*(1-age*age)});
+    const w=ape?at(.42+age*.55,.12+age*.65,.2):at((i%2?1:-1)*age*.22,.02+age*.6,.6+age*.45);q.position.copy(local(m,w));q.position.x+=Math.sin(age*9+i)*.07;q.scale.setScalar(.17+.05*Math.sin(age*3.14));q.material.opacity=Math.min(1,age*6)*(1-age*age)});
 }
 const ANIM=[null,columpiazo,avion,durum,selfie,voltereta,jamal,pecho,flauta];
 // deja el personaje como estaba antes de celebrar
@@ -492,7 +493,7 @@ function pose(v,g,t,dt){
   stop(v.m);restore(v.m.kk);v.m.kk.model.position.set(0,0,0);armsDown(v.m.kk);
 }
 function aim(v,g){ // encuadre de cada celebración
-  const C={1:[3.6,1.4,4.4,.95],2:[0,2.2,5.6,.8],5:[0,1.3,4.9,.85],8:[0,1.2,4.1,.85],6:[0,1.15,3.9,.82],11:[0,1.6,7,1.3],13:[0,1.4,6,1.15],14:[0,1.3,5,.95],16:[0,1.25,5,.85],17:[0,1.25,5,.85]}[g]||[0,1.2,4.3,.85];
+  const C={1:[3.6,1.4,4.4,.95],2:[0,2.2,5.6,.8],5:[0,1.3,4.9,.85],8:[1.8,1.25,3.7,.85],6:[0,1.15,3.9,.82],11:[0,1.6,7,1.3],13:[0,1.4,6,1.15],14:[0,1.3,5,.95],16:[0,1.25,5,.85],17:[0,1.25,5,.85]}[g]||[0,1.2,4.3,.85];
   v.cam.position.set(C[0],C[1],C[2]);v.cam.lookAt(0,C[3],0);
 }
 const fit=(v,w,h)=>{v.r.setSize(w,h,false);v.cam.aspect=w/h;v.cam.updateProjectionMatrix()};

@@ -65,6 +65,7 @@ css.textContent+=`
 #accchip{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;width:80px;margin:0 0 0 4px;padding:0;border:0;background:none;box-shadow:none}
 #accchip i{display:flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:50%;background:#1b2d6b;border:3px solid #ffd34d;box-shadow:0 3px 0 var(--ink);font:normal 26px system-ui;overflow:hidden}
 #accchip img{width:100%;height:100%}
+#accchip.framed i{border-color:transparent;background:none;box-shadow:none;overflow:visible}#accchip.framed img{flex:none;width:136%;height:136%}
 #accchip b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#14213d;color:#fff;border-radius:10px;padding:2px 5px;font:900 10px system-ui}
 @media(max-width:370px){[data-name=home] .top #logo{width:88px}[data-name=home] #cups{font-size:12px;padding:3px 7px}#accchip{width:66px}#accchip i{width:46px;height:46px}#accchip b{font-size:9px}}
 #ficha{position:fixed;inset:0;z-index:190;display:flex;background:#0b1538ee;padding:14px 12px;overflow:auto;font-family:system-ui}
@@ -227,6 +228,9 @@ function photo(done){
 // ficha de jugador
 const myLogo=()=>get(P+'-logo')??'0'; // mientras no se elija otro (o sin cuenta), el balón
 const face=()=>window.LOGOS?`<img src="${LOGOS.url(+myLogo())}" alt="">`:'🏐';
+// con un marco puesto, el logo se cambia por el logo ya enmarcado (tarda un momento en dibujarse)
+function framed(el){const fr=window.TIENDA?TIENDA.mine().fr|0:0,img=el.querySelector('img');if(!img||!fr)return;
+  TIENDA.badge(+myLogo(),fr,src=>{img.src=src;el.classList.add('framed')})}
 function closeFicha(){const d=$('ficha');if(d)d.remove()}
 function openFicha(){
   closeFicha();const L=LEAGUES[leagueOf(rank.cups)],d=document.createElement('div');d.id='ficha';d.setAttribute('role','dialog');d.setAttribute('aria-label','Carnet de jugador');
@@ -280,10 +284,11 @@ function thanks(){
 function draw(){
   queueMicrotask(thanks);
   drawShop();
-  const who=meta&&meta.nick||guest;chip.innerHTML=`<i>${face()}</i><b>${esc(who)}</b>`;chip.setAttribute('aria-label','Tu ficha de jugador: '+who);
+  const who=meta&&meta.nick||guest;chip.innerHTML=`<i>${face()}</i><b>${esc(who)}</b>`;chip.setAttribute('aria-label','Tu ficha de jugador: '+who);chip.classList.remove('framed');framed(chip);
   const name=meta&&meta.nick||guest;if($('n0').value!==name){$('n0').value=name;$('n0').dispatchEvent(new Event('input'))}
   tag.innerHTML=meta&&meta.nick?`<b>${esc(meta.nick)}</b>`:`<b>${esc(guest)}</b><small>${meta?'Elige tu nombre de usuario ›':'Entra para tener tu nombre ›'}</small>`;
   if(window.LOGOS)tag.insertAdjacentHTML('afterbegin',`<img src="${LOGOS.url(+myLogo())}" alt="" style="width:34px;height:34px;vertical-align:middle;margin-right:6px">`);
+  if(window.LOGOS&&window.TIENDA&&TIENDA.mine().fr){tag.querySelector('img').style.width=tag.querySelector('img').style.height='46px';framed(tag)}
   tag.disabled=!!(meta&&meta.nick);
   if(meta){box.innerHTML=`<b>☁️ Tu cuenta</b>${meta.nick&&!renaming?`<p class="nick">${esc(meta.nick)}</p><p class="hint">${meta.left?'Tu nombre de usuario. Puedes cambiarlo una vez más.':'Tu nombre de usuario ya es definitivo.'}</p>`
         :`<p><strong>${meta.nick?'Tu nuevo nombre':'Elige tu nombre de usuario'}</strong></p><p class="hint">De 3 a 14 letras, números o _. ${meta.nick?'Es tu único cambio.':'Después solo podrás cambiarlo una vez.'}</p>
