@@ -29,10 +29,10 @@ const TI=[[0,'El de serie','C','De serie'],
   [4,'Jabalí del vóley','L','Solo de regalo']];
 // celebraciones: 1-6 de la tienda; 11-17 las del juego; 20 ninguna
 const GEST=[[11,'Siuuu','C'],[12,'Dab','C'],[13,'Mortal','C'],[14,'Alegría','C'],[15,'Aplauso','C'],[16,'Breakdance','C'],[17,'Baile','C'],
-  [1,'Columpiazo','L'],[2,'El avión','E'],[3,'Ronda de dúrum','E'],[4,'Selfie de equipo','R'],[5,'Voltereta de Flores','E'],[6,'El pasito de Yamal','L'],[7,'Golpes de pecho','L'],[8,'La flauta','E'],[20,'Sin gesto','C']];
+  [1,'Columpiazo','L'],[2,'El avión','E'],[3,'Ronda de dúrum','E'],[5,'Voltereta de Flores','E'],[6,'El pasito de Jamal','L'],[7,'Golpes de pecho','L'],[8,'La flauta','E'],[20,'Sin gesto','C']];
 const gname=id=>(GEST.find(g=>g[0]===id)||[0,''])[1];
 const TITLES=[];for(const[id,n]of TI)TITLES[id]=n;
-const mine=()=>{const e=read(),o={};for(const k of['as','aa','fr','bg','ti','co','ea'])if(e[k]>0)o[k]=e[k]|0;
+const mine=()=>{const e=read(),o={};for(const k of['as','aa','fr','bg','ti','co','ch','kt','kn','ea'])if(e[k]>0)o[k]=e[k]|0;
   if(e.rn||!(e.e1||e.e2))o.rn=1;else for(const k of['e1','e2'])if(e[k]>0)o[k]=e[k]|0;return o};
 const put_=(k,v)=>{const e=read();if(v)e[k]=v;else delete e[k];try{localStorage.setItem(KEY,JSON.stringify(e))}catch(x){}};
 
@@ -223,7 +223,7 @@ function voltereta(m,t){
     a=mix(a,[.72,.7,.05],fly);b=mix(b,[.6,.8,.05],fly);
     a=mix(a,[1,-.25,.35],land);b=mix(b,[.8,-.3,.5],land);
     if(sup){a=mix(a,[.55,-.8,.45],drop);b=mix(b,[.15,-1,.35],drop)}else{a=mix(a,[1,.32,.3],drop);b=mix(b,[.85,.55,.25],drop)}
-    a=mix(a,[.45,-.75,.55],cross);b=mix(b,sup?[-1,.12,.62]:[-1,.34,.5],cross);arm(m,n,a,b)}
+    a=mix(a,[.42,-.92,.32],cross);b=mix(b,sup?[-1,-.2,.7]:[-1,0,.6],cross);arm(m,n,a,b)}
   if(B.head){B.head.rotation.z+=sl*(.22*drop-.12*cross);B.head.rotation.x+=.12*land-.2*drop-.16*cross}
   // gira de lado alrededor de la cintura
   const x=-.95*(1-ease((t-T0)/DUR))*ease(t/.2),rz=new THREE.Quaternion().setFromAxisAngle(Z,-th*sl);
@@ -233,7 +233,7 @@ function voltereta(m,t){
   const low=Math.min(P3(B.footl).y-.09,P3(B.footr).y-.09,P3(B.wristl).y-.09,P3(B.wristr).y-.09,head.y-.4)-m.root.position.y;
   M.position.y-=(low-.2*Math.sin(th/2)**2)/k;up(m);
 }
-/* El pasito de Yamal: A B A (marcados) · b a (dos pequeños enlazados) · B A B · a b */
+/* El pasito de Jamal: A B A (marcados) · b a (dos pequeños enlazados) · B A B · a b */
 const BT=.353,BIG=2*BT,MINI=.45,HALF=3*BIG+2*MINI,MK=.68;
 const STEPS=[[0,1],[1,1],[0,1],[1,0],[0,0],[1,1],[0,1],[1,1],[0,0],[1,0]].map(([a,big])=>({arm:a,amp:big?1:MK,dur:big?BIG:MINI}));
 const stepAt=t=>{let h=((t%(HALF*2))+HALF*2)%(HALF*2),i=0;while(i<9&&h>=STEPS[i].dur-1e-6){h-=STEPS[i].dur;i++}return{cur:STEPS[i],prev:STEPS[(i+9)%10],f:clamp01(h/STEPS[i].dur)}};
@@ -334,10 +334,10 @@ function game(m,i,ce,mateCe){
 /* ---------- tienda, «Tu jugador» y carnet ---------- */
 const $=id=>document.getElementById(id);
 const style=document.createElement('style');
-style.textContent=`[data-name=shop] .shop,#gest,#comp{display:flex;flex-direction:column;gap:8px;width:100%;box-sizing:border-box}[data-name=shop] .shop{padding:0 10px}
-#chartabs{grid-template-columns:1fr 1fr!important}#gest,#comp{display:none!important}
-[data-name=char].showgest #gest,[data-name=char].showcomp #comp{display:flex!important}
-[data-name=char].showgest .split>.panel:not(#me)>:not(#gest):not(.big),[data-name=char].showcomp .split>.panel:not(#me)>:not(#comp):not(.big),[data-name=char].showgest #me,[data-name=char].showcomp #me{display:none!important}
+style.textContent=`[data-name=shop] .shop,#gest,#comp,#chand,#equip{display:flex;flex-direction:column;gap:8px;width:100%;box-sizing:border-box}[data-name=shop] .shop{padding:0 10px}
+#chartabs{grid-template-columns:repeat(3,1fr)!important}#chartabs button{font-size:12px!important;padding:8px 2px!important}#gest,#comp,#chand,#equip{display:none!important}
+[data-name=char].showgest #gest,[data-name=char].showcomp #comp,[data-name=char].showchand #chand,[data-name=char].showequip #equip{display:flex!important}
+[data-name=char].showgest .split>.panel:not(#me)>:not(#gest):not(.big),[data-name=char].showgest #me,[data-name=char].showcomp .split>.panel:not(#me)>:not(#comp):not(.big),[data-name=char].showcomp #me,[data-name=char].showchand .split>.panel:not(#me)>:not(#chand):not(.big),[data-name=char].showchand #me,[data-name=char].showequip .split>.panel:not(#me)>:not(#equip):not(.big),[data-name=char].showequip #me{display:none!important}
 .tabs4{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.tabs4 button,.slots button{margin:0;padding:7px 2px;min-height:0;font:800 12px system-ui;border-radius:12px;background:#0b1538cc;color:#fff;box-shadow:none;border:2px solid #ffffff33}
 .tabs4 button.on{background:#ffd21a;color:#14213d;border-color:#10131f}
 .stagebox{position:relative;flex:none;border:3px solid #10131f;border-radius:18px;overflow:hidden;background:linear-gradient(#3d83d8,#8cc4f4 45%,#d6e9fb 75%);height:min(30vh,260px)}
@@ -370,6 +370,18 @@ style.textContent=`[data-name=shop] .shop,#gest,#comp{display:flex;flex-directio
 #buy .art{width:150px;height:130px;margin:6px auto}#buy h3{margin:4px 0;font:italic 900 24px system-ui}#buy small{font:900 11px system-ui;text-transform:uppercase}
 #buy dl{display:grid;grid-template-columns:1fr auto;gap:4px;margin:10px 0;padding:10px 14px;border-radius:14px;background:#0004;text-align:left;font:800 14px system-ui}#buy dd{margin:0;text-align:right;color:#ffd34d}
 #buy .acts{display:flex;flex-direction:column;gap:8px;margin-top:10px}#buy button{margin:0;padding:13px;min-height:0;border-radius:14px;border:3px solid #10131f;background:linear-gradient(#5fe06a,#2bab46);color:#fff;font:900 16px system-ui}#buy button.soft{background:#2b3a70}#buy button.no{background:#667}
+#buy.epic{align-items:center;background:radial-gradient(circle at 50% 38%,#24357a,#060a1c 72%);animation:velo .25s both;overflow:hidden}
+#buy.epic .paper{background:none;overflow:visible;animation:none;border-radius:0}
+#buy.epic .premio{position:relative;z-index:2;width:190px;height:190px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#fff6,var(--c) 45%,#0000 72%);animation:carga .75s ease-in both,sale .6s .75s cubic-bezier(.2,1.8,.4,1) forwards}
+#buy.epic .premio .art{width:150px;height:140px;margin:0;display:grid;place-items:center;background:none;border:0}#buy.epic .premio img,#buy.epic .premio .dot{width:150px;height:140px;object-fit:contain}
+@keyframes carga{0%{transform:scale(.2)}30%{transform:scale(.62) rotate(-7deg)}45%{transform:scale(.6) rotate(7deg)}60%{transform:scale(.66) rotate(-10deg)}75%{transform:scale(.64) rotate(10deg)}100%{transform:scale(.5) rotate(0)}}@keyframes sale{from{transform:scale(.5)}to{transform:scale(1.12)}}
+#buy.epic .rayos{position:absolute;left:50%;top:95px;width:900px;height:900px;margin:-450px;background:repeating-conic-gradient(var(--c) 0 7deg,#0000 7deg 24deg);-webkit-mask:radial-gradient(circle,#000 8%,#0000 62%);mask:radial-gradient(circle,#000 8%,#0000 62%);opacity:0;animation:aparece .4s .75s forwards,gira 14s linear infinite}
+@keyframes aparece{to{opacity:.6}}@keyframes gira{to{transform:rotate(360deg)}}
+#buy.epic .onda{position:absolute;left:50%;top:111px;width:60px;height:60px;margin:-30px;border-radius:50%;border:8px solid #fff;opacity:0;animation:onda .7s .75s ease-out}@keyframes onda{0%{opacity:1;transform:scale(.6)}100%{opacity:0;transform:scale(11)}}
+#buy.epic .estallido{position:absolute;left:50%;top:111px;z-index:3;pointer-events:none}#buy.epic .estallido i{position:absolute;width:9px;height:15px;border-radius:2px;opacity:0;animation:estalla 1.7s cubic-bezier(.15,.7,.4,1) forwards}
+@keyframes estalla{0%{opacity:1;transform:none}70%{opacity:1;transform:translate(var(--x),var(--y)) rotate(var(--r))}100%{opacity:0;transform:translate(var(--x),calc(var(--y) + 160px)) rotate(var(--r))}}
+#buy.epic h3{font-size:40px;color:#ffd34d;text-shadow:0 4px 0 #10131f;animation:sello .45s .95s cubic-bezier(.2,1.6,.4,1) both}@keyframes sello{from{opacity:0;transform:scale(3)}}
+#buy.epic p{animation:sube .4s 1.15s both}#buy.epic .acts{animation:sube .4s 1.4s both}@keyframes sube{from{opacity:0;transform:translateY(20px)}}
 .confetti i{position:absolute;top:-12px;width:8px;height:14px;animation:fall 1.6s ease-in forwards}@keyframes fall{to{transform:translateY(420px) rotate(540deg);opacity:0}}
 .items img{width:64px!important;height:64px!important}
 .shopnote{margin:0;color:#dfe7ff;font:700 12px system-ui;text-align:center}
@@ -447,15 +459,17 @@ function stage(){
   return view={c,r,sc,floor,m:{root,body,kk:null},doll,key:'',sel:'',ready:false,cam:new THREE.PerspectiveCamera(33,1,.1,40),t0:performance.now(),at:0};
 }
 function load(v){
-  const l=cleanLook(myLook(),0);if(want.mode==='crown'){l.eq={...l.eq};if(want.id)l.eq.co=1;else delete l.eq.co}
-  const look={...l,casual:$('court').value!=='hall'},key=JSON.stringify({...look,eq:(look.eq||{}).co||0});if(v.key===key||!window.THREE||!ramp)return;
+  let l=cleanLook(myLook(),0);if(want.mode==='crown'){l.eq={...l.eq};if(want.id)l.eq.co=1;else delete l.eq.co}
+  const wearing=want.mode==='suit'||want.mode==='kit';
+  if(wearing){const k=want.mode==='suit'?'ch':'kt';l.eq={...l.eq};if(want.id)l.eq[k]=want.id;else delete l.eq[k];if(!KITS[l.c]||KITS[l.c].bone)l={c:0,eq:l.eq}} // en el gorila o una calavera no se vería
+  const look={...l,casual:want.mode==='suit'||want.mode!=='kit'&&$('court').value!=='hall'},key=JSON.stringify({...look,eq:['co','ch','kt','kn'].map(k=>(look.eq||{})[k]||0)});if(v.key===key||!window.THREE||!ramp)return;
   v.key=key;v.ready=false;
   makeModel(look,kk=>{if(v.key!==key)return;makeModel(look,kk2=>{if(v.key!==key)return;
     const m=v.m;stop(m);if(m.kk)m.body.remove(m.kk.model);m.kk=kk;m.body.add(kk.model);putModel(v.doll,kk2);v.ready=true;v.sel=''})});
 }
 // postura del muñeco guía en el instante u (mismo reparto que «Ver bailes»)
 function dollPose(v,e,u,dt){
-  const m=v.doll,a=e===0?siuFrame(u,1.1,0,0):emote(e,u),x0=e===0?-.55:0;
+  const m=v.doll,a=e===0?siuFrame(u,.9,-.7,0):emote(e,u),x0=e===0?-.45:0;
   const T=a.pose,c=m.pose,k=dt?1-Math.exp(-dt*20):1,ease_=(key,x)=>c[key]=c[key]===undefined?x:c[key]+(x-c[key])*k;
   const bend=ease_('k',T.k),ln=ease_('lean',T.lean),tw=ease_('tw',T.tw||0),drop=.4*(1-Math.cos(bend/2));
   const yaw=a.face!==undefined?a.face:a.yaw||0,rx=a.rx||0,rz=a.rz||0,ox=.72*Math.sin(rz)*Math.cos(rx)+(a.dx||0),oz=-.72*Math.sin(rx);
@@ -522,7 +536,8 @@ function show(o){
     const now=performance.now(),g=want.mode==='gest'?want.id:0,sel=want.mode+g;
     if(sel!==v.sel){v.sel=sel;v.t0=v.at=now;fresh(v)}
     const t=(now-v.t0)/1000,dt=Math.min(.05,(now-v.at)/1000)||.016;v.at=now;
-    if(want.mode==='crown'){pose(v,0,0,0);v.m.body.rotation.y=Math.sin(t*1.1)*.7;v.cam.position.set(0,1.4,3.4);v.cam.lookAt(0,1.14,0)}
+    if(want.mode==='suit'||want.mode==='kit'){pose(v,0,0,0);v.m.body.rotation.y=t*.9;v.cam.position.set(0,1.05,3.1);v.cam.lookAt(0,.68,0)}
+    else if(want.mode==='crown'){pose(v,0,0,0);v.m.body.rotation.y=Math.sin(t*1.1)*.7;v.cam.position.set(0,1.4,3.4);v.cam.lookAt(0,1.14,0)}
     else{pose(v,g,g>=11&&g<=17?t%3.8-.3:t%((CEL_T[g]||3)+.6),dt);aim(v,g)}
     const who=v.doll.root.visible?v.doll.body:v.m.kk.model,sh=v.floor.userData.shade,q=who.getWorldPosition(new THREE.Vector3());sh.position.set(q.x,.005,q.z);sh.scale.setScalar(Math.max(.55,1-Math.max(0,q.y)*.5));
     v.r.render(v.sc,v.cam);
@@ -536,6 +551,20 @@ function crownShot(v){
   const box=new THREE.Box3().setFromObject(head),c=box.getCenter(new THREE.Vector3()),h=box.getSize(new THREE.Vector3()).x;
   const cam=new THREE.PerspectiveCamera(30,1,.05,20);cam.position.set(c.x,c.y+h*.55,c.z+h*2.15);cam.lookAt(c);v.r.render(sc,cam);return v.r.domElement.toDataURL('image/png');
 }
+// los chándales, en un muñeco de serie
+let suitAsked=false;
+function suitShots(done){
+  if(shots.pro||suitAsked||!view||!window.THREE||!ramp)return;suitAsked=true;
+  const out={};
+  const list=[['serie',{},true],['pro',{ch:1},true],['kit',{},false],['shirt',{kt:1},false],['kn0',{},false,1],['kn1',{kn:1},false,1],['kn2',{kn:2},false,1]];
+  for(const[name,eq,casual,legs]of list)makeModel({c:0,t:0,casual,eq},kk=>{
+    const v=view,sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xffffff,0x776655,.95));const l=new THREE.DirectionalLight(0xffffff,.6);l.position.set(2,3,4);sc.add(l,kk.model);armsDown(kk);
+    const cam=new THREE.PerspectiveCamera(30,1,.05,20);
+    if(legs){cam.position.set(.35,.35,1.15);cam.lookAt(0,.18,0)}else{cam.position.set(.8,1,3);cam.lookAt(0,.68,0)}
+    v.r.setSize(200,200,false);v.r.render(sc,cam);out[name]=v.r.domElement.toDataURL('image/png');v.c.width=1;v.sel='';
+    if(Object.keys(out).length===list.length){Object.assign(shots,out);done()}
+  });
+}
 const noneShot=()=>{const c=canvas(200,200),g=c.getContext('2d');g.strokeStyle='#8fa0d8';g.lineWidth=12;g.beginPath();g.arc(100,100,52,0,7);g.moveTo(64,136);g.lineTo(136,64);g.stroke();return c.toDataURL('image/png')};
 const shotPic=id=>shots.key&&shots[id]?pic(i=>i.src=shots[id]):null;
 
@@ -544,16 +573,16 @@ const shotPic=id=>shots.key&&shots[id]?pic(i=>i.src=shots[id]):null;
    inventados que solo viven mientras la página está abierta: no gasta ni bloquea nada */
 const SHOPTABS=[['gest','🎉','Gestos'],['as','🏐','Saque'],['aa','💥','Ataque'],['comp','👑','Extras'],['fr','🛡️','Marcos']];
 const PRICE={C:150,R:300,E:600,L:1200};
-const DESC={gest:{1:'Te lanzas al columpio y te meces.',2:'Sales volando con los brazos abiertos.',3:'Un buen bocado para celebrarlo.',4:'Tu pareja corre a salir en la foto.',5:'Voltereta lateral y pose de breakdance.',8:'Toca la flauta sin flauta, a ritmo de pies.',6:'El baile de los puños, con todo su ritmo.'},
+const DESC={gest:{1:'Te lanzas al columpio y te meces.',2:'Sales volando con los brazos abiertos.',3:'Un buen bocado para celebrarlo.',5:'Voltereta lateral y pose de breakdance.',8:'Toca la flauta sin flauta, a ritmo de pies.',6:'El baile de los puños, con todo su ritmo.'},
   as:'Tu saque potente deja este rastro.',aa:'Tus remates fuertes salen con este color.',comp:'Brilla sobre cualquier peinado.',fr:'Rodea tu logo en el carnet y en la sala.'};
 let tab='gest',look_=null,demo=true,wallet=2000,picking=false;const bought=new Set();
 const stars=()=>demo?wallet:(typeof rank!=='undefined'?rank.stars:0);
 const shopList=()=>tab==='as'||tab==='aa'?AURAS[tab].map(([id,n,r,c])=>({id,n,r,c}))
-  :tab==='gest'?[6,8,1,2,3,5,4].map(id=>{const g=GEST.find(x=>x[0]===id);return{id,n:g[1],r:g[2]}})
-  :tab==='comp'?[{id:1,n:'Corona del King',r:'L'}]:FR.filter(f=>f[3]===SHOP).map(([id,n,r])=>({id,n,r}));
-const key_=x=>tab+x.id,owned=x=>!demo||bought.has(key_(x));
-const equipped=x=>{const e=read();return tab==='gest'?[e.ea,e.e1,e.e2].includes(x.id):tab==='comp'?!!e.co:e[tab]===x.id};
-const thumb=x=>tab==='gest'?shotPic(x.id):tab==='comp'?shotPic('crown'):x.c?dot(x.c,tab==='aa'):pic(i=>badge(logoNow(),x.id,u=>i.src=u));
+  :tab==='gest'?[6,8,1,2,3,5].map(id=>{const g=GEST.find(x=>x[0]===id);return{id,n:g[1],r:g[2]}})
+  :tab==='comp'?[{id:2,n:'Chándal original Cabezo',r:'L'},{id:3,n:'Camiseta de entrenamiento KBZO',r:'E'},{id:1,n:'Corona del King',r:'L'}]:FR.filter(f=>f[3]===SHOP).map(([id,n,r])=>({id,n,r}));
+const compKey=x=>x.id===2?'ch':x.id===3?'kt':'co',compVal=()=>1,key_=x=>tab+x.id,owned=x=>!demo||bought.has(key_(x));
+const equipped=x=>{const e=read();return tab==='gest'?[e.ea,e.e1,e.e2].includes(x.id):tab==='comp'?e[compKey(x)]===compVal(x):e[tab]===x.id};
+const thumb=x=>tab==='gest'?shotPic(x.id):tab==='comp'?shotPic(x.id===2?'pro':x.id===3?'shirt':'crown'):x.c?dot(x.c,tab==='aa'):pic(i=>badge(logoNow(),x.id,u=>i.src=u));
 const art=x=>{const d=document.createElement('span');d.className='art';d.style.setProperty('--c',RAR[x.r][1]);const p=thumb(x);if(p)d.append(p);return d};
 function card(x){
   const b=document.createElement('button');b.type='button';b.className='prod'+(x.id===look_?' on':'');b.setAttribute('aria-pressed',x.id===look_);b.style.setProperty('--c',RAR[x.r][1]);
@@ -562,7 +591,7 @@ function card(x){
 }
 function wear(x,slot_){
   if(tab==='gest'){if(slot_!=='ea'){const e=read();if(e.rn||!(e.e1||e.e2)){put_('rn',0);put_(slot_==='e1'?'e2':'e1',11)}}equip(slot_,x.id)}
-  else equip(tab==='comp'?'co':tab,equipped(x)?0:x.id);
+  else equip(tab==='comp'?compKey(x):tab,equipped(x)?0:tab==='comp'?compVal(x):x.id);
   picking=false;drawShopTab();
 }
 function sheet(html,buttons){
@@ -577,10 +606,12 @@ function buy(x){
   d.querySelector('h3').before(art(x));
 }
 function done(x){
-  if(typeof sfx==='function')try{sfx('point')}catch(e){}
-  const d=sheet(`<div class="confetti">${Array.from({length:18},(_,i)=>`<i style="left:${rnd(i)*100}%;background:${['#ffd34d','#ff5fb4','#4fd8ff','#7dff7a'][i%4]};animation-delay:${rnd(i+7)*.5}s"></i>`).join('')}</div><h3>¡Es tuyo!</h3><p>${x.n} ya está en tu inventario.</p>`,
+  const col=RAR[x.r][1],snd=n=>{if(typeof sfx==='function')try{sfx(n)}catch(e){}};
+  const bits=Array.from({length:64},(_,i)=>{const a=rnd(i)*Math.PI*2,d=90+rnd(i+3)*230;return`<i style="--x:${Math.cos(a)*d|0}px;--y:${Math.sin(a)*d-60|0}px;--r:${rnd(i+5)*900-450|0}deg;background:${[col,'#ffffff','#ffd34d','#ff5fb4','#4fd8ff'][i%5]};animation-delay:${.75+rnd(i+7)*.12}s"></i>`}).join('');
+  const d=sheet(`<div class="rayos"></div><div class="onda"></div><div class="estallido">${bits}</div><div class="premio"></div><h3>¡ES TUYO!</h3><p><b>${x.n}</b><br>${RAR[x.r][0]} · ya está en tu inventario</p>`,
     [['Equipar ahora','yes',()=>{if(tab==='gest'){picking=true;drawShopTab()}else{if(!equipped(x))wear(x)}}],['Seguir mirando','soft',()=>{}]]);
-  d.querySelector('h3').before(art(x));
+  d.className='epic';d.style.setProperty('--c',col);d.onclick=null;d.querySelector('.premio').append(art(x));
+  snd('toss');setTimeout(()=>{if(!d.isConnected)return;snd('perfect');navigator.vibrate?.([40,50,120])},720);setTimeout(()=>{if(d.isConnected)snd('great')},1100);
 }
 function drawShopTab(){
   const tabs=$('shoptabs');if(!tabs)return;
@@ -592,7 +623,7 @@ function drawShopTab(){
   $('hot').hidden=tab!=='gest';$('hotart').replaceChildren(shots.key&&shots[6]?pic(i=>i.src=shots[6]):'');
   $('shopitems').replaceChildren(...list.map(card));
   $('pname').textContent=x.n;$('prar').textContent=RAR[x.r][0];$('prar').style.background=RAR[x.r][1];
-  $('pdesc').textContent=tab==='gest'?DESC.gest[x.id]:DESC[tab];
+  $('pdesc').textContent=tab==='gest'?DESC.gest[x.id]:tab==='comp'&&x.id===2?'La chaqueta del club, con sus franjas, KBZO y el escudo de verdad.':tab==='comp'&&x.id===3?'La verde menta de los entrenos, con tu dorsal a la espalda. Se ve en el pabellón.':DESC[tab];
   const act=$('pact');
   if(picking&&tab==='gest'){act.className='pact slots3';act.replaceChildren(...[['ea','Saque directo'],['e1','Punto 1'],['e2','Punto 2']].map(([k,n])=>{const b=document.createElement('button');b.type='button';const now=read()[k];
     b.innerHTML=`<small>Ponerlo en</small>${n}${now===x.id?' ✓':''}`;b.onclick=()=>wear(x,k);return b}))}
@@ -601,13 +632,13 @@ function drawShopTab(){
     else{b.className=equipped(x)&&tab!=='gest'?'soft':'yes';b.textContent=tab==='gest'?(equipped(x)?'✓ Puesto · cambiar hueco':'Equipar'):equipped(x)?'✓ Puesto · quitar':'Equipar';
       b.onclick=()=>{if(tab==='gest'){picking=true;drawShopTab()}else wear(x)}}
     act.replaceChildren(b)}
-  show(x.c?{box,mode:'aura',kind:tab,id:x.id}:tab==='gest'?{box,mode:'gest',id:x.id}:tab==='comp'?{box,mode:'crown',id:1}:{box,mode:'frame',id:x.id});
-  needShots(()=>{if($('menu').dataset.screen==='shop')drawShopTab()});
+  show(x.c?{box,mode:'aura',kind:tab,id:x.id}:tab==='gest'?{box,mode:'gest',id:x.id}:tab==='comp'?x.id===2?{box,mode:'suit',id:1}:x.id===3?{box,mode:'kit',id:1}:{box,mode:'crown',id:1}:{box,mode:'frame',id:x.id});
+  const again=()=>{if($('menu').dataset.screen==='shop')drawShopTab()};needShots(()=>{suitShots(again);again()});if(shots.key!==undefined)suitShots(again);
 }
 const sec=document.querySelector('[data-name=shop]');
 sec.innerHTML=`<div class="shop"><header><h2>Tienda</h2><b id="wallet"></b></header>
   <button type="button" id="demo"></button>
-  <button type="button" id="hot"><span id="hotart"></span><span><small>★ Destacado · Legendario</small>El pasito de Yamal</span><em>Ver ›</em></button>
+  <button type="button" id="hot"><span id="hotart"></span><span><small>★ Destacado · Legendario</small>El pasito de Jamal</span><em>Ver ›</em></button>
   <div class="cats" id="shoptabs">${SHOPTABS.map(([id,ic,n])=>`<button type="button" data-t="${id}"><i>${ic}</i>${n}</button>`).join('')}</div>
   <div class="look"><div class="stagebox" id="shopview"></div>
   <div class="pinfo"><div><b id="pname"></b><span id="prar"></span></div><p id="pdesc"></p><div id="pact" class="pact"></div></div></div>
@@ -618,11 +649,11 @@ $('hot').onclick=()=>{tab='gest';look_=6;picking=false;drawShopTab();$('shopview
 
 /* «Tu jugador»: celebraciones y complementos */
 const watchBtn=$('auras');
-watchBtn.insertAdjacentHTML('beforebegin','<div id="gest"></div><div id="comp"></div>');
-$('chartabs').insertAdjacentHTML('beforeend','<button type="button" data-t="gest" aria-pressed="false">🎉 Celebraciones</button><button type="button" data-t="comp" aria-pressed="false">👑 Complementos</button>');
+watchBtn.insertAdjacentHTML('beforebegin','<div id="gest"></div><div id="comp"></div><div id="chand"></div><div id="equip"></div>');
+$('chartabs').insertAdjacentHTML('beforeend','<button type="button" data-t="gest" aria-pressed="false">🎉 Celebraciones</button><button type="button" data-t="comp" aria-pressed="false">👑 Complementos</button><button type="button" data-t="chand" aria-pressed="false">🧥 Chándal</button><button type="button" data-t="equip" aria-pressed="false">👕 Equipación</button>');
 let slot='e1',peek=null;
 const ape=()=>cleanLook(myLook(),0).c===GORILA;
-const slotValue=k=>{const e=read(),g=k==='ea'?e.ea||11:e[k]||0;return g===7&&!ape()?11:g};
+const slotValue=k=>{const e=read(),g=k==='ea'?e.ea||11:e[k]||0;return g===4||g===7&&!ape()?11:g};
 function drawGest(){
   const box=$('gest'),e=read(),rn=!!(e.rn||!(e.e1||e.e2));
   if(rn&&slot!=='ea')slot='ea';
@@ -637,14 +668,29 @@ function drawGest(){
   show({box:box.querySelector('.stagebox'),mode:'gest',id:peek||now||0});
   needShots(()=>{if($('chartabs').querySelector('[data-t=gest]').classList.contains('on'))drawGest()});
 }
-function drawComp(){
-  const box=$('comp'),on=!!read().co;
-  box.innerHTML='<div class="look"><div class="stagebox"></div></div><div class="items"></div><p class="shopnote">Aquí irán apareciendo más complementos.</p>';
-  box.querySelector('.items').append(item('Sin complemento','C',!on,()=>{equip('co',0);drawComp()},'',shotPic('none')),item('Corona del King','L',on,()=>{equip('co',1);drawComp()},'De la tienda',shotPic('crown')));
-  show({box:box.querySelector('.stagebox'),mode:'crown',id:on?1:0});
-  if(shots.key===undefined)needShots(()=>{if($('chartabs').querySelector('[data-t=comp]').classList.contains('on'))drawComp()});
+const showing=t=>$('chartabs').querySelector('[data-t='+t+']').classList.contains('on');
+// una sección de «Tu jugador»: el muñeco arriba y debajo sus filas de fichas [título, [[nombre, rareza, puesto, al tocar, nota, imagen]]]
+function section(t,rows,view_,draw){
+  const box=$(t),again=()=>{if(showing(t))draw()};
+  box.innerHTML='<div class="look"><div class="stagebox"></div></div>'+rows.map(r=>`<p class="shopnote">${r[0]}</p><div class="items"></div>`).join('');
+  box.querySelectorAll('.items').forEach((el,i)=>el.append(...rows[i][1].map(([n,r,on,go,note,img])=>item(n,r,on,()=>{go();draw()},note,shotPic(img)))));
+  show({box:box.querySelector('.stagebox'),...view_});
+  needShots(()=>{suitShots(again);again()});if(shots.key!==undefined)suitShots(again);
 }
-function charPanel(t){if(t==='gest'){peek=null;drawGest()}else if(t==='comp')drawComp()}
+function drawComp(){
+  const on=!!read().co;
+  section('comp',[['En la cabeza',[['Sin complemento','C',!on,()=>equip('co',0),'','none'],['Corona del King','L',on,()=>equip('co',1),'De la tienda','crown']]]],{mode:'crown',id:+on},drawComp);
+}
+function drawChand(){
+  const ch=read().ch===1;
+  section('chand',[['Chándal, para la calle',[['De serie','C',!ch,()=>equip('ch',0),'','serie'],['Original Cabezo','L',ch,()=>equip('ch',1),'De la tienda','pro']]]],{mode:'suit',id:+ch},drawChand);
+}
+function drawEquip(){
+  const e=read(),kt=e.kt===1,kn=e.kn|0;
+  section('equip',[['Camiseta, para el pabellón',[['De tu equipo','C',!kt,()=>equip('kt',0),'','kit'],['Camiseta de entrenamiento KBZO','E',kt,()=>equip('kt',1),'De la tienda','shirt']]],
+    ['Rodilleras',[['Negras','C',!kn,()=>equip('kn',0),'','kn0'],['Blancas','C',kn===1,()=>equip('kn',1),'','kn1'],['Sin rodilleras','C',kn===2,()=>equip('kn',2),'','kn2']]]],{mode:'kit',id:+kt},drawEquip);
+}
+function charPanel(t){if(t==='gest'){peek=null;drawGest()}else if(t==='comp')drawComp();else if(t==='chand')drawChand();else if(t==='equip')drawEquip()}
 const enter=()=>{if($('menu').dataset.screen==='shop')drawShopTab()};
 new MutationObserver(enter).observe($('menu'),{attributes:true,attributeFilter:['data-screen']});
 

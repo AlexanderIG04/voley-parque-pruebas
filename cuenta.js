@@ -185,7 +185,7 @@ function drawShop(){
 // el color de serie del personaje que llevas puesto
 function classic(slot){const c=myLook().c,serve=slot==='-aurasaque';if(c===GORILA)return 9;const bone=c===5||c>=7&&c<CUSTOM;return serve?(bone?8:0):(bone?7:5)}
 // pestañas de «Tu jugador»: personaje o auras
-function charTab(t){const s=document.querySelector('[data-name=char]');s.classList.toggle('showauras',t==='auras');s.classList.toggle('showgest',t==='gest');s.classList.toggle('showcomp',t==='comp');
+function charTab(t){const s=document.querySelector('[data-name=char]');s.classList.toggle('showauras',t==='auras');s.classList.toggle('showgest',t==='gest');s.classList.toggle('showcomp',t==='comp');s.classList.toggle('showchand',t==='chand');s.classList.toggle('showequip',t==='equip');
   for(const b of $('chartabs').children){b.classList.toggle('on',b.dataset.t===t);b.setAttribute('aria-pressed',b.dataset.t===t)}
   if(t!=='me'){watch(false);editing=false;editorSync()}
   if(t==='auras')drawShop();else if(window.TIENDA)TIENDA.charPanel(t)}
