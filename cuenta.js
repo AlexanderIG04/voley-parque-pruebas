@@ -175,7 +175,7 @@ function drawShop(){
     for(const b of box.querySelectorAll('[data-t]'))b.onclick=()=>{auraTab=b.dataset.t;pick=[auraTab,'?'];drawShop()}}
   for(const b of box.querySelectorAll('[data-t]')){b.classList.toggle('on',b.dataset.t===slot);b.setAttribute('aria-pressed',b.dataset.t===slot)}
   if(pick[1]==='?')pick=[slot,cur];
-  box.querySelector('.autiles').innerHTML=tile('','Clásica',rgb(AURA[i]))+(window.TIENDA?TIENDA.AURAS[k].map(([n,name,r,col])=>tile('s'+n,name,col,'🔒 ★ '+TIENDA.PRECIO[k+n],!TIENDA.has(k+n))).join(''):'')+tile('rosa','Rosa','#ff5fb4',meta?open?'Conectando…':'Ya no disponible':open?'Entra con Google':'Ya no disponible',!mine);
+  box.querySelector('.autiles').innerHTML=tile('','Clásica',rgb(AURA[i]))+(window.TIENDA?TIENDA.AURAS[k].filter(a=>TIENDA.has(k+a[0])).map(([n,name,r,col])=>tile('s'+n,name,col,'🔒 ★ '+TIENDA.PRECIO[k+n],!TIENDA.has(k+n))).join(''):'')+(mine?tile('rosa','Rosa','#ff5fb4'):'');
   box.querySelector('.shopnote').textContent=slot==='-aurasaque'?'Se ve al clavar el saque en potencia.':'Se ve en los remates tras una buena jugada.';
   for(const b of box.querySelectorAll('button[data-aura]'))b.onclick=()=>{const{slot,aura}=b.dataset;
     const again=pick[0]===slot&&pick[1]===aura;pick=[slot,aura];if(demo)demo.t0=performance.now();
@@ -280,7 +280,7 @@ function thanks(){
   if($('boot')){setTimeout(thanks,600);return}
   set(P+'-gracias',String(meta.id));
   ask('✨ ¡Nuevo aspecto desbloqueado!','<span class="unlock"><i></i><i></i></span>Tu <b>saque potente</b> y tu <b>ataque fuerte</b> ya pueden ser <b>rosas</b>. Cámbialos en <b>Jugador › Auras</b>.<span class="love">💛 ¡Gracias por estar desde el primer momento! Es un regalo por tiempo limitado, solo para quienes estáis desde el principio.</span>',
-    [['Ver mis auras','',()=>{screen('char');charTab('auras')}],['Más tarde','',()=>{},'soft']]);
+    [['Ver mis auras','',()=>{screen('char');charTab('auras');setTimeout(bono,900)}],['Más tarde','',()=>setTimeout(bono,500),'soft']]);
 }
 function draw(){
   queueMicrotask(thanks);
@@ -370,7 +370,7 @@ async function send(force,keepalive){
 {const cine_=startCine;startCine=function(type,...rest){if(type==='end'&&meta)set(GAMES,String((+get(GAMES)||0)+1));return cine_(type,...rest)}}
 // regalo de fundadores: 100 estrellas una sola vez, en el mismo plazo que el aura rosa (con la nube ya al día)
 function bono(){
-  if(!owns()||rank.bono||!meta.hash||$('accask')||$('boot')||!inMenu()||!$('chest').hidden)return;
+  if(!owns()||rank.bono||!meta.hash||$('accask')||$('boot')||net.on||!['home','settings','char'].includes($('menu').dataset.screen)||$('menu').style.display==='none'||!$('chest').hidden)return;
   rank.bono=1;rank.stars+=100;keep();
   const box=$('chest');box.hidden=false;box.innerHTML='<i>🎁</i><b>+100 ⭐</b><small>Regalo de fundador · toca para seguir</small>';
   box.onclick=()=>{box.hidden=true;leagues()};send();

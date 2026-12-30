@@ -678,7 +678,7 @@ function drawGest(){
   for(const b of box.querySelectorAll('[data-m]'))b.onclick=()=>{if(b.dataset.m==='rn')put_('rn',1);else{const e2=read();if(!e2.e1&&!e2.e2){put_('e1',12);put_('e2',14)}put_('rn',0);slot='e1'}synced();drawGest()};
   for(const b of box.querySelectorAll('[data-s]'))b.onclick=()=>{slot=b.dataset.s;peek=slotValue(slot);drawGest()};
   const now=slotValue(slot);
-  box.querySelector('.items').replaceChildren(...GEST.filter(g=>(slot!=='ea'||g[0]!==20)&&(g[0]!==7||ape())).map(([id,n,r])=>item(n,r,id===now,()=>{if(!has('gest'+id))return goShop('gest'+id);peek=id;equip(slot,id);drawGest()},!has('gest'+id)?'🔒 ★ '+PRECIO['gest'+id]:id===7?'Solo tu gorila':PRECIO['gest'+id]?'Tuya':'',shotPic(id))));
+  box.querySelector('.items').replaceChildren(...GEST.filter(g=>has('gest'+g[0])&&(slot!=='ea'||g[0]!==20)&&(g[0]!==7||ape())).map(([id,n,r])=>item(n,r,id===now,()=>{if(!has('gest'+id))return goShop('gest'+id);peek=id;equip(slot,id);drawGest()},!has('gest'+id)?'🔒 ★ '+PRECIO['gest'+id]:id===7?'Solo tu gorila':PRECIO['gest'+id]?'Tuya':'',shotPic(id))));
   show({box:box.querySelector('.stagebox'),mode:'gest',id:peek||now||0});
   needShots(()=>{if($('chartabs').querySelector('[data-t=gest]').classList.contains('on'))drawGest()});
 }
@@ -687,7 +687,7 @@ const showing=t=>$('chartabs').querySelector('[data-t='+t+']').classList.contain
 function section(t,rows,view_,draw){
   const box=$(t),again=()=>{if(showing(t))draw()};
   box.innerHTML='<div class="look"><div class="stagebox"></div></div>'+rows.map(r=>`<p class="shopnote">${r[0]}</p><div class="items"></div>`).join('');
-  box.querySelectorAll('.items').forEach((el,i)=>el.append(...rows[i][1].map(([n,r,on,go,note,img,k])=>k&&!has(k)?item(n,r,false,()=>goShop(k),'🔒 ★ '+PRECIO[k],shotPic(img)):item(n,r,on,()=>{go();draw()},note,shotPic(img)))));
+  box.querySelectorAll('.items').forEach((el,i)=>el.append(...rows[i][1].filter(x=>!x[6]||has(x[6])).map(([n,r,on,go,note,img,k])=>k&&!has(k)?item(n,r,false,()=>goShop(k),'🔒 ★ '+PRECIO[k],shotPic(img)):item(n,r,on,()=>{go();draw()},note,shotPic(img)))));
   show({box:box.querySelector('.stagebox'),...view_});
   needShots(()=>{suitShots(again);again()});if(shots.key!==undefined)suitShots(again);
 }
@@ -728,7 +728,7 @@ function carnet(d,after){
     const e=read(),top=panel.scrollTop;panel.hidden=!open;
     for(const b of ed.querySelectorAll('[data-c]'))b.classList.toggle('on',b.dataset.c===open);
     if(open==='lg')panel.replaceChildren(h4('Logo'),grid('round',window.LOGOS?LOGOS.names.map((n,i)=>{const b=tile('lg',`<img alt=""><span>${n}</span>`,logoNow()===i,'C',()=>choose('lg',i));b.querySelector('img').src=LOGOS.url(i);return b}).filter((b,i)=>i!==6||apeMine()):[]),
-      h4('Marco'),grid('round',FR.map(([id,n,r,how])=>{const ok=has('fr'+id),b=tile('lg',`<img alt=""><span>${ok?'':'🔒 '}${n}</span><small>${!ok&&PRECIO['fr'+id]?'Tienda · ★ '+PRECIO['fr'+id]:how}</small>`,(e.fr|0)===id,r,()=>{if(ok)choose('fr',id);else if(PRECIO['fr'+id]){d.remove();goShop('fr'+id)}});badge(logoNow(),id,u=>b.querySelector('img').src=u);return b})));
+      h4('Marco'),grid('round',FR.filter(f=>!PRECIO['fr'+f[0]]||has('fr'+f[0])).map(([id,n,r,how])=>{const ok=has('fr'+id),b=tile('lg',`<img alt=""><span>${ok?'':'🔒 '}${n}</span><small>${!ok&&PRECIO['fr'+id]?'Tienda · ★ '+PRECIO['fr'+id]:how}</small>`,(e.fr|0)===id,r,()=>{if(ok)choose('fr',id);else if(PRECIO['fr'+id]){d.remove();goShop('fr'+id)}});badge(logoNow(),id,u=>b.querySelector('img').src=u);return b})));
     else if(open==='bg')panel.replaceChildren(grid('cards',BG.filter(x=>x[0]!==3||apeMine()).map(([id,n,r,how])=>tile('bgt',`<span class="mini" style="${id?`background-image:url(${bg(id)})`:''}"><u></u><u></u></span><b>${has('bg'+id)?'':'🔒 '}${n}</b><small>${how}</small>`,(e.bg|0)===id,r,()=>{if(has('bg'+id))choose('bg',id)}))));
     else if(open==='ti'){const st=stats();panel.replaceChildren(grid('list',[...TI].sort((a,b)=>done_(b)-done_(a)).map(t=>{const[id,n,r,how,need,get]=t,ok=done_(t),on=(e.ti|0)===id,have=need?Math.min(need,get(st)|0):0;
       const b=tile('tit'+(ok?'':' locked'),`<span class="pill">${ok?'':'🔒 '}${n}</span><small>${how}</small>${need&&!ok?`<span class="bar"><i style="width:${have/need*100}%"></i></span><em>${have}/${need}</em>`:`<em>${on?'✓ Puesto':ok&&need?'Conseguido':''}</em>`}`,on,r,()=>{if(ok||on)choose('ti',id)});b.disabled=!ok&&!on;return b})))}
