@@ -4,7 +4,7 @@ export default function createGame(env){
 const{window,document,localStorage,location,navigator,matchMedia,addEventListener,removeEventListener,setInterval,setTimeout,clearInterval,clearTimeout,requestAnimationFrame,fetch,WebSocket,Image,innerWidth,innerHeight,devicePixelRatio,history,getComputedStyle,THREE}=env;
 
 const $=id=>document.getElementById(id);
-const VERSION=145; // igual que en sw.js; se enseña como 1.61
+const VERSION=146; // igual que en sw.js; se enseña como 1.61
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -771,7 +771,7 @@ let soft,waves; // sonido limpio: pocas voces, sin desafinar y con un eco muy co
 function softBus(){
   if(soft&&soft.context===ac)return soft;
   soft=ac.createGain();soft.gain.value=.8;soft.connect(musicBus);
-  const d=ac.createDelay(1),f=ac.createBiquadFilter(),wetG=ac.createGain();d.delayTime.value=60/152*1.5;f.type='lowpass';f.frequency.value=2200;wetG.gain.value=.12;
+  const d=ac.createDelay(1),f=ac.createBiquadFilter(),wetG=ac.createGain();d.delayTime.value=60/112*.75;f.type='lowpass';f.frequency.value=2200;wetG.gain.value=.12;
   soft.connect(f).connect(d);d.connect(wetG).connect(musicBus);
   const wave=h=>ac.createPeriodicWave(new Float32Array(h.length+1),Float32Array.from([0,...h]));
   waves={acc:wave([1,.75,.6,.45,.35,.25,.18,.12,.08]),lead:wave([1,.5,.28,.14,.07,.03]),horn:wave([1,.3,.1]),bass:wave([1,.45,.15,.05])};return soft;
@@ -782,18 +782,29 @@ function voice(kind,f,at,len,vol,bus,attack=.02,vib){ // una sola onda suave con
   if(vib){const l=ac.createOscillator(),d=ac.createGain();l.frequency.value=5.2;d.gain.setValueAtTime(0,t);d.gain.linearRampToValueAtTime(9,end);l.connect(d).connect(o.detune);l.start(t);l.stop(end+.05)}
   o.connect(g).connect(bus);o.start(t);o.stop(end+.05);
 }
+// menú: «Tarde de parque», 112 ppm con balanceo, 40 compases en cinco partes (casi minuto y medio antes de repetirse)
+const PK={F:[41,[57,60,64,69]],Dm:[38,[57,60,62,65]],Gm:[43,[58,62,65,67]],C:[36,[58,60,64,67]],Bb:[34,[58,62,65,69]],Am:[33,[57,60,64,67]],F7:[41,[57,60,63,65]]};
+const PSONG=['F Dm Gm C F Dm Gm C','F Dm Gm C F Dm Gm C','Bb C Am Dm Gm C F F7','Bb Am Gm F Bb Am Gm C','Bb C Am Dm Gm C F C'].join(' ').split(' ').map(n=>PK[n]);
+const line=t=>t.split('|').map(b=>{const o={};for(const x of b.split(' ')){const[k,n,l]=x.split(':').map(Number);o[k]=[n,l]}return o});
+const HOOK=line('0:72:2 3:76:2 6:77:2 8:81:4 14:79:2|0:77:3 6:74:2 8:72:6|0:70:2 3:74:2 6:77:2 8:79:4 14:77:2|0:76:3 4:72:2 8:79:6|0:72:2 3:76:2 6:77:2 8:81:3 11:84:3 14:81:2|0:77:3 6:81:2 8:74:6|0:79:2 3:77:2 6:74:2 8:70:4 12:74:4|0:72:8 10:76:2 12:79:4');
+const SING=line('0:81:6 8:79:2 10:77:2 12:74:4|0:79:6 8:76:4 12:72:4|0:76:3 3:79:3 6:81:2 8:84:6|0:81:10 12:77:4|0:82:4 4:81:4 8:79:4 12:77:4|0:76:4 4:79:4 8:84:8|0:81:3 3:77:3 6:72:2 8:77:8|0:75:4 4:74:4 8:72:4 12:69:4');
 function menuStep(beat,at,step){
-  const bus=softBus(),k=beat%8,bar=(beat/8|0)%SONG.length,[root,ch]=SONG[bar],part=bar/8|0;
-  const kick=v=>{const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(52,t+.11);
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.001,t+.17);o.connect(g).connect(bus);o.start(t);o.stop(t+.2)};
-  if(k===0||k===4||part===2&&k===3)kick(.26);
-  if(k===2||k===6)hiss(.11,{vol:.075,f:2100,q:.9,at,bus});
-  if(bar%8===7&&k>=5)hiss(.08,{vol:.035+(k-5)*.015,f:2100,q:.9,at,bus}); // redoble corto antes de cambiar de parte
-  if(k%2===0)hiss(.035,{vol:.016,f:8500,at,bus,kind:'highpass'});
-  if(k===0&&bar%8===0)hiss(.9,{vol:.035,f:6000,at,bus,kind:'highpass'});
-  if(part>0||k%2===0)voice('bass',hz(root+12),at,step*(part>0?.8:1.6),.11,bus,.008); // bajo
-  if(k===0)for(const n of ch)voice('horn',hz(n),at,step*7.8,part===2?.026:.019,bus,.09); // acorde de fondo
-  const m=TUNE[beat%TUNE.length];if(m){const[n,len]=m;voice('lead',hz(n),at,step*len*.92,.085,bus,.018,len>=3)}
+  const bus=softBus(),k=beat%16,bar=(beat/16|0)%PSONG.length,part=bar/8|0,b=bar%8,[root,ch]=PSONG[bar],
+    t=at+(k%2?step*.22:0),calm=part===3; // las semicorcheas pares llegan un pelín tarde: es lo que le da el vaivén
+  const kick=v=>tone(115,.17,{type:'sine',vol:v,to:46,at:t,bus});
+  if(!calm&&(k===0||k===8||k===10))kick(k===10?.16:.28);
+  if(calm&&k===0)kick(.18);
+  if(k===4||k===12){clap(t,calm?.035:.05,bus);if(!calm)tone(230,.07,{type:'triangle',vol:.06,to:170,at:t,bus})}
+  if(k%2===0||part===2||part===4)hiss(.025,{vol:k%4===2?.022:.009,f:9000,at:t,bus,kind:'highpass'}); // maraca
+  if(b===7&&k>=10&&k%2===0)tone(200-(k-10)*14,.12,{type:'sine',vol:.14,to:90,at:t,bus}); // redoble de tambores antes de cambiar
+  const bn={0:0,3:0,6:12,8:7,11:0,14:10}[k];if(bn!==undefined&&(!calm||k===0||k===8))voice('bass',hz(root+bn),t,step*(calm?5:1.8),.12,bus,.008);
+  if(k===2||k===6||k===10||k===14)for(const n of ch)voice('horn',hz(n),t,step*1.1,.013,bus,.008); // ukelele a contratiempo
+  if(calm&&k===0)for(const n of ch)voice('horn',hz(n),t,step*15,.014,bus,.2);
+  const hook=HOOK[b][k],sing=SING[b][k];
+  if((part<2||calm)&&hook){const[n,l]=hook,f=hz(n);tone(f,.28,{type:'sine',vol:part===1?.075:.13,at:t,bus});tone(f*4,.06,{type:'sine',vol:.022,at:t,bus})} // marimba
+  if(part===1&&hook){const[n,l]=hook;voice('lead',hz(n),t,step*l*.9,.055,bus,.03,l>=4)} // se le une el silbido
+  if((part===2||part===4)&&sing){const[n,l]=sing;voice('lead',hz(n),t,step*l*.92,.07,bus,.025,l>=4);voice('horn',hz(n-12),t,step*l*.92,.04,bus,.03)} // estribillo
+  if(part===4&&k%2===0)pluck(hz(ch[[0,1,2,3,2,1,2,3][k/2]]+12),t,.022,bus);
 }
 const PARK=[[48,[60,64,67,71]],[45,[57,60,64,67]],[41,[57,60,65,69]],[43,[59,62,67,69]]];
 const PENTA=[72,74,76,79,81,84];
@@ -851,7 +862,7 @@ function sequencer(){
     if(want!=='menu'){const g=matchOut().gain;g.cancelScheduledValues(now);g.value=matchLevel()}}
   if(!AUDIO.music){nextAt=now+.1;return}
   if(nextAt<now)nextAt=now+.05;
-  const dj=mode==='park'&&S&&S.court==='party',step=mode==='menu'?60/152/2:mode==='hall'?60/(heat()===2?136:128)/2:dj?60/(heat()===2?140:128)/4:60/(heat()===2?132:112)/2,bus=musicBus;
+  const dj=mode==='park'&&S&&S.court==='party',step=mode==='menu'?60/112/4:mode==='hall'?60/(heat()===2?136:128)/2:dj?60/(heat()===2?140:128)/4:60/(heat()===2?132:112)/2,bus=musicBus;
   while(nextAt<now+.25){
     const at=nextAt-now;
     if(mode==='menu')menuStep(beat,at,step);
@@ -3112,8 +3123,15 @@ function menuView(){ // la portada enseña tu arena vacía, vista desde detrás 
     m.root.visible=!on}
   for(const g of folk)g.visible=!on;ball.visible=ballShadow.visible=!on;ref.g.visible=!on;
   if(!on)return;ring.visible=aim.visible=false;
-  const a=Math.sin(performance.now()/9000)*.14,d=18.5;
-  camera.position.set(-Math.cos(a)*d,13,Math.sin(a)*d);camera.lookAt(.2,0,0);
+  droneView(performance.now()/1000);
+}
+// la portada se ve desde un dron: una vuelta lenta y seguida por ocho puntos de vista, sin cortes
+let drone;
+function droneView(t){
+  if(!drone){const path=l=>new THREE.CatmullRomCurve3(l.map(p=>new THREE.Vector3(...p)),true,'centripetal');
+    drone={pos:path([[-18,12,0],[-12,6,9],[-1,8,15],[10,5,9],[15,9,0],[10,11,-10],[0,11,-12],[-11,9,-9]]),
+      at:path([[.2,0,0],[-1,.6,0],[0,.5,-1],[1,.8,0],[0,0,0],[0,0,0],[0,.8,1],[0,.3,0]])}}
+  const u=t/56%1,v=new THREE.Vector3();drone.pos.getPoint(u,camera.position);drone.at.getPoint(u,v);camera.lookAt(v);
 }
 // ---------- defensas lanzándose: 0 pancake, 1 plancha a una mano, 2 plancha de antebrazos, 3 caída lateral rodando ----------
 const DEF=(()=>{
@@ -3658,7 +3676,11 @@ function leagues(quiet){
       const b=d.querySelector('button');b.disabled=done||!reached;b.onclick=()=>openGift(r.gift,r.st)}
     return d}));
   const a=$('larena');a.style.setProperty('--c',L.c);
-  a.innerHTML=`<b>${L.icon} ${L.name}</b><small>Rango: ${L.title} · partidos a ${L.pts} puntos</small><div class="pbar"><i style="width:${next?(rank.cups-L.cups)/(next.cups-L.cups)*100:100}%"></i></div><small>${next?`Faltan ${next.cups-rank.cups} 🏆 para ${next.name}`:'👑 Arena máxima'}${rank.streak>1?` · 🔥 Racha de ${rank.streak}`:''}</small><small class="see">Toca para ver el camino ›</small>`;
+  const span=next?(rank.cups-L.cups)/(next.cups-L.cups)*100:100;
+  a.innerHTML=`<span class="ahead"><i class="aico">${L.icon}</i><span><small class="akick">ARENA ${here+1} DE ${LEAGUES.length}</small><b>${L.name}</b></span></span>
+    <span class="achips"><small>🎖️ ${L.title}</small><small>🏐 A ${L.pts} puntos</small>${rank.streak>1?`<small class="hot">🔥 ${rank.streak}</small>`:''}</span>
+    <span class="agoal"><span class="pbar"><i style="width:${span}%"></i></span><i class="anext">${next?next.icon:'👑'}</i></span>
+    <span class="afoot"><small>${next?`Te faltan <strong>${next.cups-rank.cups} 🏆</strong>`:'Arena máxima'}</small><small class="see">Ver el camino ›</small></span>`;
   if(!quiet)requestAnimationFrame(()=>{const box=$('road');if(mine)box.scrollTop=mine.offsetTop-box.clientHeight*.62});
 }
 function playSolo(){
