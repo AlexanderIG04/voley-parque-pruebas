@@ -4,7 +4,7 @@ export default function createGame(env){
 const{window,document,localStorage,location,navigator,matchMedia,addEventListener,removeEventListener,setInterval,setTimeout,clearInterval,clearTimeout,requestAnimationFrame,fetch,WebSocket,Image,innerWidth,innerHeight,devicePixelRatio,history,getComputedStyle,THREE}=env;
 
 const $=id=>document.getElementById(id);
-const VERSION=141; // igual que en sw.js; se enseña como 1.61
+const VERSION=142; // igual que en sw.js; se enseña como 1.61
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -3595,12 +3595,15 @@ let yo=null;try{yo=JSON.parse(localStorage.getItem(YO))}catch(e){}
 if(!yo||!yo.id||!yo.key)yo={id:hexId(8),key:hexId(16),code:'',friends:[]};
 const keepYo=()=>{try{localStorage.setItem(YO,JSON.stringify(yo))}catch(e){}};keepYo();
 const ligaNick=()=>$('n0').value.trim()||CHARS[myLook().c];
+const myIcon=()=>({logo:+(localStorage.getItem('pruebas-voley-logo')??0)||0,fr:window.TIENDA?TIENDA.mine().fr|0:0});
+function iconImg(f){const img=new Image();img.alt='';if(window.LOGOS){const n=LOGOS.names[f.logo|0]?f.logo|0:0;img.src=LOGOS.url(n);
+  if(f.fr&&window.TIENDA)TIENDA.badge(n,f.fr,src=>{img.src=src;img.className='framed'})}return img}
 let clubBusy=false;
 async function club(add){
   if(clubBusy&&!add)return;clubBusy=true;
   const msg=t=>{$('clubmsg').textContent=t};
   let res=null;
-  try{const r=await fetch(CLUB,{method:'POST',body:JSON.stringify({id:yo.id,key:yo.key,name:ligaNick(),cups:rank.cups,look:myLook(),add})}),d=await r.json();
+  try{const r=await fetch(CLUB,{method:'POST',body:JSON.stringify({id:yo.id,key:yo.key,name:ligaNick(),cups:rank.cups,look:myLook(),...myIcon(),add})}),d=await r.json();
     if(!r.ok)throw d.error||'';
     yo.code=d.code;yo.friends=d.friends;keepYo();
     msg(add?(d.added?'¡Amigo añadido!':'No existe ese código.'):'');if(add&&d.added)$('fcode').value='';
@@ -3611,10 +3614,10 @@ async function club(add){
 }
 function clubView(){
   $('mycode').textContent=yo.code||'······';
-  const all=[{name:ligaNick(),cups:rank.cups,me:true},...yo.friends].sort((a,b)=>b.cups-a.cups);
+  const all=[{name:ligaNick(),cups:rank.cups,me:true,...myIcon()},...yo.friends].sort((a,b)=>b.cups-a.cups);
   $('ranking').replaceChildren(...all.map((f,i)=>{const d=document.createElement('div');d.className='fr'+(f.me?' me_':'');
     const gap=f.cups-rank.cups,parts=[['i',i<3?['🥇','🥈','🥉'][i]:i+1],['span',f.name+(f.me?' (tú)':'')],['em','🏆 '+f.cups],['small',f.me?'':gap>0?`te saca ${gap}`:gap<0?`le sacas ${-gap}`:'empate']];
-    for(const[t,v]of parts){const e=document.createElement(t);e.textContent=v;d.append(e)}return d}));
+    for(const[t,v]of parts){const e=document.createElement(t);e.textContent=v;d.append(e)}d.insertBefore(iconImg(f),d.children[1]);return d}));
   if(!yo.friends.length){const p=document.createElement('small');p.textContent='Pásale tu código a un amigo, o añade el suyo.';$('ranking').append(p)}
 }
 $('fadd').onclick=()=>{const c=$('fcode').value.trim().toUpperCase();if(c.length!==6)return $('clubmsg').textContent='El código tiene 6 letras o números.';

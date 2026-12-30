@@ -1,4 +1,4 @@
-// Amigos del camino de copas: por jugador solo se guarda nombre, copas, aspecto y con quién es amigo
+// Amigos del camino de copas: por jugador solo se guarda nombre, copas, aspecto, icono y con quién es amigo
 const CODE='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',MAX=30;
 const json=(o,status=200)=>new Response(JSON.stringify(o),{status});
 export class Club{
@@ -13,6 +13,8 @@ export class Club{
       me={key:m.key,code,friends:[]};await this.db.put('c:'+code,m.id)}
     me.name=String(m.name||'Jugador').replace(/[<>]/g,'').slice(0,14);me.cups=Math.max(0,Math.min(100000,m.cups|0));
     me.look=JSON.stringify(m.look||{}).length<200?m.look:null;
+    // su icono del carnet: el número de la insignia y el del marco
+    const num=(v,old)=>Number.isInteger(v)&&v>=0&&v<40?v:old|0;me.logo=num(m.logo,me.logo);me.fr=num(m.fr,me.fr);
     let added=false;
     if(typeof m.add==='string'){const id=await this.db.get('c:'+m.add.toUpperCase().slice(0,6)),other=id&&id!==m.id&&await this.db.get('p:'+id);
       if(other){ // la amistad vale para los dos
@@ -20,7 +22,7 @@ export class Club{
         if(!other.friends.includes(m.id)&&other.friends.length<MAX){other.friends.push(m.id);await this.db.put('p:'+id,other)}
         added=me.friends.includes(id)}}
     await this.db.put('p:'+m.id,me);
-    const friends=[];for(const id of me.friends){const f=await this.db.get('p:'+id);if(f)friends.push({code:f.code,name:f.name,cups:f.cups,look:f.look})}
+    const friends=[];for(const id of me.friends){const f=await this.db.get('p:'+id);if(f)friends.push({code:f.code,name:f.name,cups:f.cups,look:f.look,logo:f.logo|0,fr:f.fr|0})}
     return json({code:me.code,friends,added});
   }
 }
