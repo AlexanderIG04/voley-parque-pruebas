@@ -4,7 +4,7 @@ export default function createGame(env){
 const{window,document,localStorage,location,navigator,matchMedia,addEventListener,removeEventListener,setInterval,setTimeout,clearInterval,clearTimeout,requestAnimationFrame,fetch,WebSocket,Image,innerWidth,innerHeight,devicePixelRatio,history,getComputedStyle,THREE}=env;
 
 const $=id=>document.getElementById(id);
-const VERSION=144; // igual que en sw.js; se enseña como 1.61
+const VERSION=145; // igual que en sw.js; se enseña como 1.61
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -4309,7 +4309,7 @@ $('install').onclick=async()=>{
 $('copylink').onclick=()=>{const url=location.origin+location.pathname;
   Promise.resolve(navigator.clipboard?.writeText(url)??Promise.reject()).then(()=>$('copied').textContent='Enlace copiado',()=>$('copied').textContent=url)};
 /* ---------- sugerencias por correo (Web3Forms: la clave es pública, la dirección no se ve) ---------- */
-let FEEDBACK_KEY='bc1f9289-7d54-4bb1-90ad-ad12aed36558';
+let FEEDBACK_KEY='a2317d60-7711-4ad2-a77f-c874063c604c';
 let sentAt=0;
 function ideaButton(){$('suggest').hidden=!FEEDBACK_KEY}
 ideaButton();
