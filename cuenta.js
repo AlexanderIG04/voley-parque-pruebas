@@ -175,11 +175,12 @@ function drawShop(){
     for(const b of box.querySelectorAll('[data-t]'))b.onclick=()=>{auraTab=b.dataset.t;pick=[auraTab,'?'];drawShop()}}
   for(const b of box.querySelectorAll('[data-t]')){b.classList.toggle('on',b.dataset.t===slot);b.setAttribute('aria-pressed',b.dataset.t===slot)}
   if(pick[1]==='?')pick=[slot,cur];
-  box.querySelector('.autiles').innerHTML=tile('','Clásica',rgb(AURA[i]))+(window.TIENDA?TIENDA.AURAS[k].map(([n,name,r,col])=>tile('s'+n,name,col)).join(''):'')+tile('rosa','Rosa','#ff5fb4',meta?open?'Conectando…':'Ya no disponible':open?'Entra con Google':'Ya no disponible',!mine);
+  box.querySelector('.autiles').innerHTML=tile('','Clásica',rgb(AURA[i]))+(window.TIENDA?TIENDA.AURAS[k].map(([n,name,r,col])=>tile('s'+n,name,col,'🔒 ★ '+TIENDA.PRECIO[k+n],!TIENDA.has(k+n))).join(''):'')+tile('rosa','Rosa','#ff5fb4',meta?open?'Conectando…':'Ya no disponible':open?'Entra con Google':'Ya no disponible',!mine);
   box.querySelector('.shopnote').textContent=slot==='-aurasaque'?'Se ve al clavar el saque en potencia.':'Se ve en los remates tras una buena jugada.';
   for(const b of box.querySelectorAll('button[data-aura]'))b.onclick=()=>{const{slot,aura}=b.dataset;
     const again=pick[0]===slot&&pick[1]===aura;pick=[slot,aura];if(demo)demo.t0=performance.now();
     if(aura==='rosa'&&!owns()){if(again&&!meta&&open)screen('settings');else drawShop();return} // bloqueada: el primer toque la enseña; el segundo lleva a entrar
+    if(aura[0]==='s'&&!TIENDA.has(k+aura.slice(1))){if(again)TIENDA.goShop(k+aura.slice(1));else drawShop();return}
     set(P+slot,aura==='rosa'?aura:null);if(window.TIENDA)TIENDA.equip(k,aura[0]==='s'?+aura.slice(1):0);drawShop();perk();send()};
   if(document.querySelector('[data-name=char]').classList.contains('showauras')){const h=box.querySelector('.demohost');for(const d of h.querySelectorAll('.demo'))d.remove();demoShow(h)}
 }
@@ -367,7 +368,15 @@ async function send(force,keepalive){
   }catch(e){}finally{busy=false}
 }
 {const cine_=startCine;startCine=function(type,...rest){if(type==='end'&&meta)set(GAMES,String((+get(GAMES)||0)+1));return cine_(type,...rest)}}
-setInterval(()=>send(),10000);
+// regalo de fundadores: 100 estrellas una sola vez, en el mismo plazo que el aura rosa (con la nube ya al día)
+function bono(){
+  if(!owns()||rank.bono||!meta.hash||$('accask')||$('boot')||!inMenu()||!$('chest').hidden)return;
+  rank.bono=1;rank.stars+=100;keep();
+  const box=$('chest');box.hidden=false;box.innerHTML='<i>🎁</i><b>+100 ⭐</b><small>Regalo de fundador · toca para seguir</small>';
+  box.onclick=()=>{box.hidden=true;leagues()};send();
+}
+setTimeout(bono,3000);
+setInterval(()=>{bono();send()},10000);
 document.addEventListener('visibilitychange',()=>document.hidden?send(false,true):send(true));
 new MutationObserver(()=>{const at=$('menu').dataset.screen;if(at!=='home')closeFicha();if(at==='char')drawShop();else charTab('me');if($('menu').dataset.screen==='settings')google_();else{if(manage||renaming){manage=renaming=false;msg='';draw()}send()}}).observe($('menu'),{attributes:true,attributeFilter:['data-screen']});
 window.cuenta={refresh:()=>{draw();perk();send()},showAura,get demo(){return demo},frame:t=>{demo.hold=t;demoFrame(t)},login,send,draw,get meta(){return meta}};

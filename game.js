@@ -4,7 +4,7 @@ export default function createGame(env){
 const{window,document,localStorage,location,navigator,matchMedia,addEventListener,removeEventListener,setInterval,setTimeout,clearInterval,clearTimeout,requestAnimationFrame,fetch,WebSocket,Image,innerWidth,innerHeight,devicePixelRatio,history,getComputedStyle,THREE}=env;
 
 const $=id=>document.getElementById(id);
-const VERSION=138; // igual que en sw.js; se enseña como 1.61
+const VERSION=139; // igual que en sw.js; se enseña como 1.61
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -3467,7 +3467,7 @@ const GIFTS=[[300,30],[700,50],[1200,80],[1350,30],[1500,50],[1700,60],[2000,100
 const ALIAS=[['Nico','Vera','Teo','Lola','Bruno','Alma','Iker','Noa','Hugo','Cloe','Dani','Inés'],
   ['Flecha','La Roca','Trueno','Chispa','El Muro','Pantera','Cometa','La Jefa','Turbo','Kraken','Rayo','Avispa']];
 const LIGA='pruebas-voley-liga';let rank={cups:0,best:0,stars:0,streak:0,got:[]},liga=null,cine=null;
-try{const o=JSON.parse(localStorage.getItem(LIGA));if(o){for(const k of['cups','best','stars','streak'])rank[k]=Math.max(0,o[k]|0);if(Array.isArray(o.got))rank.got=o.got;if(o.pend>=0)rank.pend=o.pend|0}}catch(e){}
+try{const o=JSON.parse(localStorage.getItem(LIGA));if(o){for(const k of['cups','best','stars','streak'])rank[k]=Math.max(0,o[k]|0);if(Array.isArray(o.got))rank.got=o.got;if(o.pend>=0)rank.pend=o.pend|0;if(Array.isArray(o.own))rank.own=o.own;if(o.day)rank.day=String(o.day);if(o.bono)rank.bono=1}}catch(e){}
 const keep=()=>{try{localStorage.setItem(LIGA,JSON.stringify(rank))}catch(e){}};
 const leagueOf=c=>LEAGUES.reduce((n,l,i)=>c>=l.cups?i:n,0);
 // abandonar un partido de carrera (salirse o cerrar el juego) cuenta como derrota
@@ -3572,7 +3572,10 @@ function endLeague(){
   // las copas se apuntan ya, aunque se cierre la app durante la cinemática
   const before=rank.cups,cups=Math.max(0,before+(won?liga.win:-liga.loss));
   liga.res={won,before,cups,up:leagueOf(cups)>leagueOf(before),down:leagueOf(cups)<leagueOf(before)};delete rank.pend;
-  rank.cups=cups;rank.best=Math.max(rank.best,cups);rank.streak=won?rank.streak+1:0;keep();club();
+  rank.cups=cups;rank.best=Math.max(rank.best,cups);rank.streak=won?rank.streak+1:0;
+  // estrellas de la tienda: más cuanto más alta la arena, y un extra en la primera victoria del día
+  const hoy=new Date().toLocaleDateString('sv'),st=won?[4,5,6,8][liga.n]:1,extra=won&&rank.day!==hoy?15:0;
+  if(extra)rank.day=hoy;rank.stars+=st+extra;liga.res.st=st+extra;liga.res.extra=extra;keep();club();
   startCine('end',showLeagueResult);
 }
 function showLeagueResult(){
@@ -3581,7 +3584,7 @@ function showLeagueResult(){
   endStory=null;
   result(up?`🎉 ¡Nueva arena: ${L.name}!`:down?`⬇️ Bajas a ${L.name}`:won?'¡Victoria!':'Derrota','',(next?`${L.icon} ${cups} / ${next.cups} para ${next.name}`:`👑 ${cups} copas`)+(rank.streak>1?` · 🔥 Racha de ${rank.streak}`:''),'Otra batalla');
   const el=$('endstars');el.classList.add('cupcount');el.textContent=`🏆 ${before}`;
-  $('endstreak').innerHTML=`<div class="pbar"><i style="width:${pct(up?L.cups:down?next.cups:before)}%"></i></div>`+(ready?`<p>🎁 Tienes ${ready} cofre${ready>1?'s':''} en el camino</p>`:'');
+  $('endstreak').innerHTML=`<div class="pbar"><i style="width:${pct(up?L.cups:down?next.cups:before)}%"></i></div>`+`<p>⭐ +${liga.res.st}${liga.res.extra?' (incluye +15 por la primera victoria del día)':''}</p>`+(ready?`<p>🎁 Tienes ${ready} cofre${ready>1?'s':''} en el camino</p>`:'');
   const t0=performance.now(),tick=()=>{const u=Math.min(1,(performance.now()-t0)/1300);el.textContent=`🏆 ${Math.round(before+d*u)}  (${d>=0?'+':''}${d})`;if(u<1)requestAnimationFrame(tick)};
   setTimeout(()=>{const bar=$('endstreak').querySelector('.pbar i');if(bar)bar.style.width=pct(cups)+'%';tick()},250);
 }

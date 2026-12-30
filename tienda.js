@@ -2,7 +2,16 @@
    Lo equipado viaja con el aspecto del jugador (look.eq), así lo ven también los demás en la sala. */
 (()=>{
 const KEY='pruebas-voley-equipo',LOGOKEY='pruebas-voley-logo';
-const read=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}};
+/* precios en estrellas (clave = pestaña + número) y lo que se gana por méritos (copas necesarias) */
+const PRECIO={comp4:40,comp5:40,as1:80,as4:80,aa1:80,aa4:80,fr3:100,fr4:100,gest2:150,gest3:150,gest8:150,comp1:220,gest1:250,gest6:250,comp3:400,comp2:500};
+const MERITO={fr1:700,fr2:1200,bg1:300,bg2:1200};
+const has=k=>typeof rank==='undefined'||(MERITO[k]?Math.max(rank.cups,rank.best)>=MERITO[k]:!PRECIO[k]||(rank.own||[]).includes(k));
+// lo que no se tiene no se puede llevar puesto
+const read=()=>{let e={};try{e=JSON.parse(localStorage.getItem(KEY))||{}}catch(x){}
+  for(const k of['as','aa','fr','bg'])if(e[k]&&!has(k+e[k]))delete e[k];
+  if(e.ea&&!has('gest'+e.ea))delete e.ea;for(const k of['e1','e2'])if(e[k]&&!has('gest'+e[k]))e[k]=11; // el hueco vuelve a la de serie
+  if(e.co&&!has('comp1'))delete e.co;if(e.ch&&!has('comp2'))delete e.ch;if(e.kt&&!has('comp3'))delete e.kt;if(e.kn&&!has('comp'+(e.kn+3)))delete e.kn;
+  return e};
 const RAR={C:['Común','#5aa9ff'],R:['Rara','#4fd17a'],E:['Épica','#b377ff'],L:['Legendaria','#ffc93c']};
 /* [id, nombre, rareza, cómo se consigue]. «tienda» = se compra; lo demás se gana jugando. Sin precios todavía */
 const SHOP='Se compra en la tienda';
@@ -578,24 +587,23 @@ const noneShot=()=>{const c=canvas(200,200),g=c.getContext('2d');g.strokeStyle='
 const shotPic=id=>shots.key&&shots[id]?pic(i=>i.src=shots[id]):null;
 
 /* ---------- la tienda ----------
-   En pruebas todo está desbloqueado. «Ejemplo de compra» enseña cómo sería comprar, con estrellas y precios
-   inventados que solo viven mientras la página está abierta: no gasta ni bloquea nada */
+   Se compra con las estrellas ganadas en la carrera. Lo comprado queda en rank.own y viaja con la cuenta */
 const SHOPTABS=[['gest','🎉','Gestos'],['as','🏐','Saque'],['aa','💥','Ataque'],['comp','👑','Extras'],['fr','🛡️','Marcos']];
-const PRICE={C:150,R:300,E:600,L:1200};
 const DESC={gest:{1:'Corres al columpio del parque, te sientas y te meces.',2:'Sales volando con los brazos abiertos.',3:'Un buen bocado para celebrarlo.',8:'Toca la flauta sin flauta, a ritmo de pies.',6:'El baile de los puños, con todo su ritmo.'},
   as:'Tu saque potente deja este rastro.',aa:'Tus remates fuertes salen con este color.',comp:'Brilla sobre cualquier peinado.',fr:'Rodea tu logo en el carnet y en la sala.'};
-let tab='gest',look_=null,demo=true,wallet=2000,picking=false;const bought=new Set();
-const stars=()=>demo?wallet:(typeof rank!=='undefined'?rank.stars:0);
+let tab='gest',look_=null,picking=false;
+const stars=()=>typeof rank!=='undefined'?rank.stars:0;
 const shopList=()=>tab==='as'||tab==='aa'?AURAS[tab].map(([id,n,r,c])=>({id,n,r,c}))
   :tab==='gest'?[6,8,1,2,3].map(id=>{const g=GEST.find(x=>x[0]===id);return{id,n:g[1],r:g[2]}})
   :tab==='comp'?[{id:2,n:'Chándal original Cabezo',r:'L'},{id:3,n:'Camiseta de entrenamiento KBZO',r:'E'},{id:1,n:'Corona del King',r:'L'},{id:4,n:'Rodilleras blancas',r:'R'},{id:5,n:'Sin rodilleras',r:'R'}]:FR.filter(f=>f[3]===SHOP).map(([id,n,r])=>({id,n,r}));
-const compKey=x=>x.id===2?'ch':x.id===3?'kt':x.id>3?'kn':'co',compVal=x=>x.id===4?1:x.id===5?2:1,key_=x=>tab+x.id,owned=x=>!demo||bought.has(key_(x));
+const compKey=x=>x.id===2?'ch':x.id===3?'kt':x.id>3?'kn':'co',compVal=x=>x.id===4?1:x.id===5?2:1,key_=x=>tab+x.id,owned=x=>has(key_(x));
+function goShop(k){const m=/^([a-z]+)(\d+)$/.exec(k);tab=m[1];look_=+m[2];picking=false;screen('shop')}
 const equipped=x=>{const e=read();return tab==='gest'?[e.ea,e.e1,e.e2].includes(x.id):tab==='comp'?e[compKey(x)]===compVal(x):e[tab]===x.id};
 const thumb=x=>tab==='gest'?shotPic(x.id):tab==='comp'?shotPic(x.id===2?'pro':x.id===3?'shirt':x.id===4?'kn1':x.id===5?'kn2':'crown'):x.c?dot(x.c,tab==='aa'):pic(i=>badge(logoNow(),x.id,u=>i.src=u));
 const art=x=>{const d=document.createElement('span');d.className='art';d.style.setProperty('--c',RAR[x.r][1]);const p=thumb(x);if(p)d.append(p);return d};
 function card(x){
   const b=document.createElement('button');b.type='button';b.className='prod'+(x.id===look_?' on':'');b.setAttribute('aria-pressed',x.id===look_);b.style.setProperty('--c',RAR[x.r][1]);
-  b.innerHTML=`<small>${RAR[x.r][0]}</small><span>${x.n}</span><b class="tag ${equipped(x)&&owned(x)?'eq':owned(x)?'own':''}">${!owned(x)?'★ '+PRICE[x.r]:equipped(x)?'✓ Puesto':'En tu inventario'}</b>`;
+  b.innerHTML=`<small>${RAR[x.r][0]}</small><span>${x.n}</span><b class="tag ${equipped(x)&&owned(x)?'eq':owned(x)?'own':''}">${!owned(x)?'★ '+PRECIO[key_(x)]:equipped(x)?'✓ Puesto':'En tu inventario'}</b>`;
   b.querySelector('small').after(art(x));b.onclick=()=>{look_=x.id;picking=false;drawShopTab()};return b;
 }
 function wear(x,slot_){
@@ -609,9 +617,9 @@ function sheet(html,buttons){
   d.onclick=e=>{if(e.target===d)d.remove()};document.body.append(d);return d;
 }
 function buy(x){
-  const price=PRICE[x.r],ok=wallet>=price;
-  const d=sheet(`<small style="color:${RAR[x.r][1]}">${RAR[x.r][0]}</small><h3>${x.n}</h3><dl><dt>Precio</dt><dd>⭐ ${price}</dd><dt>Tienes</dt><dd>⭐ ${wallet}</dd><dt>${ok?'Te quedarán':'Te faltan'}</dt><dd>⭐ ${Math.abs(wallet-price)}</dd></dl><p>${ok?'Ejemplo: no se gasta nada de verdad.':'Las estrellas se consiguen jugando.'}</p>`,
-    [[ok?'Comprar por ⭐ '+price:'No te llega',ok?'yes':'no',ok?()=>{wallet-=price;bought.add(key_(x));drawShopTab();done(x)}:null],['Cancelar','soft',()=>{}]]);
+  const price=PRECIO[key_(x)],wallet=stars(),ok=wallet>=price;
+  const d=sheet(`<small style="color:${RAR[x.r][1]}">${RAR[x.r][0]}</small><h3>${x.n}</h3><dl><dt>Precio</dt><dd>⭐ ${price}</dd><dt>Tienes</dt><dd>⭐ ${wallet}</dd><dt>${ok?'Te quedarán':'Te faltan'}</dt><dd>⭐ ${Math.abs(wallet-price)}</dd></dl><p>${ok?'Se guarda para siempre.':'Las estrellas se consiguen jugando partidos de la carrera.'}</p>`,
+    [[ok?'Comprar por ⭐ '+price:'No te llega',ok?'yes':'no',ok?()=>{if(owned(x)||rank.stars<price)return;rank.stars-=price;(rank.own||(rank.own=[])).push(key_(x));keep();$('cups').textContent=`🏆 ${rank.cups}  ⭐ ${rank.stars}`;synced();drawShopTab();done(x)}:null],['Cancelar','soft',()=>{}]]);
   d.querySelector('h3').before(art(x));
 }
 function done(x){
@@ -628,7 +636,6 @@ function drawShopTab(){
   const list=shopList();if(!list.some(x=>x.id===look_))look_=list[0].id;
   const x=list.find(q=>q.id===look_),box=$('shopview');
   $('wallet').textContent='⭐ '+stars();
-  $('demo').textContent=demo?'Ejemplo de compra: SÍ':'Ejemplo de compra: NO';$('demo').setAttribute('aria-pressed',demo);
   $('hot').hidden=tab!=='gest';$('hotart').replaceChildren(shots.key&&shots[6]?pic(i=>i.src=shots[6]):'');
   $('shopitems').replaceChildren(...list.map(card));
   $('pname').textContent=x.n;$('prar').textContent=RAR[x.r][0];$('prar').style.background=RAR[x.r][1];
@@ -637,7 +644,7 @@ function drawShopTab(){
   if(picking&&tab==='gest'){act.className='pact slots3';act.replaceChildren(...[['ea','Saque directo'],['e1','Punto 1'],['e2','Punto 2']].map(([k,n])=>{const b=document.createElement('button');b.type='button';const now=read()[k];
     b.innerHTML=`<small>Ponerlo en</small>${n}${now===x.id?' ✓':''}`;b.onclick=()=>wear(x,k);return b}))}
   else{const b=document.createElement('button');b.type='button';act.className='pact';
-    if(!owned(x)){b.textContent='Comprar · ⭐ '+PRICE[x.r];b.className='yes';b.onclick=()=>buy(x)}
+    if(!owned(x)){b.textContent='Comprar · ⭐ '+PRECIO[key_(x)];b.className='yes';b.onclick=()=>buy(x)}
     else{b.className=equipped(x)&&tab!=='gest'?'soft':'yes';b.textContent=tab==='gest'?(equipped(x)?'✓ Puesto · cambiar hueco':'Equipar'):equipped(x)?'✓ Puesto · quitar':'Equipar';
       b.onclick=()=>{if(tab==='gest'){picking=true;drawShopTab()}else wear(x)}}
     act.replaceChildren(b)}
@@ -646,14 +653,12 @@ function drawShopTab(){
 }
 const sec=document.querySelector('[data-name=shop]');
 sec.innerHTML=`<div class="shop"><header><h2>Tienda</h2><b id="wallet"></b></header>
-  <button type="button" id="demo"></button>
   <button type="button" id="hot"><span id="hotart"></span><span><small>★ Destacado · Legendario</small>El pasito de Jamal</span><em>Ver ›</em></button>
   <div class="cats" id="shoptabs">${SHOPTABS.map(([id,ic,n])=>`<button type="button" data-t="${id}"><i>${ic}</i>${n}</button>`).join('')}</div>
   <div class="look"><div class="stagebox" id="shopview"></div>
   <div class="pinfo"><div><b id="pname"></b><span id="prar"></span></div><p id="pdesc"></p><div id="pact" class="pact"></div></div></div>
   <div class="prods" id="shopitems"></div></div>`;
 for(const b of $('shoptabs').children)b.onclick=()=>{tab=b.dataset.t;look_=null;picking=false;drawShopTab()};
-$('demo').onclick=()=>{demo=!demo;picking=false;drawShopTab()};
 $('hot').onclick=()=>{tab='gest';look_=6;picking=false;drawShopTab();$('shopview').scrollIntoView({block:'start',behavior:'smooth'})};
 
 /* «Tu jugador»: celebraciones y complementos */
@@ -673,7 +678,7 @@ function drawGest(){
   for(const b of box.querySelectorAll('[data-m]'))b.onclick=()=>{if(b.dataset.m==='rn')put_('rn',1);else{const e2=read();if(!e2.e1&&!e2.e2){put_('e1',12);put_('e2',14)}put_('rn',0);slot='e1'}synced();drawGest()};
   for(const b of box.querySelectorAll('[data-s]'))b.onclick=()=>{slot=b.dataset.s;peek=slotValue(slot);drawGest()};
   const now=slotValue(slot);
-  box.querySelector('.items').replaceChildren(...GEST.filter(g=>(slot!=='ea'||g[0]!==20)&&(g[0]!==7||ape())).map(([id,n,r])=>item(n,r,id===now,()=>{peek=id;equip(slot,id);drawGest()},id===7?'Solo tu gorila':id<9?'De la tienda':'',shotPic(id))));
+  box.querySelector('.items').replaceChildren(...GEST.filter(g=>(slot!=='ea'||g[0]!==20)&&(g[0]!==7||ape())).map(([id,n,r])=>item(n,r,id===now,()=>{if(!has('gest'+id))return goShop('gest'+id);peek=id;equip(slot,id);drawGest()},!has('gest'+id)?'🔒 ★ '+PRECIO['gest'+id]:id===7?'Solo tu gorila':PRECIO['gest'+id]?'Tuya':'',shotPic(id))));
   show({box:box.querySelector('.stagebox'),mode:'gest',id:peek||now||0});
   needShots(()=>{if($('chartabs').querySelector('[data-t=gest]').classList.contains('on'))drawGest()});
 }
@@ -682,22 +687,22 @@ const showing=t=>$('chartabs').querySelector('[data-t='+t+']').classList.contain
 function section(t,rows,view_,draw){
   const box=$(t),again=()=>{if(showing(t))draw()};
   box.innerHTML='<div class="look"><div class="stagebox"></div></div>'+rows.map(r=>`<p class="shopnote">${r[0]}</p><div class="items"></div>`).join('');
-  box.querySelectorAll('.items').forEach((el,i)=>el.append(...rows[i][1].map(([n,r,on,go,note,img])=>item(n,r,on,()=>{go();draw()},note,shotPic(img)))));
+  box.querySelectorAll('.items').forEach((el,i)=>el.append(...rows[i][1].map(([n,r,on,go,note,img,k])=>k&&!has(k)?item(n,r,false,()=>goShop(k),'🔒 ★ '+PRECIO[k],shotPic(img)):item(n,r,on,()=>{go();draw()},note,shotPic(img)))));
   show({box:box.querySelector('.stagebox'),...view_});
   needShots(()=>{suitShots(again);again()});if(shots.key!==undefined)suitShots(again);
 }
 function drawComp(){
   const on=!!read().co;
-  section('comp',[['En la cabeza',[['Sin complemento','C',!on,()=>equip('co',0),'','none'],['Corona del King','L',on,()=>equip('co',1),'De la tienda','crown']]]],{mode:'crown',id:+on},drawComp);
+  section('comp',[['En la cabeza',[['Sin complemento','C',!on,()=>equip('co',0),'','none'],['Corona del King','L',on,()=>equip('co',1),'Tuya','crown','comp1']]]],{mode:'crown',id:+on},drawComp);
 }
 function drawChand(){
   const ch=read().ch===1;
-  section('chand',[['Chándal, para la calle',[['De serie','C',!ch,()=>equip('ch',0),'','serie'],['Original Cabezo','L',ch,()=>equip('ch',1),'De la tienda','pro']]]],{mode:'suit',id:+ch},drawChand);
+  section('chand',[['Chándal, para la calle',[['De serie','C',!ch,()=>equip('ch',0),'','serie'],['Original Cabezo','L',ch,()=>equip('ch',1),'Tuyo','pro','comp2']]]],{mode:'suit',id:+ch},drawChand);
 }
 function drawEquip(){
   const e=read(),kt=e.kt===1,kn=e.kn|0;
-  section('equip',[['Camiseta, para el pabellón',[['De tu equipo','C',!kt,()=>equip('kt',0),'','kit'],['Camiseta de entrenamiento KBZO','E',kt,()=>equip('kt',1),'De la tienda','shirt']]],
-    ['Rodilleras',[['Negras','C',!kn,()=>equip('kn',0),'','kn0'],['Blancas','R',kn===1,()=>equip('kn',1),'De la tienda','kn1'],['Sin rodilleras','R',kn===2,()=>equip('kn',2),'De la tienda','kn2']]]],{mode:'kit',id:+kt},drawEquip);
+  section('equip',[['Camiseta, para el pabellón',[['De tu equipo','C',!kt,()=>equip('kt',0),'','kit'],['Camiseta de entrenamiento KBZO','E',kt,()=>equip('kt',1),'Tuya','shirt','comp3']]],
+    ['Rodilleras',[['Negras','C',!kn,()=>equip('kn',0),'','kn0'],['Blancas','R',kn===1,()=>equip('kn',1),'Tuyas','kn1','comp4'],['Sin rodilleras','R',kn===2,()=>equip('kn',2),'Tuyo','kn2','comp5']]]],{mode:'kit',id:+kt},drawEquip);
 }
 function charPanel(t){if(t==='gest'){peek=null;drawGest()}else if(t==='comp')drawComp();else if(t==='chand')drawChand();else if(t==='equip')drawEquip()}
 const enter=()=>{if($('menu').dataset.screen==='shop')drawShopTab()};
@@ -723,8 +728,8 @@ function carnet(d,after){
     const e=read(),top=panel.scrollTop;panel.hidden=!open;
     for(const b of ed.querySelectorAll('[data-c]'))b.classList.toggle('on',b.dataset.c===open);
     if(open==='lg')panel.replaceChildren(h4('Logo'),grid('round',window.LOGOS?LOGOS.names.map((n,i)=>{const b=tile('lg',`<img alt=""><span>${n}</span>`,logoNow()===i,'C',()=>choose('lg',i));b.querySelector('img').src=LOGOS.url(i);return b}).filter((b,i)=>i!==6||apeMine()):[]),
-      h4('Marco'),grid('round',FR.map(([id,n,r,how])=>{const b=tile('lg',`<img alt=""><span>${n}</span><small>${how}</small>`,(e.fr|0)===id,r,()=>choose('fr',id));badge(logoNow(),id,u=>b.querySelector('img').src=u);return b})));
-    else if(open==='bg')panel.replaceChildren(grid('cards',BG.filter(x=>x[0]!==3||apeMine()).map(([id,n,r,how])=>tile('bgt',`<span class="mini" style="${id?`background-image:url(${bg(id)})`:''}"><u></u><u></u></span><b>${n}</b><small>${how}</small>`,(e.bg|0)===id,r,()=>choose('bg',id)))));
+      h4('Marco'),grid('round',FR.map(([id,n,r,how])=>{const ok=has('fr'+id),b=tile('lg',`<img alt=""><span>${ok?'':'🔒 '}${n}</span><small>${!ok&&PRECIO['fr'+id]?'Tienda · ★ '+PRECIO['fr'+id]:how}</small>`,(e.fr|0)===id,r,()=>{if(ok)choose('fr',id);else if(PRECIO['fr'+id]){d.remove();goShop('fr'+id)}});badge(logoNow(),id,u=>b.querySelector('img').src=u);return b})));
+    else if(open==='bg')panel.replaceChildren(grid('cards',BG.filter(x=>x[0]!==3||apeMine()).map(([id,n,r,how])=>tile('bgt',`<span class="mini" style="${id?`background-image:url(${bg(id)})`:''}"><u></u><u></u></span><b>${has('bg'+id)?'':'🔒 '}${n}</b><small>${how}</small>`,(e.bg|0)===id,r,()=>{if(has('bg'+id))choose('bg',id)}))));
     else if(open==='ti'){const st=stats();panel.replaceChildren(grid('list',[...TI].sort((a,b)=>done_(b)-done_(a)).map(t=>{const[id,n,r,how,need,get]=t,ok=done_(t),on=(e.ti|0)===id,have=need?Math.min(need,get(st)|0):0;
       const b=tile('tit'+(ok?'':' locked'),`<span class="pill">${ok?'':'🔒 '}${n}</span><small>${how}</small>${need&&!ok?`<span class="bar"><i style="width:${have/need*100}%"></i></span><em>${have}/${need}</em>`:`<em>${on?'✓ Puesto':ok&&need?'Conseguido':''}</em>`}`,on,r,()=>{if(ok||on)choose('ti',id)});b.disabled=!ok&&!on;return b})))}
     panel.scrollTop=top;
@@ -752,5 +757,5 @@ function lobby(btn,lg,eq){
   if(e.ti){const s=document.createElement('small');s.textContent=title(e.ti,'');s.style.cssText='display:inline-block;margin-left:7px;padding:2px 7px;border-radius:9px;background:#ffd34d;color:#14213d;font:900 9px system-ui;text-transform:uppercase;vertical-align:middle;text-shadow:none';btn.append(s)}
   if(e.fr){const im=btn.querySelector('img')||btn.insertBefore(new Image(),btn.firstChild);im.alt='';im.style.cssText='width:34px;height:34px;vertical-align:middle;margin-right:7px';badge(lg|0,e.fr,src=>im.src=src)}
 }
-window.TIENDA={tally,mine,title,badge,bg,crown,play,game,stop,lobby,carnet,charPanel,equip,AURAS};
+window.TIENDA={tally,mine,title,badge,bg,crown,play,game,stop,lobby,carnet,charPanel,equip,AURAS,has,goShop,PRECIO};
 })();
