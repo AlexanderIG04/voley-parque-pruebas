@@ -16,7 +16,7 @@ const info=d=>{const o=(k,def)=>{try{return JSON.parse(d[k])||def}catch(e){retur
 const progress=d=>{const i=info(d);return!!(i.cups||i.stars||i.story||d['-cara'])}; // el nombre de invitado no cuenta como progreso
 const call=async(body,keepalive)=>{const r=await fetch(URL_,{method:'POST',body:JSON.stringify(body),keepalive}),j=await r.json();j.status=r.status;return j};
 const inMenu=()=>['home','settings'].includes($('menu').dataset.screen)&&$('menu').style.display!=='none'&&!net.on;
-const apply=(data,rev)=>{for(const k of KEYS)set(P+k,data[k]??null);meta.rev=rev;meta.hash=sig(data);keepMeta();location.reload()};
+const apply=async(data,rev)=>{if(window.clubMerge)await clubMerge(data['-yo']);for(const k of KEYS)set(P+k,data[k]??null);meta.rev=rev;meta.hash=sig(data);keepMeta();location.reload()};
 
 const css=document.createElement('style');css.textContent=`
 #acc{display:flex;flex-direction:column;gap:8px;background:#0006;border:2px solid #6cc6ff;border-radius:14px;padding:12px;text-align:left;font-size:13px}
@@ -286,7 +286,7 @@ function draw(){
   queueMicrotask(thanks);
   drawShop();
   const who=meta&&meta.nick||guest;chip.innerHTML=`<i>${face()}</i><b>${esc(who)}</b>`;chip.setAttribute('aria-label','Tu ficha de jugador: '+who);chip.classList.remove('framed');framed(chip);
-  const name=meta&&meta.nick||guest;if($('n0').value!==name){$('n0').value=name;$('n0').dispatchEvent(new Event('input'))}
+  const name=meta&&meta.nick||guest;if($('n0').value!==name){$('n0').value=name;$('n0').dispatchEvent(new Event('input'));if(window.club)club()}
   tag.innerHTML=meta&&meta.nick?`<b>${esc(meta.nick)}</b>`:`<b>${esc(guest)}</b><small>${meta?'Elige tu nombre de usuario ›':'Entra para tener tu nombre ›'}</small>`;
   if(window.LOGOS)tag.insertAdjacentHTML('afterbegin',`<img src="${LOGOS.url(+myLogo())}" alt="" style="width:34px;height:34px;vertical-align:middle;margin-right:6px">`);
   if(window.LOGOS&&window.TIENDA&&TIENDA.mine().fr){tag.querySelector('img').style.width=tag.querySelector('img').style.height='46px';framed(tag)}
@@ -320,7 +320,7 @@ function google_(){
 // segundo paso para borrar: hay que escribir la palabra
 function confirmDelete(){
   ask('Último paso','Escribe BORRAR para eliminar tu cuenta para siempre.',[['No, volver','',()=>{}],['Borrar mi cuenta para siempre','',async()=>{
-    try{const r=await call({op:'delete',token:meta.token});if(!r.ok)throw 0;meta=null;manage=false;keepMeta();msg='Cuenta borrada.'}catch(e){msg='No se ha podido borrar. Prueba con conexión.'}draw()},'red']]);
+    try{const r=await call({op:'delete',token:meta.token});if(!r.ok)throw 0;if(window.clubBye)await clubBye();meta=null;manage=false;keepMeta();msg='Cuenta borrada.'}catch(e){msg='No se ha podido borrar. Prueba con conexión.'}draw()},'red']]);
   const d=$('accask'),go=d.querySelector('button.red'),i=document.createElement('input');i.id='accword';i.setAttribute('aria-label','Escribe BORRAR');i.autocomplete='off';i.autocapitalize='characters';i.placeholder='BORRAR';
   go.disabled=true;i.oninput=()=>go.disabled=i.value.trim().toUpperCase()!=='BORRAR';d.querySelector('p').after(i);
 }

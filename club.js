@@ -9,6 +9,15 @@ export class Club{
     if(!m||!/^[0-9a-f]{16}$/.test(m.id)||!/^[0-9a-f]{32}$/.test(m.key))return json({error:'Datos no válidos'},400);
     let me=await this.db.get('p:'+m.id);
     if(me&&me.key!==m.key)return json({error:'Clave incorrecta'},403);
+    if(m.op==='bye'){ // cuenta borrada: desaparece de la lista de todos
+      if(me)await this.drop(m.id,me);return json({ok:true})}
+    if(m.op==='merge'){ // al entrar en una cuenta, lo que se hizo de invitado en ese móvil pasa a la cuenta
+      const o=m.old,old=o&&/^[0-9a-f]{16}$/.test(o.id)&&o.id!==m.id&&await this.db.get('p:'+o.id);
+      if(!me||!old||old.key!==o.key)return json({ok:false});
+      for(const id of old.friends){const f=id!==m.id&&await this.db.get('p:'+id);if(!f)continue;
+        if(!me.friends.includes(id)&&me.friends.length<MAX)me.friends.push(id);
+        if(me.friends.includes(id)&&!f.friends.includes(m.id)){f.friends.push(m.id);await this.db.put('p:'+id,f)}}
+      await this.db.put('p:'+m.id,me);await this.drop(o.id,old);return json({ok:true})}
     if(!me){let code;do code=Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>CODE[b%CODE.length]).join('');while(await this.db.get('c:'+code));
       me={key:m.key,code,friends:[]};await this.db.put('c:'+code,m.id)}
     me.name=String(m.name||'Jugador').replace(/[<>]/g,'').slice(0,14);me.cups=Math.max(0,Math.min(100000,m.cups|0));
@@ -24,5 +33,9 @@ export class Club{
     await this.db.put('p:'+m.id,me);
     const friends=[];for(const id of me.friends){const f=await this.db.get('p:'+id);if(f)friends.push({code:f.code,name:f.name,cups:f.cups,look:f.look,logo:f.logo|0,fr:f.fr|0})}
     return json({code:me.code,friends,added});
+  }
+  async drop(id,p){
+    for(const other of p.friends){const f=await this.db.get('p:'+other);if(f){f.friends=f.friends.filter(x=>x!==id);await this.db.put('p:'+other,f)}}
+    await this.db.delete('c:'+p.code);await this.db.delete('p:'+id);
   }
 }
