@@ -670,7 +670,7 @@ body.inmenu #btns,body.inmenu #zone,body.inmenu #pausebtn,body.inmenu #score,bod
 <div id="newver" role="alertdialog" aria-modal="true" aria-labelledby="newtitle" hidden><div><h3 id="newtitle">🆕 ¡Hay una versión nueva!</h3><p id="newtext"></p><button type="button" class="big" id="newgo">Actualizar ahora</button></div></div>
 <script>
 const $=id=>document.getElementById(id);
-const VERSION=140; // igual que en sw.js; se enseña como 1.61
+const VERSION=141; // igual que en sw.js; se enseña como 1.61
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -2221,6 +2221,10 @@ function proStripes(keep,s,k){
   keep('upperarm'+s,new THREE.Mesh(stripGeo({k,leg:false,list:[-72,-58,-45,-34,-23,-12,0].map(g=>[[.17,.753,0],.09,g*Math.PI/180])},W/1.25),plain));
   put('upperarm'+s,false,sleeveBand('up',k),[.168,.2,.232,.262],W/1.25);
   for(let n=0;n<5;n++){const x=.267+n*.0095,h=.0068*(1-n/7);put('upperarm'+s,false,plain,[x,x+h],W/1.25)} // rayitas hasta el codo
+  proLeg(keep,s,k);
+}
+function proLeg(keep,s,k){ // lo del pantalón, igual en el chándal Original Cabezo y en el gorila
+  const plain=sleeveBand('plain',k),put=(bone,leg,mat,ys,w)=>keep(bone,new THREE.Mesh(stripGeo({k,leg,list:ys.map(legAt)},w),mat));
   put('upperleg'+s,true,sleeveBand('leg',k),[.345,.3,.262,.228],.07);
   for(let n=0;n<5;n++){const y=.224-n*.0085,h=.0062*(1-n/8);put((y-h>=.2?'upperleg':'lowerleg')+s,true,plain,[y,y-h],.07)} // hasta la rodilla
 }
@@ -2393,15 +2397,11 @@ function sportBody(model,bones,c,t,low,casual,marks,ref,legs,suit,eq={}){ // leg
       ball('lowerarm'+s,skin,k*.35,.753,-.012,.059);
       tube('lowerarm'+s,skin,[k*.35,.753,-.012],[k*.57,.753,0],.059,.048);
       }
-      if(legs){ // el gorila: chándal largo suyo, negro y oro, con las franjas como las del Cabezo
-        const P_=TRACKPRO.bottom,gold=mat('#ffffff'); // el mismo pantalón que el chándal Original Cabezo
-        tube('upperleg'+s,P_,[k*.09,.35,0],[k*.116,.2,.003],.096,.08);ball('upperleg'+s,P_,k*.092,.345,0,.095,1,.8,1);
-        ball('lowerleg'+s,P_,k*.116,.2,.003,.08);put('lowerleg'+s,lathe([[.07,.096],[.079,.097],[.081,.11],[.079,.13],[.076,.15],[.08,.2]]),P_,k*.116,0,-.006);
-        const at=y=>{const up=y>=.2,t=up?(.35-y)/.15:0;return[[up?.09+.026*t:.116,y,up?.003*t:.003],up?.096-.016*t+.001:.081-(.2-y)*.1]};
-        const strip=(bone,ys,m)=>keep(bone,new THREE.Mesh(stripGeo({k,leg:true,list:ys.map(at)},.07),m));
-        strip('upperleg'+s,[.345,.3,.262,.228],sleeveBand('leg',k));
-        keep('hips',new THREE.Mesh(stripGeo({k,leg:true,list:[[.071,.416,.097],[.074,.39,.1],[.082,.367,.101],[.09,.345,.0975]].map(([x,y,r])=>[[x,y,0],r])},.07),gold)); // arranca en la cintura
-        for(let n=0;n<4;n++){const y=.222-n*.0062,h=.0038*(1-n/10);strip('upperleg'+s,[y,y-h],gold)}
+      if(legs){ // el gorila: el mismo pantalón que el chándal Original Cabezo, pieza a pieza
+        const P_=TRACKPRO.bottom;
+        tube('upperleg'+s,P_,[k*.09,.345,0],[k*.116,.2,.003],.094,.076);ball('lowerleg'+s,P_,k*.116,.198,.004,.076);
+        put('lowerleg'+s,lathe([[.063,.094],[.0685,.095],[.0695,.112],[.069,.135],[.075,.2]]),P_,k*.116,0,-.009);
+        proLeg(keep,s,k);
         continue}
       // pantalón corto que acaba bien por encima de la rodilla, con las perneras separadas; debajo se ve la pierna
       tube('upperleg'+s,K.short,[k*.09,.345,0],[k*.113,.262,.002],.092,.081);
@@ -2416,8 +2416,8 @@ function sportBody(model,bones,c,t,low,casual,marks,ref,legs,suit,eq={}){ // leg
       put('lowerleg'+s,lathe([[.043,.1],[.051,.124],[.056,.146],[.055,.168],[.052,.192]]),skin,k*.116,0,-.005); // gemelo
       put('lowerleg'+s,lathe([[.049,.068],[.047,.096],[.0555,.12],[.0585,.133],[.055,.136]]),'#f8f8f6',k*.116,0,-.008); // calcetín
     }
-    if(legs){shoes('#f6f7f9','#aeb5c2','#98a0af',0,true);for(const[q,k]of[['l',1],['r',-1]])tube('foot'+q,TRACKPRO.bottom,[k*.117,.06,-.016],[k*.116,.125,-.008],.05,.054);
-      put('hips',new THREE.CylinderGeometry(.164,.166,.05,40,1,true),TRACKPRO.accent,0,.427,0,1.05,1,.93)} // el elástico de la cintura
+    if(legs){shoes('#f6f7f9','#aeb5c2','#98a0af',0,true);for(const[q,k]of[['l',1],['r',-1]])tube('foot'+q,TRACKPRO.bottom,[k*.116,.06,-.018],[k*.116,.118,-.01],.046,.05);
+      put('hips',new THREE.CylinderGeometry(.164,.166,.055,40,1,true),TRACKPRO.accent,0,.427,0,1.05,1,.93)} // el elástico de la cintura
     else{hands();shoes(K.shoe,undefined,K.a,'#c99255')} // suela de caramelo en el pabellón
   }
   for(const{bone,m,list}of bins.values()){
