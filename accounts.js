@@ -95,7 +95,7 @@ export class Accounts{
     const all=[...(await this.db.list({prefix:'u:'})).values()],day=today(),week=new Date(Date.now()-6*864e5).toISOString().slice(0,10);
     return json({total:all.length,today:all.filter(u=>u.days.includes(day)).length,week:all.filter(u=>u.days.some(d=>d>=week)).length,
       new7:all.filter(u=>u.created>Date.now()-7*864e5).length,games:all.reduce((n,u)=>n+u.games,0),
-      players:all.sort((a,b)=>b.last-a.last).slice(0,200).map(u=>{const nick=u.nick||'';let cups=0;try{cups=JSON.parse(u.data['-liga']).cups}catch(e){}const lg=u.data&&/^[0-5]$/.test(u.data['-logo'])?+u.data['-logo']:null;
+      players:all.sort((a,b)=>b.last-a.last).slice(0,200).map(u=>{const nick=u.nick||'';let cups=0;try{cups=JSON.parse(u.data['-liga']).cups}catch(e){}const lg=u.data&&/^[0-6]$/.test(u.data['-logo'])?+u.data['-logo']:null;
         return{id:u.id,nick,logo:lg,email:u.email,cups,games:u.games,days:u.days.length,last:u.last,created:u.created}})});
   }
 }

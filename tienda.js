@@ -9,7 +9,9 @@ const SHOP='Se compra en la tienda';
 const AURAS={as:[[1,'Sombra','L','#1a1020'],[2,'Verde esmeralda','R','#14d73c'],[3,'Turquesa','R','#00afff'],[4,'Lila','C','#c36eff']],
   aa:[[1,'Rojo sombra','L','#eb0a1e'],[2,'Verde esmeralda','R','#14d73c'],[3,'Turquesa','R','#00afff'],[4,'Naranja','C','#ff6900']]};
 const FR=[[0,'Estándar','C','De serie'],[1,'Cadena del columpio','R','Llega a Parque de noche'],[2,'Neón','E','Llega a la Liga de Campeones'],[3,'Colmillos del jabalí','L',SHOP],[4,'Del King','L',SHOP]];
-const BG=[[0,'Sin fondo','C','De serie'],[1,'Atardecer en el columpio','E','Llega a Parque de tarde'],[2,'Final de Campeones','L','Llega a la Liga de Campeones']];
+const BG=[[0,'Sin fondo','C','De serie'],[1,'Atardecer en el columpio','E','Llega a Parque de tarde'],[2,'Final de Campeones','L','Llega a la Liga de Campeones'],[3,'Oro del As','L','Con tu código']];
+// lo del gorila (logo 6 y fondo 3) solo se ofrece a quien lo tiene desbloqueado
+const apeMine=()=>typeof premium!=='undefined'&&premium;
 /* títulos: [id, nombre, rareza, cómo se consigue, meta, contador]. El contador sale de lo jugado en este móvil */
 const TI=[[0,'El de serie','C','De serie'],
   [5,'Primer saque','C','Gana tu primer partido',1,s=>s.w],
@@ -94,6 +96,11 @@ function bg(id){
   if(id===1){sky('#2c2150','#6d3358','#a2503f');glow(w*.82,h*.34,230,'#ffc27a66');
     g.globalAlpha=.3;g.strokeStyle='#160c22';g.lineCap='round';g.lineWidth=10;g.beginPath();g.moveTo(w*.6,h);g.lineTo(w*.66,h*.36);g.lineTo(w*.95,h*.36);g.lineTo(w*1.01,h);g.stroke();
     g.lineWidth=4;g.beginPath();for(const u of[.74,.86]){g.moveTo(w*u,h*.36);g.lineTo(w*u,h*.72)}g.stroke();g.fillStyle='#160c22';g.fillRect(w*.73,h*.72,w*.14,12);g.globalAlpha=1}
+  else if(id===3){sky('#1b1a22','#07070b');glow(w*.8,h*.3,420,'#ffc83c38');
+    const gold=g.createLinearGradient(0,0,w,h);gold.addColorStop(0,'#fff0a0');gold.addColorStop(.5,'#ffcf2e');gold.addColorStop(1,'#c98a08');
+    g.save();g.translate(752,-40);g.rotate(.36);g.globalAlpha=.55;g.fillStyle=gold;g.fillRect(0,0,84,780);for(const[x,wd]of[[100,13],[124,9],[143,6],[159,4]])g.fillRect(x,0,wd,780);g.restore();
+    for(let k=0;k<40;k++){g.fillStyle=k%3?'#ffcf2e73':'#ffffff38';g.beginPath();g.arc(rnd(k)*w,rnd(k+9)*h,1+rnd(k+3)*2.4,0,7);g.fill()}
+    g.strokeStyle=gold;g.lineWidth=5;const r=32,x=13,y=13,W=w-26,H=h-26;g.beginPath();g.moveTo(x+r,y);g.arcTo(x+W,y,x+W,y+H,r);g.arcTo(x+W,y+H,x,y+H,r);g.arcTo(x,y+H,x,y,r);g.arcTo(x,y,x+W,y,r);g.closePath();g.stroke()}
   else{sky('#14204a','#0d1433','#0a0e22');glow(w*.8,0,420,'#c9a2463d');g.save();g.translate(w*.8,-40);
     for(let k=0;k<9;k++){const a=.5+k*.27;g.fillStyle='#e8c46a0d';g.beginPath();g.moveTo(0,0);g.lineTo(Math.cos(a)*1100,Math.sin(a)*1100);g.lineTo(Math.cos(a+.11)*1100,Math.sin(a+.11)*1100);g.fill()}g.restore();
     for(let k=0;k<46;k++){g.fillStyle=k%3?'#e8c46a55':'#ffffff33';g.beginPath();g.arc(rnd(k)*w,rnd(k+9)*h,1.4+rnd(k+3)*2.2,0,7);g.fill()}
@@ -404,7 +411,7 @@ style.textContent=`[data-name=shop] .shop,#gest,#comp,#chand,#equip{display:flex
 @keyframes newt{0%{opacity:0;transform:translate(-50%,-30px) scale(.8)}8%,88%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-20px)}}
 .vslook{display:flex;justify-content:center;gap:8px;margin-top:6px}.vslook figure{margin:0;width:46%;padding:6px 2px;border-radius:12px;background:#0006 center/cover;text-align:center}.vslook img{width:44px;height:44px}.vslook figcaption{font:900 9px system-ui;color:#ffd34d;text-transform:uppercase;text-shadow:0 1px 2px #000}`;
 document.head.append(style);
-const logoNow=()=>{try{return+localStorage.getItem(LOGOKEY)||0}catch(e){return 0}};
+const logoNow=()=>{try{const n=+localStorage.getItem(LOGOKEY)||0;return n===6&&!apeMine()?0:n}catch(e){return 0}};
 const synced=()=>{if(window.cuenta&&cuenta.refresh)cuenta.refresh()};
 function equip(k,v){
   if(k==='lg'){try{localStorage.setItem(LOGOKEY,v)}catch(e){}}
@@ -697,8 +704,8 @@ new MutationObserver(enter).observe($('menu'),{attributes:true,attributeFilter:[
 
 /* carnet: al tocarlo se cambian el logo (con su marco), el fondo y el título */
 function dressCard(d){
-  const e=read(),card=d.querySelector('.carnet'),u=bg(e.bg|0),ti=card.querySelector('.titulo span'),mini=d.querySelector('#carnetlogo img');
-  card.classList.toggle('dark',!!u);card.style.background=u?`url(${u}) center/cover`:'';
+  const e=read(),card=d.querySelector('.carnet'),id=(e.bg|0)===3&&!apeMine()?0:e.bg|0,u=bg(id),ti=card.querySelector('.titulo span'),mini=d.querySelector('#carnetlogo img');
+  card.classList.toggle('dark',!!u);card.style.borderColor=id===3?'#ffcf2e':'';card.style.background=u?`url(${u}) center/cover`:'';
   if(ti){if(!ti.dataset.base)ti.dataset.base=ti.textContent;ti.textContent=title(e.ti|0,ti.dataset.base)}
   if(mini&&window.LOGOS)badge(logoNow(),e.fr|0,src=>mini.src=src);
 }
@@ -714,9 +721,9 @@ function carnet(d,after){
   function fill(){
     const e=read(),top=panel.scrollTop;panel.hidden=!open;
     for(const b of ed.querySelectorAll('[data-c]'))b.classList.toggle('on',b.dataset.c===open);
-    if(open==='lg')panel.replaceChildren(h4('Logo'),grid('round',window.LOGOS?LOGOS.names.map((n,i)=>{const b=tile('lg',`<img alt=""><span>${n}</span>`,logoNow()===i,'C',()=>choose('lg',i));b.querySelector('img').src=LOGOS.url(i);return b}):[]),
+    if(open==='lg')panel.replaceChildren(h4('Logo'),grid('round',window.LOGOS?LOGOS.names.map((n,i)=>{const b=tile('lg',`<img alt=""><span>${n}</span>`,logoNow()===i,'C',()=>choose('lg',i));b.querySelector('img').src=LOGOS.url(i);return b}).filter((b,i)=>i!==6||apeMine()):[]),
       h4('Marco'),grid('round',FR.map(([id,n,r,how])=>{const b=tile('lg',`<img alt=""><span>${n}</span><small>${how}</small>`,(e.fr|0)===id,r,()=>choose('fr',id));badge(logoNow(),id,u=>b.querySelector('img').src=u);return b})));
-    else if(open==='bg')panel.replaceChildren(grid('cards',BG.map(([id,n,r,how])=>tile('bgt',`<span class="mini" style="${id?`background-image:url(${bg(id)})`:''}"><u></u><u></u></span><b>${n}</b><small>${how}</small>`,(e.bg|0)===id,r,()=>choose('bg',id)))));
+    else if(open==='bg')panel.replaceChildren(grid('cards',BG.filter(x=>x[0]!==3||apeMine()).map(([id,n,r,how])=>tile('bgt',`<span class="mini" style="${id?`background-image:url(${bg(id)})`:''}"><u></u><u></u></span><b>${n}</b><small>${how}</small>`,(e.bg|0)===id,r,()=>choose('bg',id)))));
     else if(open==='ti'){const st=stats();panel.replaceChildren(grid('list',[...TI].sort((a,b)=>done_(b)-done_(a)).map(t=>{const[id,n,r,how,need,get]=t,ok=done_(t),on=(e.ti|0)===id,have=need?Math.min(need,get(st)|0):0;
       const b=tile('tit'+(ok?'':' locked'),`<span class="pill">${ok?'':'🔒 '}${n}</span><small>${how}</small>${need&&!ok?`<span class="bar"><i style="width:${have/need*100}%"></i></span><em>${have}/${need}</em>`:`<em>${on?'✓ Puesto':ok&&need?'Conseguido':''}</em>`}`,on,r,()=>{if(ok||on)choose('ti',id)});b.disabled=!ok&&!on;return b})))}
     panel.scrollTop=top;
