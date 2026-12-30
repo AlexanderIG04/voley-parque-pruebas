@@ -87,7 +87,7 @@ css.textContent+=`
 #ficha .carnet .code{width:auto;margin:0;padding:0;border:0;background:none;box-shadow:none;color:#14213d;font:900 4.4cqw ui-monospace,monospace;letter-spacing:.6cqw}
 .carnet ul{display:grid;grid-template-columns:repeat(4,1fr);list-style:none;margin:0;padding:2cqw 0 0;border-top:1px solid #14213d44}
 .carnet li small{display:block;font:800 2.4cqw system-ui;letter-spacing:.25cqw;color:#5a6488}.carnet li b{display:block;font:900 4.6cqw system-ui;color:#14213d;white-space:nowrap}
-#seal{position:absolute;right:2cqw;top:28.5cqw;width:23cqw;height:23cqw;transform:rotate(-14deg);mix-blend-mode:multiply;opacity:.9;pointer-events:none;animation:estampa .45s .25s cubic-bezier(.3,1.5,.6,1) backwards}
+#seal{position:absolute;right:2cqw;top:28.5cqw;width:23cqw;height:23cqw;transform:rotate(-14deg);filter:drop-shadow(0 .9cqw 1cqw #0009);border-radius:50%;pointer-events:none;animation:estampa .45s .25s cubic-bezier(.3,1.5,.6,1) backwards}
 @keyframes estampa{from{transform:rotate(-30deg) scale(2.4);opacity:0}}
 #ficha .logolink{display:block;margin:10px auto 0;padding:6px 12px;border:0;background:none;box-shadow:none;color:#c9d6ff;font:700 13px system-ui;text-decoration:underline}
 #ficha .in{display:block;width:100%;margin:10px 0 0;padding:11px;border:0;border-radius:14px;background:#ffd34d;color:#14213d;font:900 13px system-ui}`;
@@ -150,7 +150,7 @@ function demoLoop(now){
 function demoShow(box){
   if(!ball||!auras.length)return;
   if(!demo)demoSetup();
-  const d=document.createElement('div');d.className='demo';d.innerHTML=`<b>${pick[0]==='-aurasaque'?'Saque potente':'Ataque fuerte'} · ${pick[1]==='rosa'?'Rosa':pick[1]&&window.TIENDA?TIENDA.AURAS[pick[0]==='-aurasaque'?'as':'aa'][+pick[1].slice(1)-1][1]:'Clásica'}</b>`;d.prepend(demo.c);box.prepend(d);
+  const d=document.createElement('div');d.className='demo';d.innerHTML=`<b>${pick[0]==='-aurasaque'?'Saque potente':'Ataque fuerte'} · ${pick[1]==='rosa'?'Rosa':pick[1]&&window.TIENDA?(TIENDA.AURAS[pick[0]==='-aurasaque'?'as':'aa'].find(a=>a[0]===+pick[1].slice(1))||[0,'Clásica'])[1]:'Clásica'}</b>`;d.prepend(demo.c);box.prepend(d);
   if(!demo.on){demo.on=true;requestAnimationFrame(demoLoop)}
 }
 // la tienda enseña las auras con este mismo escaparate
@@ -197,9 +197,9 @@ function seal(){
   return`<svg id="seal" viewBox="0 0 200 200" role="img" aria-label="Sello de fundador: desde el principio">
   <defs><filter id="tinta" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7" result="n"/>
     <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="3" seed="3" result="m"/>
-    <feColorMatrix in="m" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -4 3.1" result="a"/><feComposite in="d" in2="a" operator="in"/></filter>
+    <feColorMatrix in="m" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2 2.6" result="a"/><feComposite in="d" in2="a" operator="in"/></filter>
     <path id="arr" d="M25 100A75 75 0 0 1 175 100"/><path id="aba" d="M14 100A86 86 0 0 0 186 100"/></defs>
-  <g filter="url(#tinta)" fill="none" stroke="#b8125f" color="#b8125f">
+  <circle cx="100" cy="100" r="99" fill="#fffaf0"/><g filter="url(#tinta)" fill="none" stroke="#b8125f" color="#b8125f">
     <circle cx="100" cy="100" r="94" stroke-width="5"/><circle cx="100" cy="100" r="68" stroke-width="2.5"/><circle cx="100" cy="100" r="30" stroke-width="3"/><path d="${ball}" stroke-width="2.5"/>
     <g fill="#b8125f" stroke="none" font-family="system-ui,sans-serif" font-weight="900">
       <text font-size="17" letter-spacing="2"><textPath href="#arr" startOffset="50%" text-anchor="middle">VOLLEY PARK</textPath></text>

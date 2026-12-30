@@ -4,7 +4,7 @@ export default function createGame(env){
 const{window,document,localStorage,location,navigator,matchMedia,addEventListener,removeEventListener,setInterval,setTimeout,clearInterval,clearTimeout,requestAnimationFrame,fetch,WebSocket,Image,innerWidth,innerHeight,devicePixelRatio,history,getComputedStyle,THREE}=env;
 
 const $=id=>document.getElementById(id);
-const VERSION=136; // igual que en sw.js; se enseña como 1.61
+const VERSION=137; // igual que en sw.js; se enseña como 1.61
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -1054,7 +1054,7 @@ const DOWN_R=[[-.3,-.95,.05],[-.15,-.95,.25]],DOWN_L=[[.3,-.95,.05],[.15,-.95,.2
 // el dab del principio: un brazo estirado en diagonal y el otro cruzado delante
 const DAB={k:.45,lean:.35,tw:-.3,turn:-.6,nod:.2,tilt:.1,l:[-2.3,1.1,0],r:[-2.0,-.75,-2.1],
   at:[[[.15,.05,1],[1,.5,.55]],[[.85,.5,.25],[.85,.5,.25]]]};
-const clapping=c=>gesture(.3,.08,[[-.35,-.65,.68],[.1+.5*c,.45,.75]],[[.35,-.65,.68],[-.1-.5*c,.45,.75]],{nod:-.05});
+const clapping=c=>gesture(.3,.08,[[-.2,-.93,.3],[.22+.5*c,.3,.85]],[[.2,-.93,.3],[-.22-.5*c,.3,.85]],{nod:-.05}); // codos pegados al cuerpo: las franjas caen rectas
 // siuuu: brazos arriba en el salto; al caer, piernas muy abiertas, brazos lanzados abajo y atrás y pecho fuera
 const SIUUP=gesture(.35,-.14,[[-.3,.95,.05],[-.18,.98,.05]],[[.3,.95,.05],[.18,.98,.05]],{nod:-.2});
 const SIUHIT=gesture(.85,-.12,[[-.62,-.72,-.3],[-.62,-.72,-.3]],[[.62,-.72,-.3],[.62,-.72,-.3]],{spread:.44,nod:-.2});
@@ -1149,13 +1149,13 @@ function linkArms(m,i){
   const n2=wr.getWorldPosition(new THREE.Vector3()).sub(low.getWorldPosition(new THREE.Vector3())).normalize();
   point3(low,wr,n2.lerp(dir,w).normalize());m.root.updateMatrixWorld(true);
 }
-const celOf=i=>S.six||inLift(i)?0:(S.cel||[])[i]|0; // celebración de la tienda (1-6) o «sin gesto» (20)
+const celOf=i=>{const g=S.six||inLift(i)?0:(S.cel||[])[i]|0;return g===1&&S.court==='hall'?0:g}; // celebración de la tienda (1-6) o «sin gesto» (20)
 // lo que ha elegido cada jugador: 1-6 tienda, 11-17 las de siempre, 20 ninguna
 function favGest(i,ace){
-  const e=lookOf(i).eq;if(!e)return 0;const ape=isApe(i),mine=g=>g===4||g===7&&!ape?11:g; // los golpes de pecho son solo del gorila
+  const e=lookOf(i).eq;if(!e)return 0;const ape=isApe(i),mine=g=>g===4||g===5||g===7&&!ape?11:g; // los golpes de pecho son solo del gorila
   if(ace)return mine(e.ea||11);
-  const list=e.rn?[11,12,13,14,15,16,17,1,2,3,5,6,8,...(ape?[7]:[])]:[e.e1,e.e2].filter(x=>x);return list.length?mine(list[Math.random()*list.length|0]):0}
-function setGest(i,g){if(g>=11&&g<=17)S.emo[i]=g-11;else if(g)S.cel[i]=g}
+  const list=e.rn?[11,12,13,14,15,16,17,1,2,3,6,8,...(ape?[7]:[])]:[e.e1,e.e2].filter(x=>x);return list.length?mine(list[Math.random()*list.length|0]):0}
+function setGest(i,g){if(g===1&&S.court==='hall')g=11;if(g>=11&&g<=17)S.emo[i]=g-11;else if(g)S.cel[i]=g}
 const moveOf=i=>inLift(i)?liftMove(i):celOf(i)?{pose:P.stand,y:0}:S.clash?clashMove(i):emoOf(i)===0?siuMove(i):emote(emoOf(i),S.t-.3);
 /* ---------- personajes KayKit: copian los gestos del muñeco oculto ---------- */
 function dress(model){ // cada personaje con su ropa original, con el sombreado de dibujo
@@ -1533,9 +1533,9 @@ const legAt=y=>{const up=y>=.2,t=up?(.345-y)/.145:(.2-y)/.115;return[[up?mixN(.0
 function trackStripes(keep,s,k,m){
   const W=.024,put=(bone,leg,list,w)=>keep(bone,new THREE.Mesh(stripGeo({k,leg,list},w),m));
   const neck=[[.07,.869],[.093,.864],[.116,.857],[.138,.85],[.158,.843]].map(([x,top])=>[[x,top-.055,0],.05]);
-  for(let g=8;g<=48;g+=10)neck.push([[.158,.723,0],.115,g*Math.PI/180]);
+  neck.push([[.158,.723,0],.118,9*Math.PI/180]); // solo hasta el hombro: de ahí en adelante la tira va con el brazo, para que no quede al aire al moverlo
   put('chest',false,neck,W);
-  put('upperarm'+s,false,[-56,-45,-34,-23,-12,0].map(g=>[[.17,.753,0],.09,g*Math.PI/180]),W/1.25);
+  put('upperarm'+s,false,[-72,-58,-45,-34,-23,-12,0].map(g=>[[.17,.753,0],.09,g*Math.PI/180]),W/1.25);
   put('upperarm'+s,false,[.168,.2,.232,.262,.292,.322,.35,.362].map(armAt),W/1.25);
   put('lowerarm'+s,false,[.338,.35,.4,.45,.515].map(armAt),W);
   put('upperleg'+s,true,[.34,.3,.262,.224,.196].map(legAt),W);
@@ -1547,10 +1547,10 @@ function proStripes(keep,s,k){
   const plain=sleeveBand('plain',k);
   // una sola pieza desde el cuello, por encima del hombro, hasta la manga
   const neck=[[.07,.869],[.093,.864],[.116,.857],[.138,.85],[.158,.843]].map(([x,top])=>[[x,top-.055,0],.05]);
-  for(let g=8;g<=48;g+=10)neck.push([[.158,.723,0],.115,g*Math.PI/180]);
+  neck.push([[.158,.723,0],.118,9*Math.PI/180]); // solo hasta el hombro: de ahí en adelante la tira va con el brazo, para que no quede al aire al moverlo
   keep('chest',new THREE.Mesh(stripGeo({k,leg:false,list:neck},W),plain));
   // y por encima de la bola del hombro, para que siga llegando al cuello con los brazos en alto
-  keep('upperarm'+s,new THREE.Mesh(stripGeo({k,leg:false,list:[-56,-45,-34,-23,-12,0].map(g=>[[.17,.753,0],.09,g*Math.PI/180])},W/1.25),plain));
+  keep('upperarm'+s,new THREE.Mesh(stripGeo({k,leg:false,list:[-72,-58,-45,-34,-23,-12,0].map(g=>[[.17,.753,0],.09,g*Math.PI/180])},W/1.25),plain));
   put('upperarm'+s,false,sleeveBand('up',k),[.168,.2,.232,.262],W/1.25);
   for(let n=0;n<5;n++){const x=.267+n*.0095,h=.0068*(1-n/7);put('upperarm'+s,false,plain,[x,x+h],W/1.25)} // rayitas hasta el codo
   put('upperleg'+s,true,sleeveBand('leg',k),[.345,.3,.262,.228],.07);
@@ -1715,7 +1715,7 @@ function sportBody(model,bones,c,t,low,casual,marks,ref,legs,suit,eq={}){ // leg
     put('spine',lathe([[.165,.36],[.162,.42],[.163,.52],[.184,.61],[.201,.69],[.193,.755],[.153,.805],[.077,.836]]),new THREE.MeshToonMaterial({map:shirt?shirtTop(model.userData.num===undefined?K.num:model.userData.num):jersey(c,t,model.userData.num),gradientMap:ramp,side:THREE.DoubleSide}),0,0,0,1,1,.82);
     ring('chest',shirt?'#80b6aa':'#ffffff',0,.832,0,.082,.015,'y');
     }
-    put('hips',lathe(legs?[[.02,.262],[.11,.278],[.16,.32],[.168,.39],[.166,.45]]:[[.02,.262],[.11,.278],[.155,.32],[.158,.39],[.148,.4]]),K.short,0,0,0,1,1,legs?.87:.83);
+    put('hips',lathe(legs?[[.02,.262],[.11,.278],[.16,.32],[.168,.39],[.166,.45]]:[[.02,.262],[.11,.278],[.155,.32],[.158,.39],[.148,.4]]),legs?TRACKPRO.bottom:K.short,0,0,0,1,1,legs?.87:.83);
     for(const[s,k]of[['l',1],['r',-1]]){
       if(!legs){
       ball('upperarm'+s,K.a,k*.17,.752,0,.089);
@@ -1726,12 +1726,12 @@ function sportBody(model,bones,c,t,low,casual,marks,ref,legs,suit,eq={}){ // leg
       tube('lowerarm'+s,skin,[k*.35,.753,-.012],[k*.57,.753,0],.059,.048);
       }
       if(legs){ // el gorila: chándal largo suyo, negro y oro, con las franjas como las del Cabezo
-        const P_='#141419',gold=mat('#e0ae35');
+        const P_=TRACKPRO.bottom,gold=mat('#ffffff'); // el mismo pantalón que el chándal Original Cabezo
         tube('upperleg'+s,P_,[k*.09,.35,0],[k*.116,.2,.003],.096,.08);ball('upperleg'+s,P_,k*.092,.345,0,.095,1,.8,1);
         ball('lowerleg'+s,P_,k*.116,.2,.003,.08);put('lowerleg'+s,lathe([[.07,.096],[.079,.097],[.081,.11],[.079,.13],[.076,.15],[.08,.2]]),P_,k*.116,0,-.006);
         const at=y=>{const up=y>=.2,t=up?(.35-y)/.15:0;return[[up?.09+.026*t:.116,y,up?.003*t:.003],up?.096-.016*t+.001:.081-(.2-y)*.1]};
         const strip=(bone,ys,m)=>keep(bone,new THREE.Mesh(stripGeo({k,leg:true,list:ys.map(at)},.07),m));
-        strip('upperleg'+s,[.345,.3,.262,.228],apeBand());
+        strip('upperleg'+s,[.345,.3,.262,.228],sleeveBand('leg',k));
         keep('hips',new THREE.Mesh(stripGeo({k,leg:true,list:[[.071,.416,.097],[.074,.39,.1],[.082,.367,.101],[.09,.345,.0975]].map(([x,y,r])=>[[x,y,0],r])},.07),gold)); // arranca en la cintura
         for(let n=0;n<4;n++){const y=.222-n*.0062,h=.0038*(1-n/10);strip('upperleg'+s,[y,y-h],gold)}
         continue}
@@ -1748,9 +1748,8 @@ function sportBody(model,bones,c,t,low,casual,marks,ref,legs,suit,eq={}){ // leg
       put('lowerleg'+s,lathe([[.043,.1],[.051,.124],[.056,.146],[.055,.168],[.052,.192]]),skin,k*.116,0,-.005); // gemelo
       put('lowerleg'+s,lathe([[.049,.068],[.047,.096],[.0555,.12],[.0585,.133],[.055,.136]]),'#f8f8f6',k*.116,0,-.008); // calcetín
     }
-    if(legs){shoes('#f6f7f9','#aeb5c2','#98a0af',0,true);for(const[q,k]of[['l',1],['r',-1]])tube('foot'+q,'#17181e',[k*.117,.06,-.016],[k*.116,.125,-.008],.05,.054);
-      put('hips',new THREE.CylinderGeometry(.164,.166,.04,40,1,true),'#e0ae35',0,.43,0,1.05,1,.93); // cintura dorada con sus cordones
-      for(const q of[-1,1]){tube('hips','#f4f5f7',[q*.012,.425,.15],[q*.026,.37,.158],.0055,.0055);ball('hips','#e0ae35',q*.026,.368,.158,.008)}}
+    if(legs){shoes('#f6f7f9','#aeb5c2','#98a0af',0,true);for(const[q,k]of[['l',1],['r',-1]])tube('foot'+q,TRACKPRO.bottom,[k*.117,.06,-.016],[k*.116,.125,-.008],.05,.054);
+      put('hips',new THREE.CylinderGeometry(.164,.166,.05,40,1,true),TRACKPRO.accent,0,.427,0,1.05,1,.93)} // el elástico de la cintura
     else{hands();shoes(K.shoe,undefined,K.a,'#c99255')} // suela de caramelo en el pabellón
   }
   for(const{bone,m,list}of bins.values()){
