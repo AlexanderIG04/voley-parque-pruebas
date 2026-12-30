@@ -670,7 +670,7 @@ body.inmenu #btns,body.inmenu #zone,body.inmenu #pausebtn,body.inmenu #score,bod
 <div id="newver" role="alertdialog" aria-modal="true" aria-labelledby="newtitle" hidden><div><h3 id="newtitle">🆕 ¡Hay una versión nueva!</h3><p id="newtext"></p><button type="button" class="big" id="newgo">Actualizar ahora</button></div></div>
 <script>
 const $=id=>document.getElementById(id);
-const VERSION=137; // igual que en sw.js; se enseña como 1.61
+const VERSION=138; // igual que en sw.js; se enseña como 1.61
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -1411,7 +1411,9 @@ const matchLevel=()=>MATCHVOL;
 function matchOut(){if(!matchBus||matchBus.context!==ac){matchBus=ac.createGain();matchBus.gain.value=matchLevel();matchBus.connect(musicBus)}return matchBus}
 function duck(hold=1.7){if(!matchBus||matchBus.context!==ac)return;const g=matchBus.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(.08,t,.04);g.setTargetAtTime(matchLevel(),t+hold,.35)}
 // los sonidos del partido viajan con el estado, así los oye también quien juega online
-function sfx(name){if(demo||!S||(net.on&&!net.host))return;S.snd=(S.snd||[]).slice(-6);S.snd.push({n:++sndN,name})}
+function sfx(name){if(demo||!S||(net.on&&!net.host))return;S.snd=(S.snd||[]).slice(-6);const last=S.snd[S.snd.length-1];sndN=Math.max(sndN,heard,last?last.n:0)+1;S.snd.push({n:sndN,name})}
+// al dejar un partido se corta en seco lo que estuviera sonando (silbato, palmas) y lo pendiente
+function hush(){if(S)S.snd=[];if(!ac)return;fxBus.disconnect();fxBus=ac.createGain();fxBus.connect(out);audioLevels()}
 function playEvents(){
   const list=S.snd;if(!list||!list.length)return;
   if(list[list.length-1].n<heard)heard=0;
@@ -4851,7 +4853,7 @@ function leaveRoom(){
   setTimeout(()=>{[...relays,tries&&tries.relay].forEach(r=>r&&r.end());for(const p of new Set([peer,tries&&tries.peer]))p&&p.destroy()},150);
 }
 function lobbyOff(){$('courtrow').hidden=false;$('lobby').hidden=true;$('online').hidden=false;netMsg('')}
-function showMenu(msg){lobbyOff();paused=true;release();netMsg(msg||'');screen('friends')}
+function showMenu(msg){hush();lobbyOff();paused=true;release();netMsg(msg||'');screen('friends')}
 // envía el estado (anfitrión) o los mandos (invitado)
 function netTick(now){
   if(!net.on||!net.started)return;
@@ -4989,11 +4991,11 @@ $('again').onclick=()=>{
 $('go').onclick=()=>playStory(...endStory);
 $('uok').onclick=unlockClose;
 $('uuse').onclick=()=>{const c=CHARS.indexOf($('uname').textContent);if(c>=0){$('chr').value=c;$('chr').dispatchEvent(new Event('change'));syncUI()}unlockClose()};
-$('bmenu').onclick=()=>screen('home');
-$('tomenu').onclick=()=>screen('home');
+$('bmenu').onclick=()=>{hush();screen('home')};
+$('tomenu').onclick=()=>{hush();screen('home')};
 $('pausebtn').onclick=()=>{if(!net.on)paused=true;release();const risk=liga&&!liga.res&&!net.on;$('quit').textContent=net.on?'Salir de la sala':risk&&liga.loss?`Abandonar (−${liga.loss} 🏆)`:'Salir al menú';$('pinfo').innerHTML=story&&!net.on?missionCard(story.cat,story.n,story.round):risk?'<p>⚠️ Si sales o cierras el juego, cuenta como derrota.</p>':'';screen('pause')};
 $('resume').onclick=()=>{release();hide();paused=false};
-$('quit').onclick=()=>{paused=true;if(net.on){leaveRoom();lobbyOff()}else if(liga&&!liga.res&&forfeit())club();screen('home')};
+$('quit').onclick=()=>{paused=true;hush();if(net.on){leaveRoom();lobbyOff()}else if(liga&&!liga.res&&forfeit())club();screen('home')};
 {const lost=forfeit();if(lost){const d=document.createElement('div');d.id='gone';d.innerHTML=`<div><h3>Partido abandonado</h3><p>Saliste sin terminar el último partido de carrera y has perdido <b>${lost} 🏆</b>.</p><button type="button" class="big">Entendido</button></div>`;d.querySelector('button').onclick=()=>d.remove();document.body.append(d);club()}}
 let prev=0,acc=0;
 let ema=16,slow=0,gfxLevel=0;
