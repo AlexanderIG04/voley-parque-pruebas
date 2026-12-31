@@ -75,8 +75,6 @@ window.TORMENTA=(()=>{
       s.dive=p.dive>0});
     // el balón mojado deja gotas en los golpes fuertes
     if(S.hard&&S.state==='play'&&t>ballTrail){drips_(b.x,b.y,b.z,2,.5,.3,.4);ballTrail=t+.025}
-    // los toldos gotean por el borde
-    if(rnd()<dt*26){const u=rnd(),e=rnd()<.5?[[1.4,3.1,-6.3],[7.2,2.4,-6.5]]:[[-6.2,2.9,-6.4],[-1.1,2.4,-6.4]];const d=drips[di=(di+1)%drips.length];Object.assign(d,{life:.8,max:.8,vx:0,vy:-.5,vz:0});d.m.position.set(e[0][0]+(e[1][0]-e[0][0])*u,e[0][1]+(e[1][1]-e[0][1])*u,e[0][2])}
     for(const d of drips){d.m.visible=d.life>0&&d.m.position.y>0;if(d.life<=0)continue;d.life-=dt;d.vy-=9*dt;d.m.position.x+=d.vx*dt;d.m.position.y+=d.vy*dt;d.m.position.z+=d.vz*dt;d.m.scale.set(1,1+Math.abs(d.vy)*.3,1);d.m.material.opacity=Math.max(0,d.life/d.max)}
     for(const s of splashes){s.m.visible=s.life>0;if(!s.m.visible)continue;s.life-=dt;const u=1-s.life/s.max;s.m.scale.setScalar(.08+u*s.size);s.m.material.opacity=.8*Math.max(0,1-u)}
     // los columpios se mecen con el viento

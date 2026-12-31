@@ -848,19 +848,25 @@ function stormStep(beat,at,step){
   else if(m)pluck(hz(m),at,.035,out);
   if(h===2){for(const u of[0,.5])voice('lead',hz(ch[(k*2+u*2)%3]+24),at+u*step,step*.4,.022,out,.004);if(k%2===0)tone(62,.12,{type:'sine',vol:.24,to:40,at,bus:out})}
 }
-// «Primera luz»: tranquila, en sol mayor, para el amanecer
-const ALBA={prog:[[43,[62,67,71]],[40,[64,67,71]],[36,[64,67,72]],[38,[62,66,69]]],
-  tune:'74 0 0 0 79 0 0 0 78 0 76 0 74 0 0 0 76 0 0 0 79 0 0 0 83 0 0 0 0 0 0 0 84 0 0 0 83 0 79 0 81 0 0 0 76 0 0 0 78 0 0 0 81 0 0 0 79 0 0 0 0 0 0 0'.split(' ').map(Number)};
+// «Primera luz»: melodía pastoral en re mayor sobre ritmo de partido; a la vuelta entran las trompas
+const ALBA={ch:[[50,57,62,66],[49,57,61,64],[47,54,59,62],[43,55,59,62],[50,57,62,66],[42,54,57,61],[43,55,59,62],[45,52,57,61],
+    [47,54,59,62],[43,55,59,62],[50,57,62,66],[45,52,57,61],[43,55,59,62],[42,54,57,62],[45,52,57,61],[50,57,62,66]],
+  tune:('69 0 0 0 74 0 78 0 76 0 0 0 0 0 73 0 74 0 78 0 83 0 0 0 81 0 0 0 79 0 0 0 78 0 0 0 81 0 86 0 85 0 0 0 81 0 0 0 83 0 79 0 74 0 79 0 76 0 0 0 0 0 0 0 '+
+    '83 0 0 85 86 0 0 0 83 0 0 0 79 0 83 0 81 0 0 78 74 0 0 0 73 0 76 0 81 0 0 0 79 0 0 0 83 0 81 79 78 0 0 0 74 0 69 0 71 0 73 0 76 0 73 0 74 0 0 0 0 0 0 0').split(' ').map(Number)};
 function dawnStep(beat,at,step){
-  softBus();const out=matchOut(),k=beat%8,[root,ch]=ALBA.prog[(beat/16|0)%4],h=heat();
-  if(k===0||k===4&&h)tone(110,.2,{type:'sine',vol:.24,to:48,at,bus:out});
-  if(k===4)hiss(.08,{vol:.05,f:2600,q:1.2,at,bus:out});
-  if(k%2)hiss(.04,{vol:.014,f:7000,at,bus:out,kind:'highpass'});
-  if(k===0||k===6)voice('bass',hz(root+(k?7:0)),at,step*2.6,.12,out,.02);
-  pluck(hz(ch[[0,1,2,1,2,1,0,1][k]]+12),at,.05,out);
-  if(beat%16===0)for(const n of ch)voice('horn',hz(n),at,step*14,.022,out,.4);
-  const m=ALBA.tune[beat%64];if(m)voice('lead',hz(m),at,step*3,.06,out,.05,true);
-  if(h===2){for(const u of[0,.5])voice('lead',hz(ch[(k*2+u*2)%3]+24),at+u*step,step*.4,.018,out,.004);if(k%4===2)tone(62,.14,{type:'sine',vol:.22,to:40,at,bus:out})}
+  softBus();const out=matchOut(),k=beat%8,bar=(beat/8|0)%16,ch=ALBA.ch[bar],i=beat%128,full=(beat/128|0)%2,h=heat();
+  // ritmo de partido: bombo, caja y platillo; la misma melodía, pero con nervio
+  if(k===0||k===4||h===2&&(k===2||k===6))tone(120,.16,{type:'sine',vol:.3,to:45,at,bus:out});
+  if(k===2||k===6){hiss(.11,{vol:.085,f:1900,q:.8,at,bus:out});if(h)clap(at,.05,out)}
+  hiss(.032,{vol:k%2?.026:.015,f:8000,at,bus:out,kind:'highpass'});
+  voice('bass',hz(ch[0]+(k%2?12:0)),at,step*.8,k%2?.06:.1,out,.006);
+  if(k===0)for(const n of ch.slice(1)){const f=hz(n);voice('acc',f,at,step*8.2,.0075,out,.25);voice('acc',f*1.006,at,step*8.2,.006,out,.3)}
+  if(k===3||k===6)for(const n of ch.slice(1))voice('horn',hz(n+12),at,step*.7,.016,out,.008);
+  const m=ALBA.tune[i];
+  if(m){let n=1;while(n<8&&i+n<128&&!ALBA.tune[i+n])n++;const len=step*n*1.02;
+    voice('lead',hz(m),at,len,.045,out,.02,n>2);tone(hz(m),len,{type:'sine',vol:.045,at,bus:out,attack:.02});
+    if(full)voice('horn',hz(m-12),at,len,.05,out,.04)}
+  if(h===2)for(const u of[0,.5])voice('lead',hz(ch[(k*2+u*2)%3+1]+24),at+u*step,step*.4,.02,out,.004);
 }
 const TURBO={prog:[[40,[64,67,71]],[36,[64,67,72]],[43,[62,67,71]],[38,[62,66,69]]],
   tune:'76 0 79 76 83 0 79 0 76 0 79 76 84 0 83 79 74 0 79 74 83 0 81 79 78 0 74 78 81 79 78 74'.split(' ').map(Number)};
@@ -901,7 +907,7 @@ function sequencer(){
     if(want!=='menu'){const g=matchOut().gain;g.cancelScheduledValues(now);g.value=matchLevel()}}
   if(!AUDIO.music){nextAt=now+.1;return}
   if(nextAt<now)nextAt=now+.05;
-  const dj=mode==='park'&&S&&S.court==='party',step=mode==='menu'?60/112/4:mode==='hall'?60/(heat()===2?136:128)/2:mode==='storm'?60/(heat()===2?138:124)/2:mode==='dawn'?60/(heat()===2?120:100)/2:dj?60/(heat()===2?140:128)/4:60/(heat()===2?132:112)/2,bus=musicBus;
+  const dj=mode==='park'&&S&&S.court==='party',step=mode==='menu'?60/112/4:mode==='hall'?60/(heat()===2?136:128)/2:mode==='storm'?60/(heat()===2?138:124)/2:mode==='dawn'?(heat()===2?.2:.23):dj?60/(heat()===2?140:128)/4:60/(heat()===2?132:112)/2,bus=musicBus;
   // la portada deja las notas preparadas con más de un segundo de margen: si el móvil se entretiene pintando, la canción no se corta
   const ahead=mode==='menu'?1.2:.25;
   while(nextAt<now+ahead){
@@ -959,7 +965,7 @@ function boot(){
     shown+=(goal-shown)*.2;bar.style.width=Math.round(shown*100)+'%';$('bootpct').textContent=Math.round(shown*100)+'%';
     if(shown<.99){setTimeout(tick,50);return}
     bar.style.width='100%';$('bootpct').textContent='100%';
-    setTimeout(()=>{el.classList.add('gone');setTimeout(()=>el.remove(),400)},250);
+    el.classList.add('ready');el.onclick=()=>{audioStart();play('win');el.classList.add('gone');setTimeout(()=>el.remove(),400)};
   };
   tick();
 }
@@ -2434,11 +2440,9 @@ function city(){
   if(!window.FONDO)return;
   const put=cityKit();
   const H=Math.PI/2,B=['building_A','building_C','building_E','building_B','building_G','building_D','building_H','building_F'];
-  // calles que rodean el parque, con coches, semáforos y farolas
+  // calles que rodean el parque, con semáforos y farolas
   for(let n=-6;n<=6;n++){put(n?'road_straight':'road_straight_crossing',n*4,-16,2,H,-.17);put(n?'road_straight':'road_straight_crossing',n*4,20,2,H,-.17)}
   for(const s of[-1,1])for(let n=-3;n<=4;n++)put(n?'road_straight':'road_straight_crossing',s*22,n*4,2,0,-.17);
-  [['car_sedan',-13,-15.4,H],['car_taxi',-9,-16.6,-H],['car_hatchback',21,-15.4,H],['car_stationwagon',-4,-16.6,-H],['car_police',-22.6,6,Math.PI],['car_taxi',21.4,-3,0],['car_sedan',22.6,9,Math.PI]]
-    .forEach(([n,x,z,r])=>put(n,x,z,3.6,r,.02));
   for(const x of[-15,-5,5,17.5])put('streetlight',x,-13.7,3.6,-H);
   for(const s of[-1,1]){put('trafficlight_A',s*3,-13.7,3.6,-H);for(const z of[-6,6])put('streetlight',s*19.7,z,3.6,s<0?0:Math.PI)}
   // primera fila de edificios y, detrás, otra más alta
@@ -2665,7 +2669,6 @@ function buildOurs(){
   house(-17,-27,11,10,6,0,flats);house(-3,-29,13,8,6,0,pale);house(-31,-25,10,9,6,0,orange);house(31,-27,10,8,6,-.5,flats);
   for(const[x,z,ry,o]of[[38,-14,-1,pale],[39,9,-1,flats],[-40,-2,1,pale],[-40,26,1,flats],[36,27,-1,pale]])house(x,z,12,9,6,ry*Math.PI/2,o);
   for(let n=0;n<7;n++)house(-33+n*11,31,9,5+n%3*1.6,6,Math.PI,[flats,pale,orange,school][n%4]);
-  kingKebab(7.5,-22,0);
   // palmeras sueltas
   const palm=(x,z,h)=>{for(let i=0;i<7;i++)mesh(cyl(.17-i*.008,.2-i*.008,h/7+.05),i%2?0x9a7a52:0x876946,x+i*i*.008,h/14+i*h/7,z);
     for(let i=0;i<9;i++){const a=i*.7,leaf=mesh(box(1.7,.05,.34),i%2?0x4f8a3a:0x63a044,x+.35+Math.cos(a)*.75,h+.05,z-Math.sin(a)*.75);leaf.rotation.order='YZX';leaf.rotation.y=a;leaf.rotation.z=-.38}
@@ -2737,7 +2740,7 @@ function showCourt(){
   if(hall&&!hallG){hallG=new THREE.Group();const old=scene;scene=hallG;buildHall();compactPark();scene=old;scene.add(hallG);
     crowds.hall=makeFans(hallSpots());hallG.add(crowds.hall.group);folk.push(crowds.hall.group)}
   if(hallG)hallG.visible=hall;
-  if(!hall&&!oursG){oursG=new THREE.Group();const old=scene;scene=oursG;buildOurs();compactPark();scene=old;scene.add(oursG);
+  if(!hall&&!oursG){oursG=new THREE.Group();const old=scene;scene=oursG;buildOurs();window.ENTORNO&&ENTORNO();compactPark();scene=old;scene.add(oursG);
     crowds.night=makeFans(parkSpots());oursG.add(crowds.night.group);folk.push(crowds.night.group)}
   if(oursG)oursG.visible=!hall;
   if(djSail)djSail.visible=S.court!=='party';
@@ -2749,7 +2752,7 @@ function showCourt(){
   hemi.color.setHex(H.hemi);hemi.groundColor.setHex(H.ground);hemi.intensity=H.hi;sun.color.setHex(H.sun);sun.intensity=H.si;sun.position.set(...H.from);
   if(storm){if(!stormG){stormG=TORMENTA.build();scene.add(stormG);crowds.storm=makeFans(TORMENTA.spots(parkSpots()),true);stormG.add(crowds.storm.group);folk.push(crowds.storm.group)}TORMENTA.reset()}
   if(stormG)stormG.visible=storm;const dawn=S.court==='dawn';if(dawn&&!dawnG){dawnG=AMANECER.build();scene.add(dawnG)}if(dawnG)dawnG.visible=dawn;
-  scene.fog.near=storm||dawn?20:38;scene.fog.far=storm?62:dawn?52:90;
+  scene.fog.near=storm||dawn?20:hall?38:55;scene.fog.far=storm?62:dawn?52:hall?90:160;
   if(playG){scene.remove(playG);playG=null} // se rehace con la altura de la barra
   if(!hall){playG=new THREE.Group();const old=scene;scene=playG;buildPlayground();compactPark();scene=old;scene.add(playG);playG.position.set(-PSHIFT,0,PZ)}
   scene.background.set(H.sky);scene.fog.color.set(H.sky);
