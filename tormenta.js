@@ -12,12 +12,15 @@ window.TORMENTA=(()=>{
     const stick=new THREE.CylinderGeometry(.028,.028,1,6);stick.scale(1,Math.hypot(len,hand.x-cx,hand.z-cz),1);
     stick.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(cx-hand.x,len,cz-hand.z).normalize())));
     put(stick,dark,(hand.x+cx)/2,hand.y-.08+len/2,(hand.z+cz)/2);
-    const dome=new THREE.SphereGeometry(.6,8,4,0,R2,0,1.05);dome.scale(1,.55,1);
+    const dome=new THREE.SphereGeometry(.54,8,4,0,R2,0,1.05);dome.scale(1,.55,1);
     put(dome,col,cx,top-.29,cz);
-    const under=new THREE.CircleGeometry(.52,8);under.rotateX(Math.PI/2);put(under,col.clone().multiplyScalar(.55),cx,top-.135,cz);
+    const under=new THREE.CircleGeometry(.465,8);under.rotateX(Math.PI/2);put(under,col.clone().multiplyScalar(.55),cx,top-.135,cz);
     put(new THREE.SphereGeometry(.04,6,5),dark,cx,top+.05,cz);
     return parts;
   }
+  // los vecinos se separan lo justo para que los paraguas no se metan unos en otros (mismo orden que parkSpots)
+  const APART=[[-5.9],[-4.7],[-3.5],[4.1],[5.2],[6.3],[-1.2],[,.4],[,1.55],[,-.75],[-5.15],[-4.05],[1.2],[,1.85],[,2.95],[],[2.1],[3.15]];
+  const spots=list=>list.map((p,i)=>{const[x,z]=APART[i]||[];return{...p,x:x??p.x,z:z??p.z}});
   /* ---------- escenario ---------- */
   let G,rain,drop,pos,rings,splashes=[],drips=[],bolt,flashAt=-9,nextFlash=3,prevY=9,prevOver=false,steps=[],ballTrail=0,last=0,sndQ=[];
   const clock=()=>window.STORMT!==undefined?window.STORMT:performance.now()/1000;
@@ -79,5 +82,5 @@ window.TORMENTA=(()=>{
     // los columpios se mecen con el viento
     seats.forEach((g,n)=>g.rotation.z=S.sw[n].a+Math.sin(t*1.7+n*2.1)*.09+Math.sin(t*.6+n)*.05);
   }
-  return{build,frame,umbrella,thunder:()=>thunder(clock()),reset(){nextFlash=clock()+2.5;sndQ=[];prevY=9}};
+  return{build,frame,umbrella,spots,thunder:()=>thunder(clock()),reset(){nextFlash=clock()+2.5;sndQ=[];prevY=9}};
 })();

@@ -603,7 +603,8 @@ function step(dt){
   }
   if(S.post&&b.x*S.post<-.45){S.post=0;S.text=S.court==='hall'?'¡Pasa tocando la cinta!':'¡Pasa tocando el poste!'}
   const t=b.vx>0?1:0,s=side(t);
-  if(S.possess!==t&&px*s<.3&&b.x*s>-.3&&b.y>BAR-.1&&!(S.feint&&b.y>BAR+.3)){ // la finta alta pasa por encima de las manos
+  // lo que sale de un bloqueo no se vuelve a bloquear solo: el rematador, aún en el aire, le daba sin querer y el block out se contaba al revés
+  if(S.possess!==t&&!(S.blocked>=0&&S.blocked===S.last)&&px*s<.3&&b.x*s>-.3&&b.y>BAR-.1&&!(S.feint&&b.y>BAR+.3)){ // la finta alta pasa por encima de las manos
     const soft=S.super; // el ataque lila no se para: el bloqueo solo lo levanta
     const i=[t*2,t*2+1].find(i=>{const p=S.p[i];return p.y>.2&&Math.abs(p.x)<.8&&Math.abs(p.z-b.z)<(soft?.45:.55)&&b.y<p.y+2.75});
     if(i!==undefined){
@@ -832,8 +833,10 @@ function parkStep(beat,at,bus,step){
 // «Aguacero»: en re menor, para el mapa de la tormenta
 const AGUA={prog:[[38,[62,65,69]],[34,[62,65,70]],[41,[60,65,69]],[36,[60,64,67]]],
   tune:'74 0 0 77 81 0 79 77 74 0 77 0 82 81 79 0 81 0 0 77 84 0 82 81 79 0 76 0 79 81 76 0 74 0 74 77 81 0 86 0 82 0 81 79 77 0 79 0 81 0 84 0 89 0 88 84 86 0 0 0 85 0 81 0'.split(' ').map(Number)};
+let aguaBus;
+function stormOut(){if(!aguaBus||aguaBus.to!==matchOut()){aguaBus=ac.createGain();aguaBus.gain.value=1.7;aguaBus.to=matchOut();aguaBus.connect(aguaBus.to)}return aguaBus}
 function stormStep(beat,at,step){
-  softBus();const out=matchOut(),k=beat%8,[root,ch]=AGUA.prog[(beat/16|0)%4],h=heat();
+  softBus();const out=stormOut(),k=beat%8,[root,ch]=AGUA.prog[(beat/16|0)%4],h=heat();
   const boom=v=>tone(92,.34,{type:'sine',vol:v,to:36,at,bus:out}); // tambor grave, como un trueno lejano
   if(k===0)boom(.42);if(k===3||k===6&&h)boom(.2);
   if(k===4){hiss(.16,{vol:.12,f:1500,q:.8,at,bus:out});tone(180,.12,{type:'triangle',vol:.1,to:110,at,bus:out})}
@@ -844,6 +847,20 @@ function stormStep(beat,at,step){
   const m=AGUA.tune[beat%64];if(m&&(h||(beat/64|0)%2))voice('lead',hz(m),at,step*1.7,.045,out,.02,true);
   else if(m)pluck(hz(m),at,.035,out);
   if(h===2){for(const u of[0,.5])voice('lead',hz(ch[(k*2+u*2)%3]+24),at+u*step,step*.4,.022,out,.004);if(k%2===0)tone(62,.12,{type:'sine',vol:.24,to:40,at,bus:out})}
+}
+// «Primera luz»: tranquila, en sol mayor, para el amanecer
+const ALBA={prog:[[43,[62,67,71]],[40,[64,67,71]],[36,[64,67,72]],[38,[62,66,69]]],
+  tune:'74 0 0 0 79 0 0 0 78 0 76 0 74 0 0 0 76 0 0 0 79 0 0 0 83 0 0 0 0 0 0 0 84 0 0 0 83 0 79 0 81 0 0 0 76 0 0 0 78 0 0 0 81 0 0 0 79 0 0 0 0 0 0 0'.split(' ').map(Number)};
+function dawnStep(beat,at,step){
+  softBus();const out=matchOut(),k=beat%8,[root,ch]=ALBA.prog[(beat/16|0)%4],h=heat();
+  if(k===0||k===4&&h)tone(110,.2,{type:'sine',vol:.24,to:48,at,bus:out});
+  if(k===4)hiss(.08,{vol:.05,f:2600,q:1.2,at,bus:out});
+  if(k%2)hiss(.04,{vol:.014,f:7000,at,bus:out,kind:'highpass'});
+  if(k===0||k===6)voice('bass',hz(root+(k?7:0)),at,step*2.6,.12,out,.02);
+  pluck(hz(ch[[0,1,2,1,2,1,0,1][k]]+12),at,.05,out);
+  if(beat%16===0)for(const n of ch)voice('horn',hz(n),at,step*14,.022,out,.4);
+  const m=ALBA.tune[beat%64];if(m)voice('lead',hz(m),at,step*3,.06,out,.05,true);
+  if(h===2){for(const u of[0,.5])voice('lead',hz(ch[(k*2+u*2)%3]+24),at+u*step,step*.4,.018,out,.004);if(k%4===2)tone(62,.14,{type:'sine',vol:.22,to:40,at,bus:out})}
 }
 const TURBO={prog:[[40,[64,67,71]],[36,[64,67,72]],[43,[62,67,71]],[38,[62,66,69]]],
   tune:'76 0 79 76 83 0 79 0 76 0 79 76 84 0 83 79 74 0 79 74 83 0 81 79 78 0 74 78 81 79 78 74'.split(' ').map(Number)};
@@ -873,18 +890,18 @@ function partyStep(beat,at,step){ // fiesta de verano: bombo a tierra, caja sinc
 function sequencer(){
   if(!ac||ac.state!=='running')return;
   const menu=$('menu').style.display!=='none'&&$('menu').dataset.screen!=='pause';
-  const hall=!!S&&S.court==='hall',rainy=!!S&&S.court==='storm',want=menu?'menu':hall?'hall':rainy?'storm':'park',now=ac.currentTime;
+  const hall=!!S&&S.court==='hall',rainy=!!S&&S.court==='storm',early=!!S&&S.court==='dawn',want=menu?'menu':hall?'hall':rainy?'storm':early?'dawn':'park',now=ac.currentTime;
   if(want!==mode){
     // lo que quedaba programado de la portada se apaga al salir de ella
     if(mode==='menu'&&soft&&soft.context===ac){const old=soft;old.gain.setTargetAtTime(0,now,.06);setTimeout(()=>{try{old.disconnect()}catch(e){}},1500);soft=null}
     mode=want;beat=keepBeat;keepBeat=0;nextAt=now+.1;
-    cityGain.gain.setTargetAtTime(want==='park'&&AUDIO.music?.035:0,now,.6);
-    rainGain.forEach((g,n)=>g.gain.setTargetAtTime(want==='storm'&&AUDIO.fx?(n?.09:.05):0,now,.5));
+    cityGain.gain.setTargetAtTime(want==='park'&&AUDIO.music?.035:want==='dawn'&&AUDIO.music?.018:0,now,.6);
+    rainGain.forEach((g,n)=>g.gain.setTargetAtTime(want==='storm'&&AUDIO.fx?(n?.055:.03)*AUDIO.fvol/80:0,now,.5));
     wet.gain.setTargetAtTime(want==='hall'?.3:0,now,.2);
     if(want!=='menu'){const g=matchOut().gain;g.cancelScheduledValues(now);g.value=matchLevel()}}
   if(!AUDIO.music){nextAt=now+.1;return}
   if(nextAt<now)nextAt=now+.05;
-  const dj=mode==='park'&&S&&S.court==='party',step=mode==='menu'?60/112/4:mode==='hall'?60/(heat()===2?136:128)/2:mode==='storm'?60/(heat()===2?138:124)/2:dj?60/(heat()===2?140:128)/4:60/(heat()===2?132:112)/2,bus=musicBus;
+  const dj=mode==='park'&&S&&S.court==='party',step=mode==='menu'?60/112/4:mode==='hall'?60/(heat()===2?136:128)/2:mode==='storm'?60/(heat()===2?138:124)/2:mode==='dawn'?60/(heat()===2?120:100)/2:dj?60/(heat()===2?140:128)/4:60/(heat()===2?132:112)/2,bus=musicBus;
   // la portada deja las notas preparadas con más de un segundo de margen: si el móvil se entretiene pintando, la canción no se corta
   const ahead=mode==='menu'?1.2:.25;
   while(nextAt<now+ahead){
@@ -892,6 +909,7 @@ function sequencer(){
     if(mode==='menu')menuStep(beat,at,step);
     else if(mode==='hall')hallStep(beat,at,step);
     else if(mode==='storm')stormStep(beat,at,step);
+    else if(mode==='dawn')dawnStep(beat,at,step);
     else if(dj)partyStep(beat,at,step);
     else parkStep(beat,at,bus,step);
     beat++;nextAt+=step;
@@ -903,7 +921,7 @@ function beds(){
   const loop=(type,f,q)=>{const src=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();src.buffer=noiseBuf;src.loop=true;fl.type=type;fl.frequency.value=f;fl.Q.value=q;
     g.gain.value=0;src.connect(fl).connect(g).connect(musicBus);src.start();return{g,fl}};
   cityGain=loop('lowpass',420,.7).g;
-  rainGain=[loop('highpass',1800,.4).g,loop('lowpass',900,.5).g];
+  rainGain=[loop('highpass',1800,.4).g,loop('lowpass',900,.5).g];for(const g of rainGain){g.disconnect();g.connect(out)}
   const len=ac.sampleRate*1.3|0,ir=ac.createBuffer(2,len,ac.sampleRate);
   for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2)}
   const verb=ac.createConvolver();verb.buffer=ir;wet=ac.createGain();wet.gain.value=0;fxBus.connect(verb);verb.connect(wet).connect(out);
@@ -941,7 +959,7 @@ function boot(){
     shown+=(goal-shown)*.2;bar.style.width=Math.round(shown*100)+'%';$('bootpct').textContent=Math.round(shown*100)+'%';
     if(shown<.99){setTimeout(tick,50);return}
     bar.style.width='100%';$('bootpct').textContent='100%';
-    el.classList.add('ready');el.onclick=()=>{audioStart();play('win');el.classList.add('gone');setTimeout(()=>el.remove(),400)};
+    setTimeout(()=>{el.classList.add('gone');setTimeout(()=>el.remove(),400)},250);
   };
   tick();
 }
@@ -2712,7 +2730,7 @@ function buildPlayground(){
   rod([X0,BAR+.17,pz],[X0,BAR+.21,pz],.115,collar); // tapa
   rod([X0,BAR-.11,pz],[.72,DECK+.7,-4.65],.06,swingRed);
 }
-let stormG,playG,hallEnds,builtBar=0,seats=[],sun,hallG,shownCourt='',hemi;
+let dawnG,stormG,playG,hallEnds,builtBar=0,seats=[],sun,hallG,shownCourt='',hemi;
 function showCourt(){
   const hall=S.court==='hall',storm=S.court==='storm',lit=storm||S.court==='night'||S.court==='party';shownCourt=S.court;builtBar=0;
   ball.children[0].material.map=ballMaps[hall?'hall':'night'];
@@ -2729,15 +2747,17 @@ function showCourt(){
   if(partyG)partyG.visible=S.court==='party';
   const H=HOURS[hall?'hall':S.court]||HOURS.night;
   hemi.color.setHex(H.hemi);hemi.groundColor.setHex(H.ground);hemi.intensity=H.hi;sun.color.setHex(H.sun);sun.intensity=H.si;sun.position.set(...H.from);
-  if(storm){if(!stormG){stormG=TORMENTA.build();scene.add(stormG);crowds.storm=makeFans(parkSpots(),true);stormG.add(crowds.storm.group);folk.push(crowds.storm.group)}TORMENTA.reset()}
-  if(stormG)stormG.visible=storm;scene.fog.near=storm?20:38;scene.fog.far=storm?62:90;
+  if(storm){if(!stormG){stormG=TORMENTA.build();scene.add(stormG);crowds.storm=makeFans(TORMENTA.spots(parkSpots()),true);stormG.add(crowds.storm.group);folk.push(crowds.storm.group)}TORMENTA.reset()}
+  if(stormG)stormG.visible=storm;const dawn=S.court==='dawn';if(dawn&&!dawnG){dawnG=AMANECER.build();scene.add(dawnG)}if(dawnG)dawnG.visible=dawn;
+  scene.fog.near=storm||dawn?20:38;scene.fog.far=storm?62:dawn?52:90;
   if(playG){scene.remove(playG);playG=null} // se rehace con la altura de la barra
   if(!hall){playG=new THREE.Group();const old=scene;scene=playG;buildPlayground();compactPark();scene=old;scene.add(playG);playG.position.set(-PSHIFT,0,PZ)}
   scene.background.set(H.sky);scene.fog.color.set(H.sky);
 }
 let crowds={},scoreboard,partyG,partyFx,djSail,folk=[]; // folk: la gente, que en la portada no sale
 // hora del día en el parque: cielo, luz de relleno y sol
-const HOURS={storm:{sky:0x070b1c,hemi:0x8198d8,ground:0x3a3430,hi:.43,sun:0xffa54a,si:.5,from:[-4,10,6]},
+const HOURS={dawn:{sky:0xf7b9a0,hemi:0xffd9c4,ground:0x6d6680,hi:.72,sun:0xffa15c,si:.85,from:[9,3.2,5]},
+  storm:{sky:0x070b1c,hemi:0x8198d8,ground:0x3a3430,hi:.43,sun:0xffa54a,si:.5,from:[-4,10,6]},
   hall:{sky:0x2a2119,hemi:0xfff1dc,ground:0x8a7a66,hi:.72,sun:0xfff0d6,si:.45,from:[-4,10,6]},
   day:{sky:0x8fd0f5,hemi:0xe4f4ff,ground:0x70804a,hi:.7,sun:0xfff4dc,si:.6,from:[-4,10,6]},
   dusk:{sky:0xf2955c,hemi:0xffc2a0,ground:0x55414a,hi:.6,sun:0xff8a3c,si:.7,from:[-10,4.5,5]},
@@ -3260,7 +3280,7 @@ function draw(){
   if(builtBar!==BAR)buildSwing();
   syncLooks();
   const my=myIdx(),mine=two&&!net.on?[0,2]:[my];
-  seats.forEach((g,n)=>g.rotation.z=S.sw[n].a);if(S.court==='storm')TORMENTA.frame();
+  seats.forEach((g,n)=>g.rotation.z=S.sw[n].a);if(S.court==='storm')TORMENTA.frame();else if(S.court==='dawn')AMANECER.frame();
   S.p.forEach((p,i)=>{
     const m=men[i],t=team(i);
     if(m.name!==names[i]){m.name=names[i];m.tag.clear();const s=label(names[i],t?'#d62f45':'#1f66e5');s.position.y=1.95;m.tag.add(s)}
