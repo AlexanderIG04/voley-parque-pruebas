@@ -1,0 +1,290 @@
+/* Capítulo 2 del modo historia, «Camino al club»: escuela, bases y senior. Todo lo de este archivo solo actúa en sus misiones. */
+(()=>{
+const KEY='pruebas-voley-cap2';let done=[];try{done=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
+
+/* ---------- personajes ---------- */
+// cu: [peinado, ojos, cejas, barba, piel, pelo, color cejas, dorsal, nariz, mano, color barba]
+const K=(name,cu)=>({name,look:{c:CUSTOM,cu:[...cu,0],eq:{kt:1}}});
+const J=(id,extra)=>{const j=JEFES2.find(x=>x.id===id);return{name:j.name,look:{...j.look,...extra}}};
+const nora=K('Nora',[19,1,2,0,1,1,1,4,1,0]),hugo=K('Hugo',[13,2,0,0,2,0,0,9,0,0]),vega=K('Vega',[20,2,2,0,0,2,2,6,1,0]),leo=K('Leo',[15,0,1,0,4,0,0,11,0,0]),
+  martina=K('Martina',[9,1,3,0,1,5,2,7,1,0]),izan=K('Izan',[18,2,1,0,0,2,2,10,2,0]),lucia=K('Lucía',[8,3,2,0,3,1,1,5,1,0]),bruno=K('Bruno',[16,2,0,0,5,0,0,13,0,0]),
+  olivia=K('Olivia',[19,3,2,0,0,6,5,3,1,0]),mateo=K('Mateo',[14,0,1,0,2,0,0,8,0,0]);
+const chiqui=k=>({name:k.name,look:{...k.look,sc:[.8,.8,.8]}});
+const ALEVINES=[K('Pablo',[18,3,1,0,1,2,2,1,1,0]),K('Carla',[9,3,2,0,0,4,2,2,1,0]),K('Toni',[15,2,0,0,3,0,0,3,0,0]),K('Julia',[20,2,3,0,2,1,1,4,1,0])].map(chiqui);
+const marcos=K('Marcos',[13,0,1,5,2,0,0,14,2,0]),irene=K('Irene',[19,4,3,0,1,0,0,1,1,0]),adrian=K('Adrián',[17,0,1,0,1,4,1,12,2,0]),noa=K('Noa',[20,4,2,0,3,1,1,7,1,0]),
+  ruben=K('Rubén',[16,2,0,5,4,0,0,15,0,0]),paula=K('Paula',[10,4,3,0,0,6,5,2,1,0]),sergio=K('Sergio',[14,0,0,6,2,0,0,5,2,0]),alba=K('Alba',[8,3,2,0,5,0,0,9,1,0]),
+  iker=K('Iker',[18,2,1,7,1,2,2,17,2,0]),claudia=K('Claudia',[19,2,2,0,2,3,2,6,1,0]);
+
+/* ---------- dificultad: la escuela arranca donde acaba «Difícil» y el resto sube desde ahí ---------- */
+const E1=ai(.48,.022,.07,1.06,.7,.72,.8,.065,.55),E2=ai(.4,.016,.055,1.08,.75,.78,.84,.055,.6),
+  B1=ai(.3,.01,.04,1.13,.83,.85,.89,.04,.65),B2=ai(.22,.006,.028,1.17,.88,.9,.93,.03,.7),
+  S1=ai(.14,.003,.015,1.2,.92,.94,.96,.022,.75),S2=ai(.08,.001,.006,1.24,.95,.97,.98,.015,.8);
+// tu pareja también mejora de nivel: sin eso no habría partido
+const M1=ai(.75,.045,.12,1,.4,.6,.65,.1,.45),M2=ai(.5,.025,.08,1.06,.55,.72,.78,.07,.5),M3=ai(.28,.01,.04,1.13,.7,.85,.88,.045,.62);
+
+/* ---------- misiones ---------- */
+const LV=[['escuela','🎒','Escuela'],['base','🏐','Bases'],['senior','🏆','Senior']];
+const M=[
+  {id:'e1',lv:'escuela',t:'Primer día de escuela',d:'Los de la escuela entrenan en serio. Nada que ver con el parque.',riv:[nora,hugo],ai:E1,mate:M1,pts:9},
+  {id:'e2',lv:'escuela',t:'Muñeca vendada',d:'Te has hecho daño en la muñeca: tu saque de potencia se queda en flotante.',riv:[vega,leo],ai:E1,mate:M1,pts:9,noPower:1,chip:'🩹 Sin saque de potencia'},
+  {id:'e3',lv:'escuela',t:'Ojos cerrados',d:'El círculo de caída desaparece. Lee el balón tú solo.',riv:[martina,izan],ai:E1,mate:M1,pts:9,blind:1,chip:'🙈 Sin marcas en el suelo'},
+  {id:'e4',lv:'escuela',t:'Ventiladores encendidos',d:'Han puesto los ventiladores del pabellón: el balón se va de lado y cambia en cada punto. Empiezas por detrás.',riv:[lucia,bruno],ai:E2,mate:M1,pts:11,wind:1.1,start:[2,5],chip:'🌀 Viento cruzado'},
+  {id:'e5',lv:'escuela',t:'Solo puntúa quien saca',d:'Reglas antiguas: si no sacas, ganar la jugada solo te devuelve el saque.',riv:[olivia,mateo],ai:E2,mate:M1,pts:7,sideout:1,chip:'☝️ Puntúa quien saca'},
+  {id:'e6',lv:'escuela',t:'Tobillo torcido',d:'Tu pareja sigue en pista, pero casi no puede moverse. Y vais perdiendo.',riv:[nora,izan],ai:E2,mate:M1,pts:9,hurt:1,start:[0,3]},
+  {id:'ef',lv:'escuela',t:'Final: los cuatro alevines',d:'Son pequeños, pero son cuatro. Apenas quedan huecos donde dejar caer el balón.',riv:[ALEVINES[0],ALEVINES[1]],bench:[ALEVINES[2],ALEVINES[3]],ai:E2,mate:M2,pts:11,final:1,name:'4 alevines',chip:'👦👧 Cuatro rivales'},
+  {id:'b1',lv:'base',t:'Dos toques',d:'Tu equipo solo puede tocar dos veces: recibir y mandar. Nada de colocar con calma.',riv:[marcos,irene],ai:B1,mate:M2,pts:9,max:2,chip:'✌️ Máximo 2 toques'},
+  {id:'b2',lv:'base',t:'La zona de oro',d:'Un cuadro dorado cambia de sitio en cada punto. Quien clave el balón dentro suma dos. Ellos también.',riv:[adrian,noa],ai:B1,mate:M2,pts:11,gold:1,chip:'🟨 Zona que vale doble'},
+  {id:'b3',lv:'base',t:'Agujetas',d:'Vienes de doble entrenamiento: cuanto más largo el punto, más lento te mueves. Y empiezas por detrás.',riv:[ruben,paula],ai:B1,mate:M2,pts:11,tired:1,start:[3,6],chip:'🥵 Te cansas en los puntos largos'},
+  {id:'b4',lv:'base',t:'Vendaval y red alta',d:'Las puertas del pabellón abiertas y la red más alta. Sin buena colocación no hay punto.',riv:[sergio,alba],ai:B2,mate:M2,pts:9,wind:1.8,bar:3.05,start:[0,2],chip:'🌪️ Viento fuerte'},
+  {id:'b5',lv:'base',t:'El entrenador mira',d:'No se perdona nada: cada fallo tuyo (fuera, red o falta) vale dos puntos para ellos.',riv:[iker,claudia],ai:B2,mate:M2,pts:11,double:1,chip:'📋 Tus fallos valen doble'},
+  {id:'bf',lv:'base',t:'Final de bases',d:'La mejor pareja de la cantera, al mejor de 3 sets.',riv:[sergio,claudia],ai:B2,mate:M2,pts:11,best:1,final:1},
+  {id:'s1',lv:'senior',t:'Los gemelos',d:'Sumu y Samu se entienden sin mirarse: colocaciones bajas y ataques antes de que te coloques.',riv:[J('sumu',{quick:1}),J('samu',{quick:1,solid:1})],ai:S1,mate:M3,pts:11,best:1,chip:'⚡ Combinaciones rápidas'},
+  {id:'s2',lv:'senior',t:'La corona',d:'George cierra la red como un muro y King ataca con su aura de rey.',riv:[J('george',{wall:1}),J('king2',{solid:1,eq:{as:5,aa:5}})],ai:S1,mate:M3,pts:11,best:1,chip:'🧱 Bloqueo casi total'},
+  {id:'s3',lv:'senior',t:'Fuego y sombra',d:'Santi llega a todo y se levanta antes que nadie. Pedrito pega con pura furia.',riv:[J('santi',{nico:1,solid:1}),J('jabali',{fire:1})],ai:S2,mate:M3,pts:11,best:1,chip:'🔥 Defensa imposible y ataque de fuego'},
+  {id:'s4',lv:'senior',t:'La final: Odín y Medina',d:'Odín saca flotando en salto y golpea como un gorila. A Medina no se le cae un balón.',riv:[J('odinfinal',{ape:1}),J('medina',{solid:1,wall:1})],ai:S2,mate:M3,pts:11,best:1,final:1,chip:'🦍 El jefe final'}];
+const get=id=>M.find(m=>m.id===id),title=m=>m.name||m.riv.map(r=>r.name).join(' y ');
+
+/* ---------- partido ---------- */
+const bench=[];
+function play(id,sets){
+  const m=get(id);leaveRoom();save();liga=null;config();
+  story={c2:id,name:m.t,looks:[],riv:m.riv.map(r=>({...r})),bench0:m.bench,ai:m.ai,mate:m.mate,pts:m.pts,bar:m.bar||2.7,start:m.start||[0,0],hurt:!!m.hurt,rounds:1,court:'hall',
+    noPower:m.noPower,blind:m.blind,wind:m.wind,sideout:m.sideout,max:m.max,gold:m.gold,tired:m.tired,double:m.double,sets:m.best?sets||[0,0]:null};
+  if(story.sets)story.name=`${m.t} · Set ${story.sets[0]+story.sets[1]+1} (${story.sets[0]}–${story.sets[1]})`;
+  if(story.gold)story.goldAt=spot();
+  names=localNames();lvl=story.ai;target=story.pts;BAR=story.bar;two=false;both=$('whos').value==='2';
+  newGame();S.court='hall';S.score=story.start.slice();S.windDir=1;
+  if(m.bench){
+    story.benchRiv=m.bench.map(r=>({...r}));
+    while(bench.length<2)bench.push(man(2+bench.length));
+    S.bench=[[2,1.4],[3.9,-1.4]].map(([x,z],k)=>({x,y:0,z,vx:0,vy:0,vz:0,dive:0,down:0,swing:0,cool:0,want:0,spike:0,fling:0,g:0,pose:'',face:0,nm:story.benchRiv[k].name}));
+    bench.forEach((b,k)=>{const look={...story.benchRiv[k].look,t:1,casual:false},key=JSON.stringify(look);b.root.visible=true;if(b.key!==key){b.key=key;makeModel(look,kk=>{if(b.key===key)putModel(b,kk)})}});
+  }
+  release();hide();paused=true;startCine('intro');
+}
+const spot=()=>({x:1.2+Math.random()*2.9,z:(Math.random()*2-1)*1.9});
+function pts(t,why){
+  S.noPoint=0;S.extra='';
+  if(story.sideout&&t!==S.serving){S.noPoint=1;return 0}
+  if(story.double&&t===1&&team(S.last)===0&&/Fuera|red|Dobles|toques|debajo/.test(why)){S.extra=' ¡Fallo doble!';return 2}
+  const g=story.goldAt;
+  if(g&&/Punt/.test(why)&&Math.abs(Math.abs(S.b.x)-g.x)<.75&&Math.abs(S.b.z-g.z)<.75){S.extra=' ¡ZONA DE ORO: 2 puntos!';return 2}
+  return 1;
+}
+function after(t){
+  if(S.noPoint)S.text='Sin punto: cambia el saque. Ahora saca '+names[t*2]+' o '+names[t*2+1]+'.';else if(S.extra)S.text+=S.extra;
+  if(story.wind)S.windDir=Math.random()<.5?-1:1;
+  if(story.gold)story.goldAt=spot();
+}
+
+// antes de cada paso de la física: rasgos de cada jefe, los alevines y la cámara lenta
+function time(dt){
+  for(let i=0;i<4;i++){const p=S.p[i],l=i>1?story.riv[i-2].look:null;
+    p.spd=l&&l.nico?1.32:1;p.quick=l&&l.nico?2.7:1;p.far=l&&l.nico?1.35:1;
+    if(story.tired&&i<2)p.spd=Math.max(.52,1-.075*Math.max(0,(S.rally||0)-1))}
+  if(S.bench)kids(dt);
+  if(S.state==='play')for(const i of[2,3]){const p=S.p[i];
+    if(story.riv[i-2].look.nico&&p.dive>0&&p.slowAt!==S.rally&&S.b.x>0&&S.b.y<1.9&&dist(p)<1.9){p.slowAt=S.rally;S.slow=.75;S.slowWho=i;screech()}}
+  if(S.slow>0){S.slow-=dt;return S.slow>.2?.28:.28+(.2-S.slow)*3.6}
+  return 1;
+}
+function kids(dt){
+  const b=S.b;
+  if(S.state==='play'&&S.possess!==1&&b.vx>0){
+    const land=predict(.9);
+    if(land.x>0&&Math.abs(land.z)<HZ+.4){
+      const d=p=>Math.hypot(p.x-land.x,p.z-land.z),j=d(S.bench[0])<=d(S.bench[1])?0:1,k=d(S.p[2])>=d(S.p[3])?2:3,c=S.bench[j],a=S.p[k];
+      if(d(c)+.4<Math.min(d(S.p[2]),d(S.p[3]))&&a.y===0&&a.dive<=0&&a.down<=0&&S.plan.miss!==1){ // entra el que está más cerca
+        S.p[k]=c;S.bench[j]=a;[men[k],bench[j]]=[bench[j],men[k]];[story.riv[k-2],story.benchRiv[j]]=[story.benchRiv[j],story.riv[k-2]];
+        a.nm=story.benchRiv[j].name;names[k]=story.riv[k-2].name}
+    }
+  }
+  const used=[S.p[2],S.p[3]];
+  for(const p of S.bench){
+    let best,far=-1;
+    for(const q of[[1.9,-1.45],[3.9,-1.45],[1.9,1.45],[3.9,1.45]]){const d=Math.min(...used.map(o=>Math.hypot(o.x-q[0],o.z-q[1])));if(d>far){far=d;best=q}}
+    used.push({x:best[0],z:best[1]});
+    const dx=best[0]-p.x,dz=best[1]+clamp(b.z-best[1],-.5,.5)*.4-p.z,l=Math.hypot(dx,dz),v=l>.12?Math.min(3.2,l*4):0;
+    p.vx=v?dx/l*v:0;p.vz=v?dz/l*v:0;p.x+=p.vx*dt;p.z+=p.vz*dt;
+  }
+}
+
+/* ---------- final de partido ---------- */
+function end(w,score){
+  const m=get(story.c2),won=w===0;
+  if(story.sets){const s=story.sets.slice();s[w]++;
+    if(Math.max(...s)<2){endStory=['c2',m.id,s];return result(won?'✅ Set ganado':'Set perdido','',`${score} contra ${title(m)}. Sets: ${s[0]}–${s[1]}.`,'Siguiente set')}
+    if(!won){endStory=['c2',m.id,null];return result('Casi…','',`${title(m)} se llevan el partido, ${s[1]}–${s[0]} en sets.`,'Reintentar')}
+  }else if(!won){endStory=['c2',m.id,null];return result('Casi…','',`${score} contra ${title(m)}.`,'Reintentar')}
+  if(!done.includes(m.id)){done.push(m.id);try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}}
+  const next=M[M.indexOf(m)+1];endStory=['c2',(next||m).id,null];if(next)level=next.lv,pick=next.id;
+  result(m.final?`👑 ¡${m.id==='s4'?'Capítulo 2 completado':'Nivel superado'}!`:'🏆 ¡Misión superada!','',`${score} contra ${title(m)}.`,next?'Siguiente misión':'Repetir la final');
+}
+function again(){
+  const[,id,s]=endStory;
+  if(s)return play(id,s); // siguiente set, sin más pantallas
+  $('binfo').innerHTML=card(id);screen('brief');
+}
+function chips(m){
+  const c=[`🆚 ${title(m)}`,`🎯 A ${m.pts} puntos`];
+  if(m.best)c.push('🏐 Al mejor de 3 sets');
+  if(m.start&&m.start[1])c.push(`⚠️ Empiezas ${m.start[0]}–${m.start[1]}`);
+  if(m.bar)c.push('📏 Red alta');
+  if(m.hurt)c.push('🤕 Pareja tocada');
+  if(m.chip)c.push(m.chip);
+  return c;
+}
+function card(id){
+  const m=get(id||story.c2),l=LV.find(x=>x[0]===m.lv);
+  return `<div class="mission"><small>Capítulo 2 · ${l[2]}</small><b>${m.t}</b><p>${m.d}</p><div class="chips">${chips(m).map(t=>`<span>${t}</span>`).join('')}</div></div>`;
+}
+
+/* ---------- pantalla de historia: dos capítulos ---------- */
+const css=document.createElement('style');css.textContent=`
+.modes [data-go=tour]{grid-column:1/-1;order:-1;flex:1 1 100%;position:relative;overflow:hidden;background:linear-gradient(100deg,#5b21b6,#c026d3 45%,#f97316);border:2px solid #ffd34d;color:#fff;font-size:1.25em;padding-block:14px;box-shadow:0 0 0 0 rgba(255,211,77,.7);animation:c2pulse 2.2s infinite}
+.modes{flex-wrap:wrap}
+.modes [data-go=quick]{flex:1 1 100%;grid-column:1/-1}
+.modes [data-go=tour] small{color:#fff;opacity:.95}
+.modes [data-go=tour]::before{content:'';position:absolute;top:0;bottom:0;width:38%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-18deg);animation:c2shine 3s infinite}
+.modes [data-go=tour]::after{content:'¡NUEVO CAPÍTULO!';position:absolute;top:4px;right:6px;font-size:.5em;font-weight:900;background:#ffd34d;color:#2a1050;border-radius:6px;padding:2px 6px}
+@keyframes c2shine{0%,55%{left:-60%}100%{left:130%}}
+@keyframes c2pulse{0%{box-shadow:0 0 0 0 rgba(255,211,77,.75)}70%{box-shadow:0 0 0 12px rgba(255,211,77,0)}100%{box-shadow:0 0 0 0 rgba(255,211,77,0)}}
+#chapters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}
+#chapters button{display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px 12px;border-radius:14px;border:2px solid transparent;color:#fff;background:linear-gradient(135deg,#1f7a4a,#0f3d2a);opacity:.65}
+#chapters button[data-ch="2"]{background:linear-gradient(135deg,#6d28d9,#2a1050)}
+#chapters button.on{opacity:1;border-color:#ffd34d}
+#chapters small{font-weight:800;letter-spacing:.06em;font-size:.68em;opacity:.85}#chapters b{font-size:.95em;line-height:1.15}
+#c2box{display:flex;flex-direction:column;gap:8px}
+#c2box .seg{display:flex}#c2box .seg button{flex:1}
+#c2list{display:flex;flex-direction:column;gap:6px}
+#c2list button{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border-radius:12px;border:2px solid rgba(255,255,255,.14);background:rgba(20,12,50,.75);color:#fff}
+#c2list button.on{border-color:#ffd34d;background:rgba(109,40,217,.55)}
+#c2list button.final{background:linear-gradient(100deg,rgba(180,83,9,.75),rgba(109,40,217,.6))}
+#c2list i{font-style:normal;font-weight:900;min-width:1.6em}#c2list span{flex:1;display:flex;flex-direction:column}#c2list small{opacity:.75;font-size:.75em}#c2list em{font-style:normal;color:#7ee081;font-weight:900}
+#c2foot{position:sticky;bottom:0;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:rgba(12,8,34,.96)}
+#c2foot .mission{margin:0}
+#c2dim{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;background:radial-gradient(circle at 50% 55%,rgba(0,0,0,0) 20%,rgba(4,6,20,.66) 78%)}`;
+document.head.append(css);
+const tour=document.querySelector('[data-name=tour]'),chapters=document.createElement('div'),box=document.createElement('div'),dim=document.createElement('div');
+chapters.id='chapters';chapters.innerHTML='<button type="button" data-ch="1"><small>CAPÍTULO 1</small><b>Inicios en el parque</b></button><button type="button" data-ch="2"><small>CAPÍTULO 2</small><b>Camino al club</b></button>';
+box.id='c2box';dim.id='c2dim';document.body.append(dim);
+$('cats').before(chapters);tour.append(box);
+const ONE=['cats','prize','ladder','rival'];
+let chap=2,level='escuela',pick='e1';
+for(const b of chapters.children)b.onclick=()=>{chap=+b.dataset.ch;sync()};
+function sync(){
+  for(const b of chapters.children)b.classList.toggle('on',+b.dataset.ch===chap);
+  for(const id of ONE)$(id).style.display=chap===2?'none':'';$('stars').hidden=false;box.style.display=chap===2?'':'none';
+  if(chap!==2)return ladder();
+  $('stars').textContent=done.length+'/'+M.length;
+  const seg=document.createElement('div');seg.className='seg';
+  for(const[id,ic,name]of LV){const b=document.createElement('button');b.type='button';b.textContent=ic+' '+name;b.className=level===id?'on':'';b.onclick=()=>{level=id;pick=M.find(m=>m.lv===id).id;sync()};seg.append(b)}
+  const list=document.createElement('div');list.id='c2list';
+  // en la versión de pruebas están todas abiertas, para poder probarlas
+  M.filter(m=>m.lv===level).forEach((m,n)=>{const b=document.createElement('button');b.type='button';b.dataset.m=m.id;b.className=(m.id===pick?'on':'')+(m.final?' final':'');
+    b.innerHTML=`<i>${m.final?'👑':n+1}</i><span><b>${m.t}</b><small>${title(m)}</small></span><em>${done.includes(m.id)?'✔':''}</em>`;b.onclick=()=>{pick=m.id;sync()};list.append(b)});
+  const foot=document.createElement('div');foot.id='c2foot';foot.innerHTML=card(pick);
+  const go=document.createElement('button');go.type='button';go.className='big';go.id='c2go';go.textContent='¡A jugar!';go.onclick=()=>play(pick);foot.append(go);
+  box.replaceChildren(seg,list,foot);
+}
+const hint=()=>{const h=$('storyhint');if(h)h.textContent='Capítulo 2 · Camino al club'};
+const screen0=screen;screen=name=>{screen0(name);if(name==='tour')sync();if(name==='home')hint()};
+const story0=playStory;playStory=(c,n,r)=>c==='c2'?play(n,r):story0(c,n,r);
+const streak0=hudStreak;hudStreak=()=>{if(!(story&&story.c2))return streak0();const h=$('hudstreak'),s=story.sets;h.style.display=s&&S&&!S.tut?'flex':'none';
+  if(s)h.innerHTML=[0,1,2].map(i=>`<span class="${i<s[0]?'done':i===s[0]+s[1]?'cur':''}"></span>`).join('')};
+hint();if($('storyhint'))new MutationObserver(()=>{if($('storyhint').textContent!=='Capítulo 2 · Camino al club')hint()}).observe($('storyhint'),{childList:true,characterData:true,subtree:true});
+
+/* ---------- efectos ---------- */
+let fx=null,last=0;
+const tex=(stops)=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,1,32,32,32);for(const[a,col]of stops)gr.addColorStop(a,col);g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)};
+function build(){
+  const sprite=map=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map,transparent:true,depthWrite:false}));s.visible=false;scene.add(s);return s};
+  const ring=()=>{const r=new THREE.Mesh(new THREE.RingGeometry(.86,1,48),new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide}));r.visible=false;scene.add(r);return{m:r,t:9,dur:1,size:1,op:1}};
+  const soft=tex([[0,'rgba(255,255,255,1)'],[.35,'rgba(255,255,255,.72)'],[1,'rgba(255,255,255,0)']]);
+  // la llama: núcleo claro, cuerpo naranja y borde rojo, cada vez más oscura al alejarse
+  const flame=[tex([[0,'rgba(255,252,220,1)'],[.3,'rgba(255,212,80,.95)'],[.65,'rgba(255,110,10,.6)'],[1,'rgba(235,50,5,0)']]),
+    tex([[0,'rgba(255,196,60,.95)'],[.4,'rgba(255,105,8,.85)'],[.75,'rgba(225,30,5,.45)'],[1,'rgba(170,10,0,0)']]),
+    tex([[0,'rgba(225,50,8,.85)'],[.5,'rgba(160,14,4,.55)'],[1,'rgba(90,0,0,0)']])];
+  const gold=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.5),new THREE.MeshBasicMaterial({color:0xffc531,transparent:true,opacity:.5,depthWrite:false}));gold.rotation.x=-Math.PI/2;gold.visible=false;
+  const edge=new THREE.LineSegments(new THREE.EdgesGeometry(gold.geometry),new THREE.LineBasicMaterial({color:0xfff2b0}));gold.add(edge);scene.add(gold);
+  const gold2=gold.clone();scene.add(gold2);
+  fx={flame,path:[],fire:Array.from({length:180},()=>sprite(flame[0])),embers:Array.from({length:30},()=>({s:sprite(soft),life:0})),en:0,hit:sprite(flame[0]),rings:Array.from({length:6},ring),rn:0,
+    dust:Array.from({length:26},()=>({s:sprite(soft),life:0})),dn:0,gold:[gold,gold2],seen:0,hitAt:-9,burning:false,ghosts:null,hist:[]};
+}
+function wave(x,y,z,flat,size,dur,color,op){const r=fx.rings[fx.rn=(fx.rn+1)%fx.rings.length];Object.assign(r,{t:0,dur,size,op,flat});r.m.position.set(x,y,z);r.m.material.color.setHex(color)}
+function fire(now,dt){
+  const b=S.b,f=S.fx,mine=!!f&&f.c===23;
+  if(mine&&f.n!==fx.seen){fx.seen=f.n;fx.path.length=0;fx.hitAt=now;fx.hit.position.set(f.x,f.y,f.z);wave(f.x,f.y,f.z,false,.85,.34,0xffa21a,.75);wave(f.x,f.y,f.z,false,1.25,.48,0xe8260a,.45)}
+  const flying=mine&&S.state==='play'&&S.hard;
+  if(fx.burning&&!flying&&mine&&b.y<.4){wave(b.x,.05,b.z,true,1.5,.5,0xffb12a,.8);wave(b.x,.04,b.z,true,2,.68,0xd61f08,.5);
+    for(let k=0;k<14;k++){const e=fx.embers[fx.en=(fx.en+1)%fx.embers.length],a=k/14*6.283;e.s.position.set(b.x,.1,b.z);Object.assign(e,{life:.55,max:.55,vx:Math.cos(a)*1.8,vy:.5+Math.random(),vz:Math.sin(a)*1.8,c:k%2?0xff8a14:0xffc85a})}}
+  fx.burning=flying;
+  if(flying){const q=fx.path[0];
+    // puntos intermedios: la llama no se corta aunque el balón vaya muy rápido
+    if(q){const d=Math.hypot(b.x-q.x,b.y-q.y,b.z-q.z),n=Math.min(18,Math.floor(d/.07));for(let k=1;k<=n;k++)fx.path.unshift({x:q.x+(b.x-q.x)*k/(n+1),y:q.y+(b.y-q.y)*k/(n+1),z:q.z+(b.z-q.z)*k/(n+1),age:dt*(1-k/(n+1))})}
+    fx.path.unshift({x:b.x,y:b.y,z:b.z,age:0});
+    if(Math.random()<dt*40){const e=fx.embers[fx.en=(fx.en+1)%fx.embers.length];e.s.position.set(b.x,b.y,b.z);Object.assign(e,{life:.4,max:.4,vx:(Math.random()-.5),vy:.4+Math.random()*.6,vz:(Math.random()-.5),c:Math.random()<.5?0xff7a10:0xffc85a})}
+  }
+  const LIFE=.46;for(const p of fx.path)p.age+=flying?dt:dt*2.6;while(fx.path.length&&(fx.path[fx.path.length-1].age>LIFE||fx.path.length>fx.fire.length))fx.path.pop();
+  fx.fire.forEach((s,n)=>{const p=fx.path[n];s.visible=!!p;if(!p)return;const k=Math.min(1,p.age/LIFE),fl=Math.sin(now/38+n*1.7),wob=.05*k;
+    s.material.map=fx.flame[k<.22?0:k<.6?1:2];s.position.set(p.x+Math.sin(now/60+n)*wob,p.y+p.age*.5+fl*wob,p.z+Math.cos(now/70+n*2)*wob);
+    s.scale.setScalar((.74*Math.pow(1-k,.75)+.07)*(1+.1*fl));s.material.opacity=(flying?.92:.6)*(1-k*.75);s.material.rotation=now/300+n});
+  const h=(now-fx.hitAt)/280;fx.hit.visible=mine&&h<1;if(fx.hit.visible){fx.hit.scale.setScalar(.9+h*.9);fx.hit.material.opacity=.9*(1-h)}
+  for(const e of fx.embers){e.s.visible=e.life>0;if(!e.s.visible)continue;e.life-=dt;e.s.position.x+=e.vx*dt;e.s.position.y=Math.max(.05,e.s.position.y+e.vy*dt);e.s.position.z+=e.vz*dt;e.s.material.color.setHex(e.c);
+    const q=Math.max(0,e.life/e.max);e.s.scale.setScalar(.11*q+.03);e.s.material.opacity=q}
+}
+/* Nico: en las defensas a la desesperada deja imágenes de sí mismo, polvo y el chirrido de la zapatilla */
+function screech(){
+  if(!ac||!AUDIO.fx)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();
+  o.type='sawtooth';o.frequency.setValueAtTime(1900,t);o.frequency.linearRampToValueAtTime(2500,t+.07);o.frequency.linearRampToValueAtTime(1600,t+.22);
+  f.type='bandpass';f.frequency.value=2300;f.Q.value=7;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.25);
+  o.connect(f);f.connect(g);g.connect(fxBus);o.start(t);o.stop(t+.27);
+}
+const bonesOf=m=>{const out=[];m.traverse(o=>{if(o.isBone)out.push(o)});return out};
+function ghostsFor(m){ // tres copias transparentes con sus propios colores
+  const key=m.key,set={key,list:[]};
+  for(let n=0;n<3;n++)makeModel(JSON.parse(key),kk=>{
+    const hold=new THREE.Group();hold.matrixAutoUpdate=false;hold.add(kk.model);hold.visible=false;scene.add(hold);
+    const mats=[];kk.model.traverse(o=>{if(o.isMesh){const src=Array.isArray(o.material)?o.material[0]:o.material;
+      o.material=new THREE.MeshBasicMaterial({map:src.map||null,color:src.color?src.color.clone():0xffffff,vertexColors:src.vertexColors,skinning:!!o.isSkinnedMesh,transparent:true,depthWrite:false,opacity:.2});o.castShadow=false;mats.push(o.material)}});
+    set.list.push({hold,model:kk.model,bones:bonesOf(kk.model),mats})});
+  return set;
+}
+const dropGhosts=()=>{if(fx.ghosts){for(const g of fx.ghosts.list)scene.remove(g.hold);fx.ghosts=null}};
+function nico(now,dt){
+  const i=story&&story.riv?[2,3].find(i=>story.riv[i-2].look.nico):undefined;
+  if(i===undefined){dim.style.opacity=0;if(fx)dropGhosts();return}
+  const m=men[i],p=S.p[i];if(!m.kk)return;
+  if(!fx.ghosts||fx.ghosts.key!==m.key){dropGhosts();fx.ghosts=ghostsFor(m);fx.hist.length=0}
+  const act=p.dive>0||S.slow>0&&p.down>0;
+  if(act){m.root.updateMatrixWorld(true);
+    fx.hist.unshift({t:now,base:m.kk.model.parent.matrixWorld.clone(),pos:m.kk.model.position.clone(),q:m.kk.model.quaternion.clone(),s:m.kk.model.scale.clone(),bones:bonesOf(m.kk.model).map(o=>[o.position.clone(),o.quaternion.clone(),o.scale.clone()])});
+    if(Math.random()<dt*26){const d=fx.dust[fx.dn=(fx.dn+1)%fx.dust.length];d.s.position.set(p.x+(Math.random()-.5)*.3,.08,p.z+(Math.random()-.5)*.3);Object.assign(d,{life:.6,vx:-(p.dx||0)*.12,vz:-(p.dz||0)*.12})}
+  }
+  fx.hist=fx.hist.filter(h=>now-h.t<700);
+  fx.ghosts.list.forEach((g,n)=>{const back=(n+1)*(S.slow>0?150:75),h=fx.hist.find(h=>now-h.t>=back);g.hold.visible=!!h&&act;if(!g.hold.visible)return;
+    g.hold.matrix.copy(h.base);g.hold.matrixWorldNeedsUpdate=true;g.model.position.copy(h.pos);g.model.quaternion.copy(h.q);g.model.scale.copy(h.s);
+    g.bones.forEach((o,k)=>{const v=h.bones[k];if(v){o.position.copy(v[0]);o.quaternion.copy(v[1]);o.scale.copy(v[2])}});
+    for(const mat of g.mats)mat.opacity=.26-n*.07});
+  dim.style.opacity=S.slow>0&&!cine?Math.min(1,S.slow*4):0;
+}
+function draw(){
+  if(!story||!story.c2){
+    if(S.bench)delete S.bench;for(const b of bench)b.root.visible=false;dim.style.opacity=0;
+    if(fx){dropGhosts();for(const s of[...fx.fire,fx.hit,...fx.gold])s.visible=false;for(const e of[...fx.embers,...fx.dust])e.s.visible=false;for(const r of fx.rings)r.m.visible=false;fx.path.length=0}
+    return;
+  }
+  if(!fx)build();
+  const now=performance.now(),dt=Math.min(.05,(now-(last||now))/1000);last=now;
+  if(!S.bench)for(const b of bench)b.root.visible=false;
+  const slow=S.slow>0?.3:1;
+  fire(now,paused?0:dt*slow);nico(now,paused?0:dt);
+  for(const r of fx.rings){r.t+=dt;const k=r.t/r.dur;r.m.visible=k<1;if(!r.m.visible)continue;
+    if(r.flat)r.m.rotation.set(-Math.PI/2,0,0);else r.m.quaternion.copy(camera.quaternion);
+    r.m.scale.setScalar(.15+r.size*(1-Math.pow(1-k,2.4)));r.m.material.opacity=r.op*(1-k)}
+  for(const d of fx.dust){d.s.visible=d.life>0;if(!d.s.visible)continue;d.life-=dt*slow;d.s.position.x+=d.vx*dt*slow;d.s.position.z+=d.vz*dt*slow;d.s.position.y+=.12*dt*slow;
+    d.s.material.color.setHex(0xd8c9ab);d.s.scale.setScalar(.22+(.6-d.life)*.6);d.s.material.opacity=Math.max(0,d.life)*.75}
+  const g=story.goldAt;fx.gold.forEach((m,n)=>{m.visible=!!g&&!cine;if(g){m.position.set((n?-1:1)*g.x,.025,g.z);m.material.opacity=.36+.14*Math.sin(now/200)}});
+}
+window.C2={play,pts,after,time,end,again,card,draw,bench,M};
+})();

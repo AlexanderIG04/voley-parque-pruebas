@@ -49,7 +49,7 @@ function cabTop(num,nom){const id=num+'_'+nom+'_'+LIB,FONDO=LIB?CAB.amarillo:CAB
   const txt=(t,x,y,f,ancho=1,color=CAB.blanco)=>{g.save();g.translate(x,y);g.scale(ancho,V);g.font=f;g.fillStyle=color;if(LIB&&color===CIFRA){g.lineWidth=7;g.lineJoin='round';g.strokeStyle=CAB.blanco;g.strokeText(t,0,0)}g.fillText(t,0,0);g.restore()};
   const cond=px=>`900 ${px}px "Arial Narrow","Roboto Condensed",system-ui,Arial`;
   // delante: dorsal y escudo
-  txt(num,752,Y(.632),cond(106),.8,CIFRA);
+  txt(num,768,Y(.632),cond(106),.8,CIFRA);
   const put=()=>{const w=76;g.drawImage(CREST,818,Y(.727),w,w*CREST.height/CREST.width*V);if(cabTex[id])cabTex[id].needsUpdate=true};
   if(CREST.complete&&CREST.naturalWidth)put();else CREST.addEventListener('load',put,{once:true});
   // logo del club: KBZ, balón, rematador, VOLEY en el arco, CAV y la red

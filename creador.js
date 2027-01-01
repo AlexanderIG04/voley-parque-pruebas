@@ -82,7 +82,7 @@ function build(){
 const OPT_HAND=['✋ Diestro','🤚 Zurdo'];
 TABS.forEach(([t,i],n)=>{const b=el('button','',q('.tabs'));el('i','',b,i);b.append(t);b.onclick=()=>{tab=n;close=n===5?0:1;auto=true;load();build();q('.body').scrollTop=0}});
 for(const b of q('.view').children)b.onclick=()=>{close=+b.dataset.v;build()};
-q('#crdice').onclick=()=>{const hair=OPT.h.map((_,n)=>n).filter(n=>!lockedHair(n)),R=n=>Math.random()*n|0;face=cleanCu([hair[R(hair.length)],R(2),R(OPT.b.length),R(OPT.f.length),R(SKINS.length),R(HAIRS.length),R(HAIRS.length),face[7],R(OPT.n.length),face[9]]);setFace(7,face[7]);load();build()};
+q('#crdice').onclick=()=>{const hair=OPT.h.map((_,n)=>n).filter(n=>!lockedHair(n)),R=n=>Math.random()*n|0;face=cleanCu([hair[R(hair.length)],R(OPT.e.length),R(OPT.b.length),R(OPT.f.length),R(SKINS.length),R(HAIRS.length),R(HAIRS.length),face[7],R(OPT.n.length),face[9]]);setFace(7,face[7]);load();build()};
 window.crTab=n=>{q('.tabs').children[n].click()};
 const shut=()=>{cr.hidden=true;cancelAnimationFrame(raf);save()};
 // Guardar se queda con los cambios; Volver deja el personaje como estaba

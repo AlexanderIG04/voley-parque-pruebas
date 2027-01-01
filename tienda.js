@@ -59,7 +59,7 @@ let last={};
 function tally(mine){
   if(typeof S!=='object'||!S||S.tut||!mine.length)return;
   const sc=S.score[0]+S.score[1],fx=S.fx?S.fx.n:0,jd=S.judge?S.judge.n:0;
-  if(last.S!==S.court+target||sc<last.sc){last={S:S.court+target,sc,fx,jd};return}
+  if(last.S!==S.court+target||sc<last.sc||fx<last.fx||jd<last.jd){last={S:S.court+target,sc,fx,jd};return}
   if(sc===last.sc&&fx===last.fx&&jd===last.jd)return;
   const before=TI.filter(done_).map(t=>t[0]),st={...stats()},add=k=>st[k]=(st[k]|0)+1,me=i=>mine.includes(i);
   if(jd!==last.jd&&S.judge.g===2&&me(S.judge.i))add('fine');
@@ -611,7 +611,7 @@ let tab='gest',look_=null,picking=false;
 const stars=()=>typeof rank!=='undefined'?rank.stars:0;
 const shopList=()=>tab==='as'||tab==='aa'?AURAS[tab].filter(a=>a[0]!==5||has(tab+5)).map(([id,n,r,c])=>({id,n,r,c}))
   :tab==='gest'?[6,8,1,2,3].map(id=>{const g=GEST.find(x=>x[0]===id);return{id,n:g[1],r:g[2]}})
-  :tab==='comp'?[{id:2,n:'Chándal original Cabezo',r:'L'},{id:3,n:'Camiseta de entrenamiento KBZO',r:'E'},{id:1,n:'Corona del King',r:'L'},{id:6,n:'Traje con corbata',r:'L'},{id:7,n:'Cabeza de jabalí',r:'L'},{id:4,n:'Rodilleras blancas',r:'R'},{id:5,n:'Sin rodilleras',r:'R'}]:FR.filter(f=>f[3]===SHOP).map(([id,n,r])=>({id,n,r}));
+  :tab==='comp'?[{id:2,n:'Chándal original Cabezo',r:'L'},{id:3,n:'Camiseta de entrenamiento KBZO',r:'E'},{id:1,n:'Corona del King',r:'L'},{id:6,n:'Traje con corbata',r:'L'},{id:4,n:'Rodilleras blancas',r:'R'},{id:5,n:'Sin rodilleras',r:'R'}]:FR.filter(f=>f[3]===SHOP).map(([id,n,r])=>({id,n,r}));
 const compKey=x=>x.id===2||x.id===6?'ch':x.id===3?'kt':x.id===4||x.id===5?'kn':'co',compVal=x=>x.id===5||x.id===6||x.id===7?2:1,key_=x=>tab+x.id,owned=x=>has(key_(x));
 function goShop(k){const m=/^([a-z]+)(\d+)$/.exec(k);tab=m[1];look_=+m[2];picking=false;screen('shop')}
 const equipped=x=>{const e=read();return tab==='gest'?[e.ea,e.e1,e.e2].includes(x.id):tab==='comp'?e[compKey(x)]===compVal(x):e[tab]===x.id};
@@ -709,7 +709,7 @@ function section(t,rows,view_,draw){
 }
 function drawComp(){
   const co=read().co|0;
-  section('comp',[['En la cabeza',[['Sin complemento','C',!co,()=>equip('co',0),'','none'],['Corona del King','L',co===1,()=>equip('co',1),'Tuya','crown','comp1'],['Cabeza de jabalí','L',co===2,()=>equip('co',2),'Tuya','boar','comp7']]]],{mode:'crown',id:co},drawComp);
+  section('comp',[['En la cabeza',[['Sin complemento','C',!co,()=>equip('co',0),'','none'],['Corona del King','L',co===1,()=>equip('co',1),'Tuya','crown','comp1']]]],{mode:'crown',id:co},drawComp);
 }
 function drawChand(){
   const ch=read().ch|0;
