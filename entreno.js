@@ -16,10 +16,11 @@ function red(cz){
     for(let i=0;i<=w;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i,h);g.stroke()}
     for(let i=0;i<=h;i+=16){g.beginPath();g.moveTo(0,i);g.lineTo(w,i);g.stroke()}
     g.fillStyle='#fff';g.fillRect(0,0,w,17);g.fillRect(0,h-9,w,9)});
-  const s=new THREE.Mesh(new THREE.PlaneGeometry(2*W,NETH),new THREE.MeshBasicMaterial({map:netTex,transparent:true,side:THREE.DoubleSide,depthWrite:false}));
-  s.position.set(0,BAR+.04-NETH/2,cz);s.rotation.y=Math.PI/2;scene.add(s);
+  const s=new THREE.Mesh(new THREE.PlaneGeometry(2*W,NETH,48,10),new THREE.MeshBasicMaterial({map:netTex,transparent:true,side:THREE.DoubleSide,depthWrite:false}));
+  s.position.set(0,BAR+.04-NETH/2,cz);s.rotation.y=Math.PI/2;scene.add(s);if(!cz)redMalla=s;
   // varillas en las bandas: blancas y rojas, sobresaliendo por arriba
-  for(const k of[-1,1])for(let y=BAR+.04-NETH,n=0;y<BAR+.9;y+=.11,n++)rod([0,y,cz+k*HZ],[0,Math.min(BAR+.9,y+.11),cz+k*HZ],.028,n%2?0xf2f4f6:0xe02b36);
+  for(const k of[-1,1]){for(let y=BAR+.04,n=0;y<BAR+.9;y+=.11,n++)rod([0,y,cz+k*HZ],[0,Math.min(BAR+.9,y+.11),cz+k*HZ],.028,n%2?0xf2f4f6:0xe02b36);
+    mesh(box(.07,NETH,.11),0xffffff,0,BAR+.04-NETH/2,cz+k*HZ).material=new THREE.MeshBasicMaterial({color:0xf4f6f8})} // funda blanca que las sujeta a la red
 }
 const net0=buildNet;buildNet=()=>{const k=kind();if(k==='escuela'||k==='base'){red(0);return}net0()};
 

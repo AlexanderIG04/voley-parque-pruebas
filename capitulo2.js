@@ -9,7 +9,7 @@ const J=(id,extra)=>{const j=JEFES2.find(x=>x.id===id);return{name:j.name,look:{
 const nora=K('Nora',[19,1,2,0,1,1,1,4,1,0]),hugo=K('Hugo',[13,2,0,0,2,0,0,9,0,0]),vega=K('Vega',[20,2,2,0,0,2,2,6,1,0]),leo=K('Leo',[15,0,1,0,4,0,0,11,0,0]),
   martina=K('Martina',[9,1,3,0,1,5,2,7,1,0]),izan=K('Izan',[18,2,1,0,0,2,2,10,2,0]),lucia=K('Lucía',[8,3,2,0,3,1,1,5,1,0]),bruno=K('Bruno',[16,2,0,0,5,0,0,13,0,0]),
   olivia=K('Olivia',[19,3,2,0,0,6,5,3,1,0]),mateo=K('Mateo',[14,0,1,0,2,0,0,8,0,0]);
-const chiqui=k=>({name:k.name,look:{...k.look,cu:k.look.cu.map((v,i)=>i===1?2:v),sc:[.8,.8,.8],chibi:1.14}}); // todos con los ojos grandes
+const chiqui=k=>({name:k.name,look:{...k.look,cu:k.look.cu.map((v,i)=>i===1?3:v),sc:[.8,.8,.8],chibi:1.14}}); // todos con los ojos grandes
 const ALEVINES=[K('Pablo',[18,3,1,0,1,2,2,1,1,0]),K('Carla',[9,3,2,0,0,4,2,2,1,0]),K('Toni',[15,2,0,0,3,0,0,3,0,0]),K('Julia',[20,2,3,0,2,1,1,4,1,0])].map(chiqui);
 const marcos=K('Marcos',[13,0,1,0,2,0,0,14,2,0]),irene=K('Irene',[19,4,3,0,1,0,0,1,1,0]),adrian=K('Adrián',[17,0,1,0,1,4,1,12,2,0]),noa=K('Noa',[20,4,2,0,3,1,1,7,1,0]),
   ruben=K('Rubén',[16,2,0,0,4,0,0,15,0,0]),paula=K('Paula',[10,4,3,0,0,6,5,2,1,0]),sergio=K('Sergio',[14,0,0,0,2,0,0,5,2,0]),alba=K('Alba',[8,3,2,0,5,0,0,9,1,0]),
@@ -19,7 +19,12 @@ const marcos=K('Marcos',[13,0,1,0,2,0,0,14,2,0]),irene=K('Irene',[19,4,3,0,1,0,0
 const E1=ai(.48,.022,.07,1,.7,.72,.8,.065,.55),E2=ai(.4,.016,.055,1,.75,.78,.84,.055,.6),
   E3=ai(.25,.008,.03,1,.82,.86,.88,.032,.68), // la final contra los cuatro alevines: llegan a casi todo
   B1=ai(.3,.01,.04,1,.83,.85,.89,.04,.65),B2=ai(.22,.006,.028,1,.88,.9,.93,.03,.7),
-  S1=ai(.14,.003,.015,1,.92,.94,.96,.022,.75),S2=ai(.08,.001,.006,1,.95,.97,.98,.015,.8);
+  // def: cuánto les afecta un ataque fuerte al defender · iq: lo bien que buscan el hueco (y cuándo dejan la finta)
+  // Los cuatro partidos senior, de menos a más: King y George · Santi y Pedrito · los gemelos · Odín y Thor
+  A1=Object.assign(ai(.14,.002,.015,1,.92,.9,.92,0,.74),{def:.6,iq:7,base:.05}),  // algún saque directo se les puede hacer
+  A2=Object.assign(ai(.11,0,.01,1,.76,.58,.48,0,.6),{def:.1,iq:6,base:.07}),      // lo reciben todo, pero arriesgan menos
+  A3=Object.assign(ai(.03,0,.002,1,.99,.99,1,0,.9),{def:.08,iq:26,base:.012}),
+  A4=Object.assign(ai(.02,0,.001,1,1,1,1,0,.95),{def:0,iq:34,base:.006});
 // tu pareja también mejora de nivel: sin eso no habría partido
 const M1=ai(.75,.045,.12,1,.4,.6,.65,.1,.45),M2=ai(.5,.025,.08,1,.55,.72,.78,.07,.5),M3=ai(.28,.01,.04,1,.7,.85,.88,.045,.62);
 
@@ -39,10 +44,10 @@ const M=[
   {id:'b4',lv:'base',t:'Vendaval y red alta',d:'Las puertas del pabellón abiertas y la red más alta. Sin buena colocación no hay punto.',riv:[sergio,alba],ai:B2,mate:M2,pts:9,wind:1.8,bar:3.05,start:[0,2],chip:'🌪️ Viento fuerte'},
   {id:'b5',lv:'base',t:'El entrenador mira',d:'No se perdona nada: cada fallo (fuera, red o falta) vale dos puntos para el otro, sea vuestro o suyo.',riv:[iker,claudia],ai:B2,mate:M2,pts:11,double:1,chip:'📋 Los fallos valen doble'},
   {id:'bf',lv:'base',t:'Final de bases',d:'La mejor pareja de la cantera, al mejor de 3 sets.',riv:[sergio,claudia],ai:B2,mate:M2,pts:11,best:1,final:1},
-  {id:'s1',lv:'senior',t:'Los gemelos',d:'Sumu y Samu se entienden sin mirarse: colocaciones bajas y ataques antes de que te coloques.',riv:[J('sumu',{bloq:.8,jset:1,quick:1,sv:'alt',au:25}),J('samu',{quick:1,solid:1,sv:'alt',au:26})],ai:S1,mate:M3,pts:11,best:1,chip:'⚡ Combinaciones rápidas'},
-  {id:'s2',lv:'senior',t:'La corona',d:'George cierra la red como un muro y King ataca con su aura de rey.',riv:[J('george',{bloq:1,wall:1,au:27,sv:'float'}),J('king2',{jset:1,solid:1,sv:'king',nf:1,fm:1.7,eq:{as:5,aa:5}})],ai:S1,mate:M3,pts:11,best:1,chip:'🧱 Bloqueo casi total'},
-  {id:'s3',lv:'senior',t:'Fuego y sombra',d:'Santi llega a todo y se levanta antes que nadie. Pedrito pega con pura furia.',riv:[J('santi',{nico:1,au:27,solid:1,sv:'float'}),J('jabali',{bloq:1,fire:1,au:28,sv:'power',nf:1,cv:1})],ai:S2,mate:M3,pts:11,best:1,chip:'🔥 Defensa imposible y ataque de fuego'},
-  {id:'s4',lv:'senior',t:'La final: Odín y Medina',d:'Odín saca flotando en salto y golpea como un gorila. A Medina no se le cae un balón.',riv:[J('odinfinal',{ape:1,sv:'odin',nf:1,fm:2.1}),J('medina',{bloq:1,solid:1,wall:1,sv:'alt',nf:1,fm:1.7,au:24})],ai:S2,mate:M3,pts:11,best:1,final:1,chip:'🦍 El jefe final'}];
+  {id:'s2',lv:'senior',t:'La corona',d:'George cierra la red como un muro y King ataca con su aura de rey.',riv:[J('george',{bloq:1,wall:1,au:27,sv:'float'}),J('king2',{jset:1,solid:1,sv:'king',nf:1,fm:1.7,eq:{as:5,aa:5}})],ai:A1,mate:M3,pts:11,best:1,chip:'🧱 Bloqueo casi total'},
+  {id:'s3',lv:'senior',t:'Fuego y sombra',d:'Santi llega a todo y se levanta antes que nadie. Pedrito pega con pura furia.',riv:[J('santi',{nico:1,au:27,solid:1,sv:'float'}),J('jabali',{bloq:1,fire:1,au:28,sv:'power',nf:1,cv:1})],ai:A2,mate:M3,pts:11,best:1,chip:'🔥 Defensa imposible y ataque de fuego'},
+  {id:'s1',lv:'senior',t:'Los gemelos',d:'Sumu y Samu se entienden sin mirarse: colocaciones bajas y ataques antes de que te coloques.',riv:[J('sumu',{veloz:.94,solid:1,bloq:.8,jset:1,quick:1,sv:'alt',au:25}),J('samu',{quick:1,solid:1,sv:'alt',au:26})],ai:A3,mate:M2,pts:11,best:1,chip:'⚡ Combinaciones rápidas'},
+  {id:'s4',lv:'senior',t:'La final: Odín y Thor',d:'Odín saca flotando en salto y golpea como un gorila. A Thor no se le cae un balón.',riv:[J('odinfinal',{ape:1,mas:1,sv:'odin',nf:1,fm:2.1}),J('medina',{bloq:1,titan:1,solid:1,wall:1,sv:'alt',nf:1,fm:1.7,au:24})],ai:A4,mate:M2,pts:11,best:1,final:1,chip:'🦍 El jefe final'}];
 const get=id=>M.find(m=>m.id===id),title=m=>m.name||m.riv.map(r=>r.name).join(' y ');
 
 /* ---------- partido ---------- */
@@ -59,7 +64,7 @@ function play(id,sets){
     story.benchRiv=m.bench.map(r=>({...r}));
     while(bench.length<2)bench.push(man(2+bench.length));
     S.bench=[[2,1.4],[3.9,-1.4]].map(([x,z],k)=>({x,y:0,z,vx:0,vy:0,vz:0,dive:0,down:0,swing:0,cool:0,want:0,spike:0,fling:0,g:0,pose:'',face:0,nm:story.benchRiv[k].name}));
-    bench.forEach((b,k)=>{const look={...story.benchRiv[k].look,t:1,casual:false},key=JSON.stringify(look);b.root.visible=true;if(b.key!==key){b.key=key;makeModel(look,kk=>{if(b.key===key)putModel(b,kk)})}});
+    bench.forEach((b,k)=>{const look={...story.benchRiv[k].look,t:1,casual:false},key=JSON.stringify(look);b.root.visible=true;if(b.key!==key){b.key=key;makeModel(look,kk=>{if(b.key===key){putModel(b,kk);b.listo=key}})}});
     form(true);
   }
   release();hide();paused=true;startCine('intro');
@@ -120,7 +125,7 @@ function kids(dt){
   if(S.state==='play'&&S.possess===0&&S.touches>=2&&b.x<.3){
     if(!S.plan.muro){const todos=[S.p[2],S.p[3],...S.bench],cerca=p=>Math.hypot(p.x-side(1)*.6,p.z-b.z),
         uno=todos.includes(story.setter)?story.setter:todos.slice().sort((x,y)=>cerca(x)-cerca(y))[0];
-      S.plan.muro=[uno];S.plan.err=(Math.random()-.5)*1.1;S.plan.salta=[Math.random()<.5,Math.random()<.45]; // no siempre aciertan
+      S.plan.muro=[uno];S.plan.err=(Math.random()-.5)*1.1;S.plan.salta=Math.random()<.45; // no siempre aciertan
       if(Math.random()<.5)S.plan.muro.push(todos.filter(p=>p!==uno).sort((x,y)=>cerca(x)-cerca(y))[0]);
     }
     for(const q of S.plan.muro){const j=S.bench.indexOf(q);if(j<0)continue; // el bloqueo solo cuenta para los dos que están en juego
@@ -144,18 +149,19 @@ function combina(){
   if(S.state!=='play'||S.possess!==1){for(const p of todos)p.ap=null;return}
   if(S.touches===1){
     const quien=todos.filter(p=>p!==story.setter).sort((x,y)=>x.z-y.z);
-    quien.forEach((p,k)=>p.ap={x:side(1)*1.45,z:CARRIL[k]});if(story.setter)story.setter.ap=null;
+    quien.forEach((p,k)=>p.ap={x:side(1)*2.7,z:CARRIL[k]}); // esperan fuera para entrar en carreraif(story.setter)story.setter.ap=null;
   }else if(S.touches===2){
     if(!S.plan.combo&&S.first&&!S.dug&&b.y>1.6){
       const puso=S.p[S.last],opc=todos.filter(p=>p!==puso&&p.ap&&p.dive<=0&&p.down<=0);
       if(opc.length){const a=opc[Math.random()*opc.length|0],j=S.bench.indexOf(a),k=S.last===2?3:2;
         if(j>=0&&S.p[k].y===0)cambio(k,j);
-        if(S.p[k]===a){const T=.9,tx=side(1)*.75,tz=a.ap.z,ty=BAR+.5;
+        if(S.p[k]===a){const T=.9,tx=side(1)*.75,tz=Math.abs(a.z-a.ap.z)<.6?a.ap.z:a.z,ty=BAR+.5;
           Object.assign(b,{vx:(tx-b.x)/T,vz:(tz-b.z)/T,vy:(ty-b.y+G*T*T/2)/T,g:G,cv:0,fl:false,sw:null});
           S.plan.combo={a,salto:false};S.text=tz<-1?'¡Por 4!':tz>1?'¡Por 2!':'¡Por el centro!'}}
       if(!S.plan.combo)S.plan.combo={salto:true};
     }
     const o=S.plan.combo;
+    if(o&&o.a)for(const p of todos)if(p.ap&&p!==o.a)p.ap.x=side(1)*.85; // los que amagan también entran corriendo
     if(o&&!o.salto&&b.vy<0&&b.y<BAR+1.6){o.salto=true;for(const p of S.bench)if(p.ap&&p!==o.a&&p.y===0)p.vy=4.3}
   }
 }
@@ -262,7 +268,7 @@ function uno(){
 }
 const label=()=>hay2()?'Capítulo 2':'Capítulo 1';
 const hint=()=>{const h=$('storyhint');if(!h)return;h.textContent=label();h.parentNode.classList.toggle('nuevo',hay2()&&!done.length)};
-const screen0=screen;screen=name=>{screen0(name);if(name==='tour')sync();if(name==='char')tallas();if(name==='home')hint()};
+const screen0=screen;screen=name=>{screen0(name);if(name==='tour')sync();if(name==='home')hint()};
 const story0=playStory;playStory=(c,n,r)=>c==='c2'?play(n,r):story0(c,n,r);
 const streak0=hudStreak;hudStreak=()=>{if(!(story&&story.c2))return streak0();const h=$('hudstreak'),s=story.sets;h.style.display=s&&S&&!S.tut?'flex':'none';
   if(s)h.innerHTML=[0,1,2].map(i=>`<span class="${i<s[0]?'done':i===s[0]+s[1]?'cur':''}"></span>`).join('')};
@@ -387,7 +393,7 @@ function mota(st,o){
 /* George se va calentando con cada toque (piel roja y humo por la cabeza) y Medina levanta un muro azul
    eléctrico al bloquear. */
 const ROJO={k:'fuego',c:[0xff2a12,0xff5a1f,0xffa070]},HUMO={k:'humo',c:[0xd9d9de,0xb9b9c2,0xf2f2f4]};
-const CALOR=14; // toques de George para ponerse rojo del todo
+const CALOR=6; // toques de George en un mismo punto para ponerse rojo del todo
 const calor={toques:0,ultimo:-1,v:0,u:{value:0},key:null};
 let muro=null,cubierto=-1;
 function calienta(m,look){ // solo la piel: lo que tiene su color se va poniendo rojo
@@ -405,7 +411,7 @@ function estela(now,dt){
   const g=[2,3].find(i=>story.riv[i-2].look.au===27&&!story.riv[i-2].look.nico),med=[2,3].find(i=>story.riv[i-2].look.au===24);
   aw.acc+=dt*60;let pasos=0;while(aw.acc>=1){aw.acc--;pasos++}
   if(g!==undefined){const m=men[g],p=S.p[g];
-    if(S.state==='serve'&&!S.score[0]&&!S.score[1])calor.toques=0; // cada set empieza frío
+    if(S.state==='serve')calor.toques=0; // en cada punto se enfría
     if(S.state!=='play')calor.ultimo=-1;
     else if(S.last!==calor.ultimo){calor.ultimo=S.last;if(S.last===g)calor.toques=Math.min(CALOR,calor.toques+1)}
     calor.v+=(calor.toques/CALOR-calor.v)*Math.min(1,dt*2.5);calor.u.value=calor.v;
@@ -430,13 +436,8 @@ function estela(now,dt){
 const MINIKEY='pruebas-voley-alevin';
 const ganado=()=>abierto()||M.every(m=>done.includes(m.id));
 const alevin=()=>{try{return localStorage.getItem(MINIKEY)==='1'&&ganado()}catch(e){return false}};
-const talla=document.createElement('div');talla.id='talla';
-function tallas(){
-  const ok=ganado(),on=alevin();
-  talla.innerHTML=`<span>Tamaño</span><div class="seg"><button type="button" data-v="0"${on?'':' class="on"'}>Senior</button><button type="button" data-v="1"${on?' class="on"':''}${ok?'':' disabled'}>${ok?'':'🔒 '}Alevín</button></div>${ok?'':'<small>Se desbloquea al completar el capítulo 2</small>'}`;
-  for(const b of talla.querySelectorAll('button'))b.onclick=()=>{try{localStorage.setItem(MINIKEY,b.dataset.v)}catch(e){}tallas()};
-}
-$('cmate').before(talla);
+// el tamaño se elige dentro de «Personalizar» (creador.js)
+const talla={ok:()=>ganado(),on:alevin,set:v=>{try{localStorage.setItem(MINIKEY,v?'1':'0')}catch(e){}}};
 const junior=()=>!!story&&!!story.c2&&get(story.c2).lv!=='senior';
-window.C2={form,alevin,junior,play,pts,after,time,end,again,card,draw,bench,M};
+window.C2={form,alevin,talla,junior,play,pts,after,time,end,again,card,draw,bench,M};
 })();

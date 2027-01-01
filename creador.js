@@ -14,7 +14,7 @@ const css=document.createElement('style');css.textContent=`
 #cr .view{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
 #cr .view button{border:2px solid #10131f;border-radius:12px;background:#ffffffe8;color:#14213d;font:800 12px system-ui;padding:8px 10px}
 #cr .view button.on{background:#ffd34d}
-#cr .tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:8px 10px 0}
+#cr .tabs{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;padding:8px 10px 0}
 #cr .tabs button{border:0;border-radius:12px 12px 0 0;background:#ffffff14;color:#c9d6ff;font:800 11px system-ui;padding:7px 0 8px}
 #cr .tabs i{display:block;font-style:normal;font-size:20px;line-height:24px}
 #cr .tabs button.on{background:#fff;color:#14213d}
@@ -40,7 +40,7 @@ cr.innerHTML=`<div class="hd"><button id="crback">‹ Volver</button><h2>Tu pers
 <div class="stage"><canvas></canvas><div class="view"><button data-v="1">Cara</button><button data-v="0">Cuerpo</button></div></div>
 <div class="tabs"></div><div class="body"></div><button class="ok">Guardar</button>`;
 document.body.append(cr);
-const q=s=>cr.querySelector(s),TABS=[['Pelo','💇'],['Piel','✋'],['Ojos','👀'],['Cejas','🤨'],['Barba','🧔'],['Dorsal','👕']];
+const q=s=>cr.querySelector(s),TABS=[['Pelo','💇'],['Piel','✋'],['Ojos','👀'],['Cejas','🤨'],['Barba','🧔'],['Dorsal','👕'],['Talla','📏']];
 let tab=0,close=1,yaw=0,auto=true,drag=null,key='',near=1,raf=0,before=null;
 const look=(cu=face)=>({c:CUSTOM,cu:cleanCu(cu),casual:true});
 // vista grande
@@ -50,7 +50,8 @@ const fit=()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;r.setSi
 addEventListener('resize',()=>{if(!cr.hidden)fit()});
 sc.add(new THREE.HemisphereLight(0xffffff,0x887766,1.0));const d=new THREE.DirectionalLight(0xffffff,.55);d.position.set(2,4,5);sc.add(d);
 let model=null;
-const load=()=>{const kit=tab===5,k=JSON.stringify([face,kit]);if(k===key)return;key=k;makeModel({...look(),casual:!kit},kk=>{if(key!==k)return;if(model){sc.remove(model);freeModel(model)}model=kk.model;armsDown(kk);sc.add(model);window.crReady=1})};
+const alevin=()=>!!(window.C2&&C2.alevin());
+const load=()=>{const kit=tab===5,mini=alevin(),k=JSON.stringify([face,kit,mini]);if(k===key)return;key=k;makeModel({...look(),casual:!kit,...(mini?{mini:1}:{})},kk=>{if(key!==k)return;if(model){sc.remove(model);freeModel(model)}model=kk.model;armsDown(kk);sc.add(model);window.crReady=1})};
 cv.onpointerdown=e=>{drag=[e.clientX,yaw];auto=false};cv.onpointermove=e=>{if(drag)yaw=drag[1]+(e.clientX-drag[0])/90};cv.onpointerup=()=>drag=null;
 function loop(){raf=requestAnimationFrame(loop);near+=(close-near)*.15;const m=(a,b)=>a+(b-a)*near;
   cam.position.set(0,m(1.0,1.2),m(4.0,2.5));cam.lookAt(0,m(.78,1.06),0);
@@ -63,7 +64,7 @@ const thumb=(cu,img)=>{const k=cu.join();if(cache[k]){img.src=cache[k];return}wi
 const el=(t,cls,parent,text)=>{const e=document.createElement(t);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;parent.append(e);return e};
 const pick=(i,v)=>{setFace(i,v);load();build()};
 function colors(body,title,i,list){el('h4','',body,title);const s=el('div','sw',body);list.forEach((c,n)=>{const b=el('button',n===face[i]?'on':'',s);b.style.background=c;b.onclick=()=>pick(i,n)})}
-function cards(body,title,i,list){el('h4','',body,title);const g=el('div','grid2',body);list.forEach((name,n)=>{if(i===0&&n===14)return; // rapado retirado
+function cards(body,title,i,list){el('h4','',body,title);const g=el('div','grid2',body);list.forEach((name,n)=>{if(i===0&&n===14||i===1&&(n===2||n===4))return; // rapado y dos tipos de ojos retirados
     const lock=i===0&&lockedHair(n),b=el('button','card'+(n===face[i]?' on':'')+(lock?' lock':''),g),img=el('img','',b);img.alt='';el('span','',b,lock?'Modo historia':name);
   const cu=face.slice();cu[i]=n;thumb(cu,img);if(!lock)b.onclick=()=>pick(i,n)});el('div','',body).style.height='12px'}
 function build(){
@@ -77,19 +78,22 @@ function build(){
   if(tab===4)cards(body,'Barba y bigote',3,OPT.f.slice(0,5)); // barba afeitada y perillas nuevas: solo seniors
   if(tab===5){el('h4','',body,'Dorsal');const n=el('div','num',body);el('button','',n,'−').onclick=()=>pick(7,(face[7]+99)%100);el('b','',n,face[7]);el('button','',n,'+').onclick=()=>pick(7,(face[7]+1)%100);
     el('h4','',body,'Mano con la que juegas');const b=el('div','big2',body);OPT_HAND.forEach((t,v)=>el('button',face[9]===v?'on':'',b,t).onclick=()=>pick(9,v))}
+  if(tab===6){el('h4','',body,'Tamaño');const ok=!!(window.C2&&C2.talla.ok()),b=el('div','big2',body);
+    ['🧍 Senior','🧒 Alevín'].forEach((t,v)=>{const x=el('button',+alevin()===v?'on':'',b,v&&!ok?'🔒 Alevín':t);x.disabled=!!v&&!ok;x.onclick=()=>{C2.talla.set(v);load();build()}});
+    if(!ok)el('p','',body,'Alevín se desbloquea al completar el capítulo 2.').style.cssText='text-align:center;font:700 12px system-ui;color:#56628a'}
   body.scrollTop=y;
   [...q('.tabs').children].forEach((b,n)=>b.classList.toggle('on',n===tab));[...q('.view').children].forEach(b=>b.classList.toggle('on',+b.dataset.v===close));
 }
 const OPT_HAND=['✋ Diestro','🤚 Zurdo'];
-TABS.forEach(([t,i],n)=>{const b=el('button','',q('.tabs'));el('i','',b,i);b.append(t);b.onclick=()=>{tab=n;close=n===5?0:1;auto=true;load();build();q('.body').scrollTop=0}});
+TABS.forEach(([t,i],n)=>{const b=el('button','',q('.tabs'));el('i','',b,i);b.append(t);b.onclick=()=>{tab=n;close=n>=5?0:1;auto=true;load();build();q('.body').scrollTop=0}});
 for(const b of q('.view').children)b.onclick=()=>{close=+b.dataset.v;build()};
 q('#crdice').onclick=()=>{const hair=OPT.h.map((_,n)=>n).filter(n=>n!==14&&!lockedHair(n)),R=n=>Math.random()*n|0;face=cleanCu([hair[R(hair.length)],R(OPT.e.length),R(OPT.b.length),R(5),R(SKINS.length),R(HAIRS.length),R(HAIRS.length),face[7],R(OPT.n.length),face[9]]);setFace(7,face[7]);load();build()};
 window.crTab=n=>{q('.tabs').children[n].click()};
-const shut=()=>{cr.hidden=true;cancelAnimationFrame(raf);save()};
+const shut=()=>{cr.hidden=true;cancelAnimationFrame(raf);save()}; // save() ya vuelve a vestir al jugador con su talla
 // Guardar se queda con los cambios; Volver deja el personaje como estaba
 q('.ok').onclick=shut;
-q('#crback').onclick=()=>{face=before.face;setFace(7,face[7]);shut()};
-return{open(){before={face:face.slice()};cr.hidden=false;tab=0;close=1;auto=true;fit();load();build();q('.body').scrollTop=0;cancelAnimationFrame(raf);loop()}};
+q('#crback').onclick=()=>{if(window.C2)C2.talla.set(before.talla);face=before.face;setFace(7,face[7]);shut()};
+return{open(){before={face:face.slice(),talla:alevin()};cr.hidden=false;tab=0;close=1;auto=true;fit();load();build();q('.body').scrollTop=0;cancelAnimationFrame(raf);loop()}};
 }
 return{open(){(api||(api=build1())).open()}};
 })();
