@@ -69,7 +69,7 @@ function lean(dt){
 let zoom=1;
 function setZoom(z){if(Math.abs(z-zoom)<.002)return;zoom=z;camera.zoom=z;camera.updateProjectionMatrix()}
 function draw(now){
-  const here=S.p&&S.p.some((p,i)=>isApe(i));
+  const here=!enPortada()&&S.p&&S.p.some((p,i)=>isApe(i));
   if(!here){if(G){for(const m of G.all)m.visible=false;for(const m of G.pool)m.visible=false;G.skin.visible=false;G.q=0;G.land=G.hit=G.float=-9e9;G.fly=false;ball.scale.set(1,1,1);setZoom(1);lean(1)}return false}
   if(!G)G=build();
   const t=now/1000,dt=Math.min(.05,Math.max(0,t-(G.last||t)));G.last=t;

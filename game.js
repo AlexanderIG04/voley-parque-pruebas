@@ -4,7 +4,7 @@ export default function createGame(env){
 const{window,document,localStorage,location,navigator,matchMedia,addEventListener,removeEventListener,setInterval,setTimeout,clearInterval,clearTimeout,requestAnimationFrame,fetch,WebSocket,Image,innerWidth,innerHeight,devicePixelRatio,history,getComputedStyle,THREE}=env;
 
 const $=id=>document.getElementById(id);
-const VERSION=157; // igual que en sw.js; subir SIEMPRE los dos a la vez
+const VERSION=158; // igual que en sw.js; subir SIEMPRE los dos a la vez
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -24,7 +24,7 @@ const STAGES=[
   {name:'Barra muy alta',desc:'El columpio más alto del parque: sin buena colocación no hay remate.',pts:[5,7,9],bar:3.1},
   {name:'Pareja tocada',desc:'Tu pareja se ha hecho daño y llega a muy pocos balones.',pts:[5,7,9],hurt:true},
   {name:'La racha',desc:'Tres partidos seguidos. Si pierdes uno, vuelta a empezar.',pts:[5,5,7],rounds:3},
-  {name:'El jefe',desc:'En el pabellón, partido largo y sin regalos.',pts:[9,11,15],start:[[0,0],[0,1],[0,2]],boss:true}];
+  {name:'El jefe',desc:'Bajo los focos del parque: partido largo y sin regalos.',pts:[9,11,15],start:[[0,0],[0,1],[0,2]],boss:true}];
 const RIVALS=[ // por categoría y prueba: a quién te enfrentas
   [[[1,3]],[[6,2]],[[3,6]],[[2,1]],[[6,3],[1,2],[7,8]],[[0,1]]],
   [[[2,6]],[[3,1]],[[7,8]],[[7,6]],[[2,3],[8,9],[6,1]],[[4,3]]],
@@ -33,7 +33,7 @@ function stage(cat,n,round=0){
   const C=CATS[cat],T=STAGES[n],boss=!!T.boss,k=n/4,mix=Object.fromEntries(Object.keys(C.from).map(key=>[key,C.from[key]+(C.to[key]-C.from[key])*Math.min(1,k)]));
   const looks=RIVALS[cat][n][round];
   return{cat,n,round,boss,rounds:T.rounds||1,looks,ai:boss?C.boss:mix,pts:T.pts[cat],bar:T.bar||2.7,start:T.start?T.start[cat]:[0,0],hurt:!!T.hurt,
-    court:boss?'hall':'night',name:boss?(isOpen(looks[0])?CHARS[looks[0]]:'???'):looks.map(c=>CHARS[c]).join(' y ')};
+    court:'night',name:boss?(isOpen(looks[0])?CHARS[looks[0]]:'???'):looks.map(c=>CHARS[c]).join(' y ')};
 }
 const PARTNER={err:1,miss:.07,react:.18,speed:.92,block:.3,perf:.4,atk:.45,sfail:.14,pow:.3}; // tu pareja en la historia
 const HURT={err:2,miss:.2,react:.42,speed:.66,block:0,perf:.15,atk:.2,sfail:.2,pow:0};
@@ -283,10 +283,11 @@ function hit(i,type,ax=0,az=0){
       if(type==='atk'&&S.touches===3&&S.chain>0&&!S.dug)
         tier=human?(S.chain+g>=3?2:g>=1?1:0):(S.chain===2&&Math.random()<L.atk?2:1); // basta con fallar un poco en un toque
       // primer tiempo de los gemelos: sale con fuerza, no como un golpe suave
-      if(type==='atk'&&S.touches===2&&!human&&!S.dug&&sv(i).quick)tier=Math.random()<.45?2:1;
+      if(type==='atk'&&S.touches===2&&!human&&!S.dug&&sv(i).quick)tier=Math.random()<.2?2:1;
       S.chain=0;
     }
   }
+  if(story&&story.perfecto&&tier===1)tier=0; // «Red alta»: o el ataque es perfecto o sale blando
   const superHit=tier===2;
   const forced=!serve&&S.touches>1&&S.dug&&type==='atk';
   S.super=superHit;
@@ -435,7 +436,7 @@ function dive(p,t,to){
   if(p.y>0||p.dive>0||p.down>0||p.cool>0)return;
   const dx=to.x-p.x,dz=to.z-p.z,l=Math.hypot(dx,dz)||1;
   Object.assign(p,DEF.choose(p,t,to));
-  const d=Math.min(l,(p.mv===0||p.mv===4?2.15:1.8)*(p.far||1)*(trait(S.p.indexOf(p),'nico')?1.18:trait(S.p.indexOf(p),'mas')?1.3:1)); // el pancake estira un poco más; Santi y Odín, mucho
+  const d=Math.min(l,(p.mv===0||p.mv===4?2.15:1.8)*(p.far||1)*(trait(S.p.indexOf(p),'nico')?1.1:trait(S.p.indexOf(p),'mas')?1.15:1)); // el pancake estira un poco más; Santi y Odín, mucho
   p.dive=.34;p.dx=dx/l*d/.3;p.dz=dz/l*d/.3;p.face=Math.atan2(dx,dz);sfx('dive');
 }
 function fallTime(h){const b=S.b,g=b.g||G;return(b.vy+Math.sqrt(Math.max(0,b.vy*b.vy+2*g*(b.y-h))))/g}
@@ -460,7 +461,7 @@ function cpu(i,active,land,dt){
       gz=S.via.z}
   }
   else if(!coming&&S.state==='play'&&S.possess!==t&&i===bloqueador(t)&&!isMate(i)&&Math.abs(b.x)<1.8&&S.touches>=2){
-    if(S.plan[i]===undefined)S.plan[i]=Math.random()<(sv(i).bloq?.97:L.block);
+    if(S.plan[i]===undefined)S.plan[i]=Math.random()<(sv(i).bloq?.85:L.block);
     if(S.plan[i]){gx=s*.45;gz=clamp(b.z,-2.4,2.4);blocking=true}
   }
   const muro=S.bench&&t===1&&!coming&&S.plan.muro?S.plan.muro.indexOf(p):-1;
@@ -498,7 +499,7 @@ function cpu(i,active,land,dt){
   }
   // el especialista del bloqueo sube en cuanto tienen el balón y salta a la vez que el rematador
   if(!coming&&S.state==='play'&&S.possess!==t&&S.touches>=1&&sv(i).bloq&&i===bloqueador(t)){
-    if(S.plan.sube===undefined)S.plan.sube=Math.random()<(trait(i,'titan')?1:sv(i).bloq>=1?.9:.75);
+    if(S.plan.sube===undefined)S.plan.sube=Math.random()<(trait(i,'titan')?.92:sv(i).bloq>=1?.7:.6);
     if(S.plan.sube){gx=s*.4;gz=clamp(b.z,-2.4,2.4);blocking=true;dbl=true;
       if(p.y===0&&Math.abs(p.x)<.9&&b.vy<0&&b.y<BAR+1.6&&[S.p[(1-t)*2],S.p[(1-t)*2+1]].some(a=>a.y>.3&&Math.abs(a.x)<1.4&&Math.hypot(a.x-b.x,a.z-b.z)<1.5))jump(p)}
   }
@@ -507,7 +508,7 @@ function cpu(i,active,land,dt){
   if(smash){const at=predict(BAR+.45);if(Math.sign(at.x)===s){
     const d=Math.hypot(at.x+s*.05-p.x,at.z-p.z);carrera=p.y>0||fallTime(BAR+.45)<d/(SPEED*L.speed)+(L.iq?.5:.3);
     if(carrera){gx=at.x+s*.05;gz=at.z}else{gx=s*clamp(Math.abs(at.x)+1.9,2.2,3.2);gz=at.z}}}
-  if(S.t>(muro>=0||dbl?0:quick?Math.min(L.react,.08):L.react*(S.hard?1.5:1)+(S.feint?(.24+L.react*.6)*(sv(i).lee?.3:1):0))&&Math.hypot(gx-p.x,gz-p.z)>.06)walk(p,t,(gx-p.x)*(carrera?8:3),(gz-p.z)*(carrera?8:3),dt,(S.plan.giveup===t?.4:1)*(quick?Math.max(L.speed,1):L.speed)*(trait(i,'mas')?1.12:1));
+  if(S.t>(muro>=0||dbl?0:quick?Math.min(L.react,.08):L.react*(S.hard?1.5:1)+(S.feint?(.24+L.react*.6)*(sv(i).lee?.3:1):0))&&Math.hypot(gx-p.x,gz-p.z)>.06)walk(p,t,(gx-p.x)*(carrera?8:3),(gz-p.z)*(carrera?8:3),dt,(S.plan.giveup===t?.4:1)*(quick?Math.max(L.speed,1):L.speed)*(trait(i,'mas')?1.04:1));
   if(blocking&&muro<0&&b.vx*s>1.5&&Math.abs(b.x)<1&&b.y>BAR-.2)jump(p);
   // el muro salta con el rematador, como en la pista: esperar a ver el golpe es llegar tarde
   if(muro>=0&&S.plan.salta&&S.touches===2&&Math.abs(p.x)<.8&&b.vy<0&&b.y<BAR+1.5&&[S.p[0],S.p[1]].some(a=>a.y>.35&&Math.abs(a.x)<1.3&&Math.hypot(a.x-b.x,a.z-b.z)<1.4))
@@ -542,7 +543,7 @@ function cpu(i,active,land,dt){
     for(let k=0;k<(L.iq||6);k++){const a=Math.random()*2-1,z=Math.random()*1.8-.9,x=-s*(2.75+a*1.65),zz=z*2.4;
       const d=Math.min(...foes.map(f=>Math.hypot(f.x-x,f.z-zz)));if(d>score){score=d;best=[a,z]}}
     // los buenos dejan la finta cuando les saltan al bloqueo o los ven muy atrás
-    const finta=up&&L.iq&&Math.random()<(foes.some(f=>f.y>.25&&Math.abs(f.x)<1)?.4:foes.every(f=>Math.abs(f.x)>2.6)?.3:.05);
+    const finta=up&&L.iq&&Math.random()<(foes.some(f=>f.y>.25&&Math.abs(f.x)<1)?.22:foes.every(f=>Math.abs(f.x)>2.6)?.15:.03);
     hit(i,up?'atk':'over',finta?-1:best[0]*.8,best[1]);
   }else if(touches>0||S.rally>0){
     const at=predict(.6);
@@ -743,7 +744,7 @@ function step(dt){
   // lo que sale de un bloqueo no se vuelve a bloquear solo: el rematador, aún en el aire, le daba sin querer y el block out se contaba al revés
   if(S.possess!==t&&!(S.blocked>=0&&S.blocked===S.last)&&px*s<.3&&b.x*s>-.3&&b.y>BAR-.1&&!(S.feint&&b.y>BAR+.3)){ // la finta alta pasa por encima de las manos
     const soft=S.super; // el ataque lila no se para: el bloqueo solo lo levanta
-    const i=[t*2,t*2+1].find(i=>{const p=S.p[i];return p.y>.2&&Math.abs(p.x)<.8&&Math.abs(p.z-b.z)<(soft?.45:trait(i,'titan')?.95:trait(i,'wall')?.78:.55)&&b.y<p.y+2.75});
+    const i=[t*2,t*2+1].find(i=>{const p=S.p[i];return p.y>.2&&Math.abs(p.x)<.8&&Math.abs(p.z-b.z)<(soft?.45:trait(i,'titan')?.85:trait(i,'wall')?.78:.55)&&b.y<p.y+2.75});
     if(i!==undefined){
       b.g=G;b.fl=false;b.safe=false;
       if(soft){b.x=s*.3;b.vx=s*1.2;b.vz=rnd()*.6;b.vy=5} // sube hacia atrás, para el compañero
@@ -1742,18 +1743,20 @@ function suitTop(){ // traje: americana azul noche, camisa blanca y corbata verd
   return formalTex||(formalTex=texture(1024,512,(g)=>{const W=1024,H=512,c=W*.75,y=v=>v*H/7;
     const poly=(col,pts,line)=>{g.beginPath();pts.forEach(([x,v],i)=>i?g.lineTo(c+x,y(v)):g.moveTo(c+x,y(v)));g.closePath();g.fillStyle=col;g.fill();if(line){g.strokeStyle=line;g.lineWidth=4;g.stroke()}};
     g.fillStyle=SUIT.top;g.fillRect(0,0,W,H);
-    g.strokeStyle='#ffffff0c';g.lineWidth=2;for(let x=0;x<W;x+=14){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()} // raya diplomática muy suave
+    g.strokeStyle='#9fb4e838';g.lineWidth=2;for(let x=0;x<W;x+=16){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()} // raya diplomática muy suave
     g.strokeStyle='#141a2c';g.lineWidth=4;g.beginPath();g.moveTo(W*.25,y(.6));g.lineTo(W*.25,H);g.stroke(); // costura de la espalda
     poly('#f4f5f8',[[-74,0],[74,0],[6,4.7],[-6,4.7]]); // camisa
-    for(const k of[-1,1]){poly('#2d3858',[[k*74,0],[k*112,0],[k*104,1.9],[k*84,2.05],[k*96,2.35],[k*6,4.8]],'#11172a'); // solapas con muesca
+    for(const k of[-1,1]){poly('#151b30',[[k*74,0],[k*118,0],[k*110,1.9],[k*88,2.05],[k*102,2.35],[k*6,4.8]],'#e7bd55'); // solapas de raso con filo dorado
       poly('#ffffff',[[k*6,0],[k*56,0],[k*40,1],[k*12,.55]],'#c3c9d6')} // cuello de la camisa
     poly('#17723f',[[-19,.45],[19,.45],[13,1.15],[-13,1.15]],'#0d4a28'); // nudo
     poly('#1f8a4c',[[-13,1.15],[13,1.15],[30,4.3],[0,5],[-30,4.3]],'#0d4a28'); // pala
     g.save();g.beginPath();g.moveTo(c-13,y(1.15));g.lineTo(c+13,y(1.15));g.lineTo(c+30,y(4.3));g.lineTo(c,y(5));g.lineTo(c-30,y(4.3));g.closePath();g.clip();
     g.strokeStyle='#ffffff55';g.lineWidth=5;for(let k=0;k<9;k++){g.beginPath();g.moveTo(c-60,y(1.4+k*.5));g.lineTo(c+60,y(.8+k*.5));g.stroke()}g.restore();
     g.strokeStyle='#11172a';g.lineWidth=4;g.beginPath();g.moveTo(c,y(4.8));g.lineTo(c,H);g.stroke(); // cierre
-    g.fillStyle='#0b0f1c';for(const v of[5.35,6.15]){g.beginPath();g.arc(c+13,y(v),9,0,7);g.fill()}
+    for(const v of[5.35,6.15]){g.fillStyle='#e7bd55';g.beginPath();g.arc(c+14,y(v),11,0,7);g.fill();g.fillStyle='#fff2c4';g.beginPath();g.arc(c+11,y(v)-3,4,0,7);g.fill()} // botones dorados
+    g.fillStyle='#e7bd55';g.fillRect(c-22,y(2.55),44,7);g.fillStyle='#fff2c4';g.fillRect(c-22,y(2.55),44,2.5); // pasador de corbata
     g.strokeStyle='#11172a';g.strokeRect(c+88,y(3.05),62,3);poly('#1f8a4c',[[96,3.05],[108,2.55],[118,2.9],[130,2.5],[140,3.05]]); // pañuelo
+    {const crest=()=>{g.drawImage(CREST,c-132,y(2.5),66,66*CREST.height/CREST.width);formalTex&&(formalTex.needsUpdate=true)};if(CREST.complete&&CREST.naturalWidth)setTimeout(crest,0);else CREST.addEventListener('load',crest,{once:true})} // escudo del club en el otro lado del pecho
     for(const k of[-1,1]){g.beginPath();g.moveTo(c+k*70,y(6.1));g.lineTo(c+k*160,y(6.1));g.stroke()} // bolsillos
   }))}
 // la raya roja de la manga del «Original»: del mismo ancho desde el cuello hasta la muñeca
@@ -1936,7 +1939,8 @@ function sportBody(model,bones,c,t,low,casual,marks,ref,legs,suit,eq={}){ // leg
     }};
   if(casual){ // chándal
     put('spine',lathe([wear.pro?[.174,.362]:[.163,.362],wear.pro?[.175,.42]:[.168,.42],[wear.pro?.18:.17,.52],[.19,.61],[.206,.69],[.198,.755],[.158,.805],[.078,.838]]),track||wear===SUIT||SUITS.includes(wear)?new THREE.MeshToonMaterial({map:wear===SUIT?suitTop():track?(wear.pro?proTop():trackTop()):suitTop(suit),gradientMap:ramp,side:THREE.DoubleSide}):wear.top,0,0,0,1,1,.83);
-    if(!wear.pro)ring('spine',wear.trim,0,.375,0,.163,.014,'y',.83);
+    if(!wear.pro)ring('spine',wear===SUIT?'#0c0f1a':wear.trim,0,.375,0,.163,.014,'y',.83);
+    if(wear===SUIT)put('spine',new THREE.BoxGeometry(.05,.032,.014),'#e7bd55',0,.375,.15); // hebilla
     if(wear===SUIT)ring('chest','#f4f5f8',0,.838,0,.074,.012,'y');else ring('chest',wear.cut==='hoodie'?wear.top:wear.trim,0,.828,0,.092,.024,'y');
     if(wear.cut==='hoodie'){ball('chest',wear.top,0,.765,-.125,.115,1.15,.85,.6);ball('spine',wear.top,0,.47,.108,.085,1.35,.72,.5);
       for(const k of[-.04,.04])tube('chest',wear.trim,[k,.79,.15],[k*1.2,.67,.175],.008,.008)}
@@ -1950,10 +1954,11 @@ function sportBody(model,bones,c,t,low,casual,marks,ref,legs,suit,eq={}){ // leg
         tube('lowerarm'+s,wear.top,[k*.35,.753,-.012],[k*.47,.753,-.005],.072,.067);tube('lowerarm'+s,wear.top,[k*.47,.753,-.005],[k*.515,.753,-.002],.067,.053);ball('lowerarm'+s,wear.top,k*.47,.753,-.005,.0668);
         tube('lowerarm'+s,wear.accent,[k*.512,.753,-.002],[k*.566,.753,0],.0535,.0525);
       }else{tube('lowerarm'+s,wear.top,[k*.35,.753,-.012],[k*.55,.753,0],.072,.062);
-        if(wear===SUIT)ring('lowerarm'+s,'#f4f5f8',k*.553,.753,0,.052,.014,'x');else if(!wear.accent)ring('lowerarm'+s,wear.trim,k*.55,.753,0,.058,.011,'x')}
+        if(wear===SUIT){ring('lowerarm'+s,'#f4f5f8',k*.553,.753,0,.052,.016,'x');ring('lowerarm'+s,'#e7bd55',k*.536,.753,0,.064,.005,'x');ball('lowerarm'+s,'#e7bd55',k*.555,.753,.066,.013)}else if(!wear.accent)ring('lowerarm'+s,wear.trim,k*.55,.753,0,.058,.011,'x')}
       tube('upperleg'+s,wear.bottom,[k*.09,.345,0],[k*.116,.2,.003],.094,.076);
       ball('lowerleg'+s,wear.bottom,k*.116,.198,.004,.076);
       put('lowerleg'+s,lathe([[.063,.094],[.0685,.095],[.0695,.112],[.069,.135],[.075,.2]]),wear.bottom,k*.116,0,-.009); // de una pieza, y el puño cae sobre la zapatilla: la boca queda tapada
+      if(wear===SUIT){tube('upperleg'+s,'#3a4770',[k*.097,.335,.093],[k*.116,.2,.08],.004,.004);tube('lowerleg'+s,'#3a4770',[k*.116,.2,.08],[k*.116,.1,.062],.004,.004)} // raya del pantalón
       if(!wear.accent&&wear!==SUIT){tube('upperleg'+s,wear.trim,[k*.182,.34,0],[k*.19,.2,.003],.009,.009);
         tube('lowerleg'+s,wear.trim,[k*.19,.2,.003],[k*.177,.095,-.01],.009,.009)}
     }
@@ -2484,6 +2489,9 @@ function drawAura(now,dt){
 }
 function drawFx(){
   const now=performance.now(),b=S.b,ape=!!(window.APEFX&&APEFX.draw(now)); // el gorila lleva sus propios efectos
+  if(enPortada()){ // en la portada no queda ningún efecto de la última jugada
+    for(const o of[glow,burst,pillar,ground,...trail,...motes,...evo])o.visible=false;
+    if(pk)for(const o of pk.bits){o.life=0;o.m.visible=false}$('flash').style.opacity=0;return}
   const paint=(spr,i)=>{spr.material.map=auras[i]};
   if(S.fx&&S.fx.n!==fxSeen){fxSeen=S.fx.n;fxAt=now;burst.position.set(S.fx.x,S.fx.y,S.fx.z);burst.material.color.setHex(hex(AURA[S.fx.c]));
     trail.forEach(t=>{t.position.set(S.fx.x,S.fx.y,S.fx.z);paint(t,S.fx.c)})}
@@ -3156,7 +3164,7 @@ function syncCrowd(){
   const key=S.court==='hall'?'hall':S.court==='storm'?'storm':'night',c=crowds[key];if(crowds.night)crowds.night.group.visible=S.court!=='storm'&&S.court!=='party'&&!(document.body.classList.contains('inmenu')&&$('menu').dataset.screen==='home'); // en la gran noche hay otro público; en la portada, nadie
   if(c&&!(S.court==='party'))c.update(performance.now()/1000,S.state==='point'&&!paused||!!cine&&cine.type==='end');
   if(S.court==='party'&&partyFx)partyFx.update(performance.now()/1000);
-  if(hallDeco){hallDeco.visible=!(story&&story.c2&&window.C2&&!C2.junior());if(window.hallAros)hallAros.visible=!hallDeco.visible} // pabellón senior: paredes limpias y canastas
+  if(hallDeco){hallDeco.visible=!!(story&&story.c2&&window.C2&&C2.junior());if(window.hallAros)hallAros.visible=!hallDeco.visible} // pabellón senior: paredes limpias y canastas
   if(S.court==='hall'&&scoreboard){const key=scoreboard.state();if(scoreboard.key!==key){scoreboard.key=key;scoreboard.draw()}}
 }
 /* ---------- pabellón ---------- */
@@ -3546,6 +3554,7 @@ function matchPoint(){ // se enciende el número de quien lo tiene
   const on=!demo&&!S.tut&&S.state!=='point'&&S.mp>=0;
   [...$('score').children].forEach((el,k)=>el.classList.toggle('mp',on&&k===S.mp));
 }
+const enPortada=()=>document.body.classList.contains('inmenu')&&$('menu').dataset.screen==='home'&&!net.on;
 function menuView(){ // la portada enseña tu arena vacía, vista desde detrás como se juega
   const on=document.body.classList.contains('inmenu')&&$('menu').dataset.screen==='home'&&!net.on;
   for(const m of men){if(m.tag)m.tag.visible=!on&&(!cine||cine.type==='end'||!!(S.bench&&(m===men[2]||m===men[3])));  // en la celebración final, cada campeón con su nombre
@@ -3924,6 +3933,8 @@ const LEAGUES=[
   {name:'Parque de día',title:'Vecino',icon:'☀️',court:'day',cups:0,pts:7,loss:14,c:'linear-gradient(#3aa6ff,#1d6fd0)',desc:'Los de siempre',ai:CATS[0].to},
   {name:'Parque de tarde',title:'Cazahuesos',icon:'🌇',court:'dusk',cups:300,pts:9,loss:22,c:'linear-gradient(#ff8a3d,#c9451f)',desc:'Los esqueletos salen al parque',ai:CATS[1].from},
   {name:'Parque de noche',title:'Noctámbulo',icon:'🌙',court:'night',cups:700,pts:11,loss:28,c:'linear-gradient(#3a52b8,#18234f)',desc:'Parejas nuevas en cada partido',ai:CATS[1].boss},
+  {name:'Amanecer',title:'Madrugador',icon:'🌅',court:'dawn',cups:850,pts:11,loss:29,c:'linear-gradient(#ff9a76,#6a4c93)',desc:'El parque antes de que salga nadie',ai:CATS[1].boss},
+  {name:'Tormenta',title:'Aguacero',icon:'⛈️',court:'storm',cups:1000,pts:11,loss:30,c:'linear-gradient(#5a6b8c,#1b2238)',desc:'Lluvia, rayos y parejas duras',ai:CATS[2].from},
   {name:'Campeones',title:'Leyenda',icon:'🏆',court:'party',cups:1200,pts:11,loss:32,c:'linear-gradient(#2b4a9e,#101a3a)',desc:'DJ, público y solo los mejores',ai:CATS[2].from}];
 const GIFTS=[[300,30],[700,50],[1200,80],[1350,30],[1500,50],[1700,60],[2000,100]]; // [copas, estrellas]: uno al entrar en cada arena y varios dentro de Campeones, donde más cuesta subir
 const ALIAS=[['Nico','Vera','Teo','Lola','Bruno','Alma','Iker','Noa','Hugo','Cloe','Dani','Inés'],
@@ -3992,10 +4003,12 @@ function cardList(t){
   const out=[];for(const i of[t*2,t*2+1]){if(i===1&&story&&story.solo)continue;out.push({i,name:names[i],look:lookOf(i),sub:cardSub(t,i)})}
   if(t&&S.bench&&story&&story.benchRiv)story.benchRiv.forEach(r=>out.push({i:-1,name:r.name,look:r.look,sub:'ALEVÍN'}));
   return out}
+const COLOR_JEFE={George:'#3aa8ff',King:'#e11d2e',Santi:'#ffd21a','Jabalí':'#ff6a14',Sumu:'#ff2f9a',Samu:'#22c955','Odín':'#a678ff',Thor:'#1f6bff'};
+const jefe=t=>{const m=t!==myTeam()&&story&&story.c2&&window.C2&&C2.M.find(m=>m.id===story.c2);return!!m&&m.lv==='senior'};
 function teamCards(t,extra){
   const list=cardList(t),head=t===myTeam()?'TU EQUIPO':'RIVALES';
   return`<div class="vsteam ${t?'red':'blue'} n${list.length}"><div class="vshead">${head}${extra||''}</div><div class="vscards">${list.map((p,k)=>
-    `<div class="pc" data-i="${p.i}" style="--k:${k}"><img class="pclogo" alt="" hidden><div class="pcname${p.name.length>8?' largo':''}"><b>${p.name.replace(/[&<>"]/g,'')}</b></div><div class="pct">${p.sub}</div></div>`).join('')}</div></div>`}
+    `<div class="pc${jefe(t)?' epica':''}" data-i="${p.i}" style="--k:${k};--a:${COLOR_JEFE[p.name]||'#ffc93c'}">${jefe(t)?'<span class="pcstar">★★★</span>':''}<img class="pclogo" alt="" hidden><div class="pcname${p.name.length>8?' largo':''}"><b>${p.name.replace(/[&<>"]/g,'')}</b></div><div class="pct">${p.sub}</div></div>`).join('')}</div></div>`}
 // pantalla de carga: la cinemática no arranca hasta que los personajes están vestidos y la pista pintada
 function listos(){
   const ok=m=>m.key&&m.listo===m.key;
@@ -4356,10 +4369,10 @@ function setFace(i,v){
 }
 const faceSync=[];
 // peinados que se ganan en la historia: índice → categoría cuyo jefe hay que vencer (0 Rafa, 1 Peras)
-const HAIR_LOCK={0:0,5:0,8:0,9:0,10:1,11:1,12:1},lockedHair=h=>h in HAIR_LOCK&&!(cleared[HAIR_LOCK[h]]>=6);
+const HAIR_LOCK={0:0,5:0,8:0,9:0,10:1,11:1,12:1},lockedHair=h=>h in HAIR_LOCK&&!(cleared[HAIR_LOCK[h]]>=6)||!!window.C2&&!C2.tengo('h',h),lockedEye=e=>!!window.C2&&!C2.tengo('e',e);
 {const box=$('editor'),row=label=>{const r=document.createElement('div');r.className='opt';const t=document.createElement('span');t.textContent=label;r.append(t);box.append(r);return r};
   for(const[i,label,list]of[[0,'Pelo',OPT.h],[1,'Ojos',OPT.e],[8,'Nariz',OPT.n],[2,'Cejas',OPT.b],[3,'Barba',OPT.f.slice(0,5)],[9,'Mano',['Diestro','Zurdo']]]){const r=row(label),n=list.length;
-    const step=d=>{let v=(face[i]+d+n)%n;while(i===0&&(v===14||lockedHair(v))||i===1&&(v===2||v===4))v=(v+d+n)%n;setFace(i,v)};
+    const step=d=>{let v=(face[i]+d+n)%n;while(i===0&&(v===14||lockedHair(v))||i===1&&(v===2||v===4||lockedEye(v)))v=(v+d+n)%n;setFace(i,v)};
     button(r,'','‹',()=>step(-1));const v=document.createElement('b');r.append(v);button(r,'','›',()=>step(1));
     faceSync.push(()=>v.textContent=list[face[i]])}
   for(const[i,label,list]of[[4,'Piel',SKINS],[5,'Pelo y barba',HAIRS],[6,'Color cejas',HAIRS]]){const r=row(label),sw=document.createElement('div');sw.className='sw';r.append(sw);
@@ -4390,7 +4403,7 @@ function syncUI(){
   for(const b of $('roster').children){const c=+b.dataset.v,open=isOpen(c);b.disabled=!open;b.hidden=c===GORILA&&!open;b.classList.toggle('secret',!open&&c!==GORILA);
     b.title=open?'':'Personaje secreto: se desbloquea en el modo historia';
     if(c!==CUSTOM){b.lastChild.textContent=open?CHARS[c]:'???';b.firstChild.alt=''}}
-  if(lockedHair(face[0]))face[0]=1; // hay peinados que son premio de la historia
+  if(lockedHair(face[0]))face[0]=1;if(lockedEye(face[1]))face[1]=0; // hay peinados que son premio de la historia
   editorSync();faceSync.forEach(f=>f());
   document.querySelectorAll('.seg,.dots,#roster').forEach(box=>{const v=$(box.dataset.for||'chr').value;[...box.children].forEach(b=>b.classList.toggle('on',b.dataset.v===v))});
   $('heroname').textContent=$('n0').value.trim()||CHARS[+$('chr').value];

@@ -21,10 +21,10 @@ const E1=ai(.48,.022,.07,1,.7,.72,.8,.065,.55),E2=ai(.4,.016,.055,1,.75,.78,.84,
   B1=ai(.3,.01,.04,1,.83,.85,.89,.04,.65),B2=ai(.22,.006,.028,1,.88,.9,.93,.03,.7),
   // def: cuánto les afecta un ataque fuerte al defender · iq: lo bien que buscan el hueco (y cuándo dejan la finta)
   // Los cuatro partidos senior, de menos a más: King y George · Santi y Pedrito · los gemelos · Odín y Thor
-  A1=Object.assign(ai(.14,.002,.015,1,.92,.9,.92,0,.74),{def:.6,iq:7,base:.05}),  // algún saque directo se les puede hacer
-  A2=Object.assign(ai(.11,0,.01,1,.76,.58,.48,0,.6),{def:.1,iq:6,base:.07}),      // lo reciben todo, pero arriesgan menos
-  A3=Object.assign(ai(.03,0,.002,1,.99,.99,1,0,.9),{def:.08,iq:26,base:.012}),
-  A4=Object.assign(ai(.02,0,.001,1,1,1,1,0,.95),{def:0,iq:34,base:.006});
+  A1=Object.assign(ai(.34,.018,.05,1,.62,.66,.7,.035,.58),{def:1,iq:6,base:.08}),
+  A2=Object.assign(ai(.31,.015,.045,1,.54,.48,.4,.04,.5),{def:.8,iq:6,base:.08}),   // buenos recibiendo, sin ser un muro
+  A3=Object.assign(ai(.13,.004,.018,1,.89,.9,.92,.018,.76),{def:.55,iq:10,base:.05}),
+  A4=Object.assign(ai(.12,.004,.016,1,.88,.88,.9,.016,.78),{def:.55,iq:9,base:.04});
 // tu pareja también mejora de nivel: sin eso no habría partido
 const M1=ai(.75,.045,.12,1,.4,.6,.65,.1,.45),M2=ai(.5,.025,.08,1,.55,.72,.78,.07,.5),M3=ai(.28,.01,.04,1,.7,.85,.88,.045,.62);
 
@@ -41,13 +41,13 @@ const M=[
   {id:'b1',lv:'base',t:'Dos toques',d:'Tu equipo solo puede tocar dos veces: recibir y mandar. Nada de colocar con calma.',riv:[marcos,irene],ai:B1,mate:M2,pts:9,max:2,chip:'✌️ Máximo 2 toques'},
   {id:'b2',lv:'base',t:'La zona de oro',d:'Un cuadro dorado cambia de sitio en cada punto. Quien clave el balón dentro suma dos. Ellos también.',riv:[adrian,noa],ai:B1,mate:M2,pts:11,gold:1,chip:'🟨 Zona que vale doble'},
   {id:'b3',lv:'base',t:'Agujetas',d:'Vienes de doble entrenamiento: cuanto más largo el punto, más lento te mueves. Y empiezas por detrás.',riv:[ruben,paula],ai:B1,mate:M2,pts:11,tired:1,start:[3,6],chip:'🥵 Te cansas en los puntos largos'},
-  {id:'b4',lv:'base',t:'Vendaval y red alta',d:'Las puertas del pabellón abiertas y la red más alta. Sin buena colocación no hay punto.',riv:[sergio,alba],ai:B2,mate:M2,pts:9,wind:1.8,bar:3.05,start:[0,2],chip:'🌪️ Viento fuerte'},
+  {id:'b4',lv:'base',t:'Red alta',d:'La red sube y solo el ataque perfecto sale fuerte. Recibe bien, coloca de dedos y remata justo a tiempo.',riv:[sergio,alba],ai:B2,mate:M2,pts:9,perfecto:1,bar:3.05,chip:'🎯 Solo vale el ataque perfecto'},
   {id:'b5',lv:'base',t:'El entrenador mira',d:'No se perdona nada: cada fallo (fuera, red o falta) vale dos puntos para el otro, sea vuestro o suyo.',riv:[iker,claudia],ai:B2,mate:M2,pts:11,double:1,chip:'📋 Los fallos valen doble'},
   {id:'bf',lv:'base',t:'Final de bases',d:'La mejor pareja de la cantera, al mejor de 3 sets.',riv:[sergio,claudia],ai:B2,mate:M2,pts:11,best:1,final:1},
   {id:'s2',lv:'senior',t:'La corona',d:'George cierra la red como un muro y King ataca con su aura de rey.',riv:[J('george',{bloq:1,wall:1,au:27,sv:'float'}),J('king2',{jset:1,solid:1,sv:'king',nf:1,fm:1.7,eq:{as:5,aa:5}})],ai:A1,mate:M3,pts:11,best:1,chip:'🧱 Bloqueo casi total'},
   {id:'s3',lv:'senior',t:'Fuego y sombra',d:'Santi llega a todo y se levanta antes que nadie. Pedrito pega con pura furia.',riv:[J('santi',{nico:1,au:27,solid:1,sv:'float'}),J('jabali',{bloq:1,fire:1,au:28,sv:'power',nf:1,cv:1})],ai:A2,mate:M3,pts:11,best:1,chip:'🔥 Defensa imposible y ataque de fuego'},
-  {id:'s1',lv:'senior',t:'Los gemelos',d:'Sumu y Samu se entienden sin mirarse: colocaciones bajas y ataques antes de que te coloques.',riv:[J('sumu',{veloz:.94,solid:1,bloq:.8,jset:1,quick:1,sv:'alt',au:25}),J('samu',{quick:1,solid:1,sv:'alt',au:26})],ai:A3,mate:M2,pts:11,best:1,chip:'⚡ Combinaciones rápidas'},
-  {id:'s4',lv:'senior',t:'La final: Odín y Thor',d:'Odín saca flotando en salto y golpea como un gorila. A Thor no se le cae un balón.',riv:[J('odinfinal',{ape:1,mas:1,sv:'odin',nf:1,fm:2.1}),J('medina',{bloq:1,titan:1,solid:1,wall:1,sv:'alt',nf:1,fm:1.7,au:24})],ai:A4,mate:M2,pts:11,best:1,final:1,chip:'🦍 El jefe final'}];
+  {id:'s1',lv:'senior',t:'Los gemelos',d:'Sumu y Samu se entienden sin mirarse: colocaciones bajas y ataques antes de que te coloques.',riv:[J('sumu',{veloz:.94,solid:1,bloq:.8,jset:1,quick:1,sv:'alt',au:25}),J('samu',{quick:1,solid:1,sv:'alt',au:26})],ai:A3,mate:M3,pts:11,best:1,chip:'⚡ Combinaciones rápidas'},
+  {id:'s4',lv:'senior',t:'La final: Odín y Thor',d:'Odín saca flotando en salto y golpea como un gorila. A Thor no se le cae un balón.',riv:[J('odinfinal',{ape:1,mas:1,sv:'odin',nf:1,fm:2.1}),J('medina',{bloq:1,titan:1,solid:1,wall:1,sv:'alt',nf:1,fm:1.7,au:24})],ai:A4,mate:M3,pts:11,best:1,final:1,chip:'🦍 El jefe final'}];
 const get=id=>M.find(m=>m.id===id),title=m=>m.name||m.riv.map(r=>r.name).join(' y ');
 
 /* ---------- partido ---------- */
@@ -55,7 +55,7 @@ const bench=[];
 function play(id,sets){
   const m=get(id);leaveRoom();save();liga=null;config();
   story={c2:id,name:m.t,looks:[],riv:m.riv.map(r=>({...r})),bench0:m.bench,ai:m.ai,mate:m.mate,pts:m.pts,bar:m.bar||2.7,start:m.start||[0,0],hurt:!!m.hurt,rounds:1,court:'hall',
-    noPower:m.noPower,solo:m.solo,soft:m.soft,blind:m.blind,wind:m.wind,sideout:m.sideout,max:m.max,gold:m.gold,tired:m.tired,double:m.double,sets:m.best?sets||[0,0]:null};
+    noPower:m.noPower,solo:m.solo,soft:m.soft,blind:m.blind,wind:m.wind,sideout:m.sideout,max:m.max,gold:m.gold,tired:m.tired,double:m.double,perfecto:m.perfecto,sets:m.best?sets||[0,0]:null};
   if(story.sets)story.name=`${m.t} · Set ${story.sets[0]+story.sets[1]+1} (${story.sets[0]}–${story.sets[1]})`;
   if(story.gold)story.goldAt=spot();
   names=localNames();lvl=story.ai;target=story.pts;BAR=story.bar;two=false;both=$('whos').value==='2';
@@ -173,9 +173,10 @@ function end(w,score){
     if(Math.max(...s)<2){endStory=['c2',m.id,s];return result(won?'✅ Set ganado':'Set perdido','',`${score} contra ${title(m)}. Sets: ${s[0]}–${s[1]}.`,'Siguiente set')}
     if(!won){endStory=['c2',m.id,null];return result('Casi…','',`${title(m)} se llevan el partido, ${s[1]}–${s[0]} en sets.`,'Reintentar')}
   }else if(!won){endStory=['c2',m.id,null];return result('Casi…','',`${score} contra ${title(m)}.`,'Reintentar')}
+  const nuevo=!done.includes(m.id)&&PREMIOS[m.id];
   if(!done.includes(m.id)){done.push(m.id);try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}}
   const next=M[M.indexOf(m)+1];endStory=['c2',(next||m).id,null];if(next)level=next.lv,pick=next.id;
-  result(m.final?`👑 ¡${m.id==='s4'?'Capítulo 2 completado':'Nivel superado'}!`:'🏆 ¡Misión superada!','',`${score} contra ${title(m)}.`,next?'Siguiente misión':'Repetir la final');
+  result(m.final?`👑 ¡${m.id==='s4'?'Capítulo 2 completado':'Nivel superado'}!`:'🏆 ¡Misión superada!','',`${score} contra ${title(m)}.${nuevo?` 🎁 Desbloqueado: ${nuevo.txt}. Los tienes en «Personalizar».`:''}`,next?'Siguiente misión':'Repetir la final');
 }
 function again(){
   const[,id,s]=endStory;
@@ -189,6 +190,7 @@ function chips(m){
   if(m.bar)c.push('📏 Red alta');
   if(m.hurt)c.push('🤕 Pareja tocada');
   if(m.chip)c.push(m.chip);
+  if(PREMIOS[m.id])c.push('🎁 Premio: '+PREMIOS[m.id].txt);
   return c;
 }
 function card(id){
@@ -351,7 +353,7 @@ function nico(now,dt){
 let sinPareja=false;
 function draw(){
   if(story&&story.solo){men[1].root.visible=false;sinPareja=true}else if(sinPareja){men[1].root.visible=true;sinPareja=false}
-  if(!story||!story.c2){
+  if(!story||!story.c2||enPortada()){
     if(S.bench)delete S.bench;for(const b of bench)b.root.visible=false;dim.style.opacity=0;
     if(aw)for(const m of aw.list){m.life=0;m.s.visible=false}
     if(muro)for(const o of muro)o.visible=false;
@@ -432,6 +434,11 @@ function estela(now,dt){
     m.s.position.set(m.x+Math.cos(m.a)*m.r,Math.max(.06,m.y),m.z+Math.sin(m.a)*m.r);m.s.material.rotation+=m.spin*dt;
     m.s.scale.setScalar(m.size*(.45+.55*q));m.s.material.opacity=Math.min(1,q*1.6)*.9}
 }
+/* premios de la historia: solo aspectos (nunca estrellas), y se dan al ganar la final de cada nivel.
+   h: peinados, e: ojos (índices de OPT). En pruebas está todo abierto */
+const PREMIOS={ef:{h:[20],e:[3],txt:'peinado «Ondulado» y ojos «Muy grandes»'},bf:{h:[19,15],txt:'peinados «Liso largo» y «Afro corto»'},
+  s4:{h:[16,13,18,17],txt:'peinados «Afro grande», «Buzz cut», «Liso» y «Cresta», y tu personaje en talla alevín'}};
+const tengo=(tipo,v)=>{const id=Object.keys(PREMIOS).find(k=>(PREMIOS[k][tipo]||[]).includes(v));return!id||abierto()||done.includes(id)};
 /* premio final del capítulo 2: tu personaje en tamaño alevín (en pruebas, abierto para verlo) */
 const MINIKEY='pruebas-voley-alevin';
 const ganado=()=>abierto()||M.every(m=>done.includes(m.id));
@@ -439,5 +446,5 @@ const alevin=()=>{try{return localStorage.getItem(MINIKEY)==='1'&&ganado()}catch
 // el tamaño se elige dentro de «Personalizar» (creador.js)
 const talla={ok:()=>ganado(),on:alevin,set:v=>{try{localStorage.setItem(MINIKEY,v?'1':'0')}catch(e){}}};
 const junior=()=>!!story&&!!story.c2&&get(story.c2).lv!=='senior';
-window.C2={form,alevin,talla,junior,play,pts,after,time,end,again,card,draw,bench,M};
+window.C2={tengo,PREMIOS,form,alevin,talla,junior,play,pts,after,time,end,again,card,draw,bench,M};
 })();

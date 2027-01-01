@@ -3,7 +3,7 @@
 (()=>{
 const KEY='pruebas-voley-equipo',LOGOKEY='pruebas-voley-logo';
 /* precios en estrellas (clave = pestaña + número) y lo que se gana por méritos (copas necesarias) */
-const PRECIO={comp4:40,comp5:40,as1:80,as4:80,aa1:80,aa4:80,fr3:100,fr4:100,gest2:150,gest3:150,gest8:150,comp1:220,gest1:250,gest6:250,comp3:400,comp2:500,comp6:500,comp7:1000};
+const PRECIO={aa10:60,aa11:60,comp4:40,comp5:40,as1:80,as4:80,aa1:80,aa4:80,fr3:100,fr4:100,gest2:150,gest3:150,gest8:150,comp1:220,gest1:250,gest6:250,comp3:400,comp2:500,comp6:600,comp7:1000};
 const MERITO={fr1:700,fr2:1200,bg1:300,bg2:1200};
 // el regalo del King: sus dos efectos y su título son solo suyos; la corona y el marco le salen gratis
 const isKing=()=>!!window.cuenta?.meta?.gifts?.includes('king');
@@ -19,7 +19,7 @@ const RAR={C:['Común','#5aa9ff'],R:['Rara','#4fd17a'],E:['Épica','#b377ff'],L:
 /* [id, nombre, rareza, cómo se consigue]. «tienda» = se compra; lo demás se gana jugando. Sin precios todavía */
 const SHOP='Se compra en la tienda';
 const AURAS={as:[[1,'Sombra','L','#1a1020'],[4,'Lila','C','#c36eff'],[5,'Real','L','#9b3fe0']],
-  aa:[[1,'Rojo sombra','L','#eb0a1e'],[4,'Naranja','C','#ff6900'],[5,'Real','L','#b02be8']]};
+  aa:[[10,'Verde viento','R','#19c34b'],[11,'Celeste','R','#5abeff'],[1,'Rojo sombra','L','#eb0a1e'],[4,'Naranja','C','#ff6900'],[5,'Real','L','#b02be8']]};
 const FR=[[0,'Estándar','C','De serie'],[1,'Cadena del columpio','R','Llega a Parque de noche'],[2,'Neón','E','Llega a la Liga de Campeones'],[3,'Colmillos del jabalí','L',SHOP],[4,'Del King','L',SHOP]];
 const BG=[[0,'Sin fondo','C','De serie'],[1,'Atardecer en el columpio','E','Llega a Parque de tarde'],[2,'Final de Campeones','L','Llega a la Liga de Campeones'],[3,'Oro del As','L','Con tu código']];
 // lo del gorila (logo 6 y fondo 3) solo se ofrece a quien lo tiene desbloqueado
@@ -611,7 +611,7 @@ let tab='gest',look_=null,picking=false;
 const stars=()=>typeof rank!=='undefined'?rank.stars:0;
 const shopList=()=>tab==='as'||tab==='aa'?AURAS[tab].filter(a=>a[0]!==5||has(tab+5)).map(([id,n,r,c])=>({id,n,r,c}))
   :tab==='gest'?[6,8,1,2,3].map(id=>{const g=GEST.find(x=>x[0]===id);return{id,n:g[1],r:g[2]}})
-  :tab==='comp'?[{id:2,n:'Chándal original Cabezo',r:'L'},{id:3,n:'Camiseta de entrenamiento KBZO',r:'E'},{id:1,n:'Corona del King',r:'L'},{id:6,n:'Traje con corbata',r:'L'},{id:4,n:'Rodilleras blancas',r:'R'},{id:5,n:'Sin rodilleras',r:'R'}]:FR.filter(f=>f[3]===SHOP).map(([id,n,r])=>({id,n,r}));
+  :tab==='comp'?[{id:2,n:'Chándal original Cabezo',r:'L'},{id:3,n:'Camiseta de entrenamiento KBZO',r:'E'},{id:1,n:'Corona del King',r:'L'},{id:6,n:'Traje de presidente',r:'L'},{id:4,n:'Rodilleras blancas',r:'R'},{id:5,n:'Sin rodilleras',r:'R'}]:FR.filter(f=>f[3]===SHOP).map(([id,n,r])=>({id,n,r}));
 const compKey=x=>x.id===2||x.id===6?'ch':x.id===3?'kt':x.id===4||x.id===5?'kn':'co',compVal=x=>x.id===5||x.id===6||x.id===7?2:1,key_=x=>tab+x.id,owned=x=>has(key_(x));
 function goShop(k){const m=/^([a-z]+)(\d+)$/.exec(k);tab=m[1];look_=+m[2];picking=false;screen('shop')}
 const equipped=x=>{const e=read();return tab==='gest'?[e.ea,e.e1,e.e2].includes(x.id):tab==='comp'?e[compKey(x)]===compVal(x):e[tab]===x.id};
@@ -655,7 +655,7 @@ function drawShopTab(){
   $('hot').hidden=tab!=='gest';$('hotart').replaceChildren(shots.key&&shots[6]?pic(i=>i.src=shots[6]):'');
   $('shopitems').replaceChildren(...list.map(card));
   $('pname').textContent=x.n;$('prar').textContent=RAR[x.r][0];$('prar').style.background=RAR[x.r][1];
-  $('pdesc').textContent=tab==='comp'&&x.id===6?'Americana azul, camisa y corbata roja. Para el parque y el pabellón.':tab==='comp'&&x.id===7?'La cabeza entera de jabalí: sustituye a la tuya.':tab==='gest'?DESC.gest[x.id]:tab==='comp'&&x.id===2?'La chaqueta del club, con sus franjas, KBZO y el escudo de verdad.':tab==='comp'&&x.id===3?'La verde menta de los entrenos, con tu dorsal a la espalda. Se ve en el pabellón.':tab==='comp'&&x.id===4?'Las rodilleras en blanco, para el pabellón.':tab==='comp'&&x.id===5?'A pierna descubierta en el pabellón.':DESC[tab];
+  $('pdesc').textContent=tab==='comp'&&x.id===6?'Edición presidente: raso, filo y botones de oro, escudo del club. Vale de chándal y de equipación: parque y pabellón.':tab==='comp'&&x.id===7?'La cabeza entera de jabalí: sustituye a la tuya.':tab==='gest'?DESC.gest[x.id]:tab==='comp'&&x.id===2?'La chaqueta del club, con sus franjas, KBZO y el escudo de verdad.':tab==='comp'&&x.id===3?'La verde menta de los entrenos, con tu dorsal a la espalda. Se ve en el pabellón.':tab==='comp'&&x.id===4?'Las rodilleras en blanco, para el pabellón.':tab==='comp'&&x.id===5?'A pierna descubierta en el pabellón.':DESC[tab];
   const act=$('pact');
   if(picking&&tab==='gest'){act.className='pact slots3';act.replaceChildren(...[['ea','Saque directo'],['e1','Punto 1'],['e2','Punto 2']].map(([k,n])=>{const b=document.createElement('button');b.type='button';const now=read()[k];
     b.innerHTML=`<small>Ponerlo en</small>${n}${now===x.id?' ✓':''}`;b.onclick=()=>wear(x,k);return b}))}
@@ -713,7 +713,7 @@ function drawComp(){
 }
 function drawChand(){
   const ch=read().ch|0;
-  section('chand',[['Chándal, para la calle',[['De serie','C',!ch,()=>equip('ch',0),'','serie'],['Original Cabezo','L',ch===1,()=>equip('ch',1),'Tuyo','pro','comp2']]],['Traje, para el parque y el pabellón',[['Traje con corbata','L',ch===2,()=>equip('ch',2),'Tuyo','traje','comp6']]]],{mode:'suit',id:ch},drawChand);
+  section('chand',[['Chándal, para la calle',[['De serie','C',!ch,()=>equip('ch',0),'','serie'],['Original Cabezo','L',ch===1,()=>equip('ch',1),'Tuyo','pro','comp2']]],['Traje, para el parque y el pabellón',[['Traje de presidente','L',ch===2,()=>equip('ch',2),'Tuyo','traje','comp6']]]],{mode:'suit',id:ch},drawChand);
 }
 function drawEquip(){
   const e=read(),kt=e.kt===1,kn=e.kn|0;
