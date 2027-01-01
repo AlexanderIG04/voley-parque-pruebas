@@ -212,8 +212,8 @@ function seal(){
 }
 // la foto del carnet: un primer plano de tu personaje, tal como lo lleves puesto
 let studio=null;const photos={};
-function photo(done,of){
-  const look={...cleanLook(of||myLook(),0),casual:$('court').value!=='hall'},key=JSON.stringify(look);
+function photo(done,of,raw){
+  const look=raw||{...cleanLook(of||myLook(),0),casual:$('court').value!=='hall'},key=JSON.stringify(look);
   if(photos[key])return done(photos[key]);
   if(!window.THREE||!ramp)return;
   makeModel(look,kk=>{
@@ -227,6 +227,8 @@ function photo(done,of){
     done(photos[key]=studio.c.toDataURL('image/png'));
   });
 }
+// retrato de cualquier jugador, tal como sale en la pista (para las tarjetas de presentación)
+window.retrato=(look,done)=>photo(done,null,look);
 // ficha de jugador
 window.isFounder=()=>owns();window.openCard=f=>openFicha(f);
 const myLogo=()=>get(P+'-logo')??'0'; // mientras no se elija otro (o sin cuenta), el balón

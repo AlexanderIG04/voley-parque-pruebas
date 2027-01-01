@@ -758,15 +758,13 @@ function carnet(d,after){
   more.onclick=()=>card.onclick({target:card});
 }
 
-// fondos y marcos de cada jugador en la presentación antes del partido
+// fondos, marcos y título de cada jugador en su tarjeta de presentación
 function vs(){
-  for(const[sel,a]of[['.vsteam.blue',0],['.vsteam.red',2]]){
-    const box=document.querySelector('#vs '+sel);if(!box||box.querySelector('.vslook'))continue;
-    const looks=[lookOf(a),lookOf(a+1)];if(!looks.some(l=>l.eq||l.lg!==undefined))continue;
-    const row=document.createElement('div');row.className='vslook';
-    looks.forEach(l=>{const e=l.eq||{},f=document.createElement('figure'),u=bg(e.bg|0);if(u)f.style.backgroundImage=`url(${u})`;
-      f.innerHTML=`<img alt=""><figcaption>${title(e.ti|0,'')}</figcaption>`;badge(l.lg|0,e.fr|0,src=>f.querySelector('img').src=src);row.append(f)});
-    box.append(row);
+  for(const c of document.querySelectorAll('#vs .pc')){
+    const i=+c.dataset.i;if(i<0||c.dataset.deco)continue;c.dataset.deco=1;
+    const l=lookOf(i);if(!(l.eq||l.lg!==undefined))continue;
+    const e=l.eq||{},u=bg(e.bg|0),n=title(e.ti|0,'');if(u)c.style.backgroundImage=`url(${u})`;if(n)c.querySelector('.pct').textContent=n;
+    badge(l.lg|0,e.fr|0,src=>{const im=c.querySelector('.pclogo');im.src=src;im.hidden=false});
   }
 }
 new MutationObserver(vs).observe($('vs'),{childList:true});

@@ -16,11 +16,12 @@ const marcos=K('Marcos',[13,0,1,0,2,0,0,14,2,0]),irene=K('Irene',[19,4,3,0,1,0,0
   iker=K('Iker',[18,2,1,0,1,2,2,17,2,0]),claudia=K('Claudia',[19,2,2,0,2,3,2,6,1,0]);
 
 /* ---------- dificultad: la escuela arranca donde acaba «Difícil» y el resto sube desde ahí ---------- */
-const E1=ai(.48,.022,.07,1.06,.7,.72,.8,.065,.55),E2=ai(.4,.016,.055,1.08,.75,.78,.84,.055,.6),
-  B1=ai(.3,.01,.04,1.13,.83,.85,.89,.04,.65),B2=ai(.22,.006,.028,1.17,.88,.9,.93,.03,.7),
-  S1=ai(.14,.003,.015,1.2,.92,.94,.96,.022,.75),S2=ai(.08,.001,.006,1.24,.95,.97,.98,.015,.8);
+const E1=ai(.48,.022,.07,1,.7,.72,.8,.065,.55),E2=ai(.4,.016,.055,1,.75,.78,.84,.055,.6),
+  E3=ai(.25,.008,.03,1,.82,.86,.88,.032,.68), // la final contra los cuatro alevines: llegan a casi todo
+  B1=ai(.3,.01,.04,1,.83,.85,.89,.04,.65),B2=ai(.22,.006,.028,1,.88,.9,.93,.03,.7),
+  S1=ai(.14,.003,.015,1,.92,.94,.96,.022,.75),S2=ai(.08,.001,.006,1,.95,.97,.98,.015,.8);
 // tu pareja también mejora de nivel: sin eso no habría partido
-const M1=ai(.75,.045,.12,1,.4,.6,.65,.1,.45),M2=ai(.5,.025,.08,1.06,.55,.72,.78,.07,.5),M3=ai(.28,.01,.04,1.13,.7,.85,.88,.045,.62);
+const M1=ai(.75,.045,.12,1,.4,.6,.65,.1,.45),M2=ai(.5,.025,.08,1,.55,.72,.78,.07,.5),M3=ai(.28,.01,.04,1,.7,.85,.88,.045,.62);
 
 /* ---------- misiones ---------- */
 const LV=[['escuela','🎒','Escuela'],['base','🏐','Bases'],['senior','🏆','Senior']];
@@ -31,17 +32,17 @@ const M=[
   {id:'e4',lv:'escuela',t:'Más vale maña que fuerza',d:'Prohibido pegar fuerte: saque flotante y fintas. Ellos sí atacan, y las fintas se las saben.',riv:[{...lucia,look:{...lucia.look,lee:1}},{...bruno,look:{...bruno.look,lee:1}}],ai:E2,mate:M1,pts:9,soft:1,noPower:1,chip:'🪶 Solo fintas y flotantes'},
   {id:'e5',lv:'escuela',t:'Solo puntúa quien saca',d:'Reglas antiguas: si no sacas, ganar la jugada solo te devuelve el saque.',riv:[olivia,mateo],ai:E2,mate:M1,pts:7,sideout:1,chip:'☝️ Puntúa quien saca'},
   {id:'e6',lv:'escuela',t:'Tobillo torcido',d:'Tu pareja sigue en pista, pero casi no puede moverse. Y vais perdiendo.',riv:[nora,izan],ai:E2,mate:M1,pts:9,hurt:1,start:[0,3]},
-  {id:'ef',lv:'escuela',t:'Final: los cuatro alevines',d:'Son pequeños, pero son cuatro. Apenas quedan huecos donde dejar caer el balón.',riv:[ALEVINES[0],ALEVINES[1]],bench:[ALEVINES[2],ALEVINES[3]],ai:E2,mate:M2,pts:11,final:1,name:'4 alevines',chip:'👦👧 Cuatro rivales'},
+  {id:'ef',lv:'escuela',t:'Final: los cuatro alevines',d:'Son pequeños, pero son cuatro. Apenas quedan huecos donde dejar caer el balón.',riv:[ALEVINES[0],ALEVINES[1]],bench:[ALEVINES[2],ALEVINES[3]],ai:E3,mate:M2,pts:11,final:1,name:'4 alevines',chip:'👦👧 Cuatro rivales'},
   {id:'b1',lv:'base',t:'Dos toques',d:'Tu equipo solo puede tocar dos veces: recibir y mandar. Nada de colocar con calma.',riv:[marcos,irene],ai:B1,mate:M2,pts:9,max:2,chip:'✌️ Máximo 2 toques'},
   {id:'b2',lv:'base',t:'La zona de oro',d:'Un cuadro dorado cambia de sitio en cada punto. Quien clave el balón dentro suma dos. Ellos también.',riv:[adrian,noa],ai:B1,mate:M2,pts:11,gold:1,chip:'🟨 Zona que vale doble'},
   {id:'b3',lv:'base',t:'Agujetas',d:'Vienes de doble entrenamiento: cuanto más largo el punto, más lento te mueves. Y empiezas por detrás.',riv:[ruben,paula],ai:B1,mate:M2,pts:11,tired:1,start:[3,6],chip:'🥵 Te cansas en los puntos largos'},
   {id:'b4',lv:'base',t:'Vendaval y red alta',d:'Las puertas del pabellón abiertas y la red más alta. Sin buena colocación no hay punto.',riv:[sergio,alba],ai:B2,mate:M2,pts:9,wind:1.8,bar:3.05,start:[0,2],chip:'🌪️ Viento fuerte'},
   {id:'b5',lv:'base',t:'El entrenador mira',d:'No se perdona nada: cada fallo (fuera, red o falta) vale dos puntos para el otro, sea vuestro o suyo.',riv:[iker,claudia],ai:B2,mate:M2,pts:11,double:1,chip:'📋 Los fallos valen doble'},
   {id:'bf',lv:'base',t:'Final de bases',d:'La mejor pareja de la cantera, al mejor de 3 sets.',riv:[sergio,claudia],ai:B2,mate:M2,pts:11,best:1,final:1},
-  {id:'s1',lv:'senior',t:'Los gemelos',d:'Sumu y Samu se entienden sin mirarse: colocaciones bajas y ataques antes de que te coloques.',riv:[J('sumu',{jset:1,quick:1,sv:'alt',au:25}),J('samu',{quick:1,solid:1,sv:'alt',au:26})],ai:S1,mate:M3,pts:11,best:1,chip:'⚡ Combinaciones rápidas'},
-  {id:'s2',lv:'senior',t:'La corona',d:'George cierra la red como un muro y King ataca con su aura de rey.',riv:[J('george',{wall:1,au:27,sv:'float'}),J('king2',{jset:1,solid:1,sv:'king',nf:1,fm:1.7,eq:{as:5,aa:5}})],ai:S1,mate:M3,pts:11,best:1,chip:'🧱 Bloqueo casi total'},
-  {id:'s3',lv:'senior',t:'Fuego y sombra',d:'Santi llega a todo y se levanta antes que nadie. Pedrito pega con pura furia.',riv:[J('santi',{nico:1,au:27,solid:1,sv:'float'}),J('jabali',{fire:1,au:28,sv:'power',nf:1,cv:1})],ai:S2,mate:M3,pts:11,best:1,chip:'🔥 Defensa imposible y ataque de fuego'},
-  {id:'s4',lv:'senior',t:'La final: Odín y Medina',d:'Odín saca flotando en salto y golpea como un gorila. A Medina no se le cae un balón.',riv:[J('odinfinal',{ape:1,sv:'odin',nf:1,fm:2.1}),J('medina',{solid:1,wall:1,sv:'alt',nf:1,fm:1.7,au:24})],ai:S2,mate:M3,pts:11,best:1,final:1,chip:'🦍 El jefe final'}];
+  {id:'s1',lv:'senior',t:'Los gemelos',d:'Sumu y Samu se entienden sin mirarse: colocaciones bajas y ataques antes de que te coloques.',riv:[J('sumu',{bloq:.8,jset:1,quick:1,sv:'alt',au:25}),J('samu',{quick:1,solid:1,sv:'alt',au:26})],ai:S1,mate:M3,pts:11,best:1,chip:'⚡ Combinaciones rápidas'},
+  {id:'s2',lv:'senior',t:'La corona',d:'George cierra la red como un muro y King ataca con su aura de rey.',riv:[J('george',{bloq:1,wall:1,au:27,sv:'float'}),J('king2',{jset:1,solid:1,sv:'king',nf:1,fm:1.7,eq:{as:5,aa:5}})],ai:S1,mate:M3,pts:11,best:1,chip:'🧱 Bloqueo casi total'},
+  {id:'s3',lv:'senior',t:'Fuego y sombra',d:'Santi llega a todo y se levanta antes que nadie. Pedrito pega con pura furia.',riv:[J('santi',{nico:1,au:27,solid:1,sv:'float'}),J('jabali',{bloq:1,fire:1,au:28,sv:'power',nf:1,cv:1})],ai:S2,mate:M3,pts:11,best:1,chip:'🔥 Defensa imposible y ataque de fuego'},
+  {id:'s4',lv:'senior',t:'La final: Odín y Medina',d:'Odín saca flotando en salto y golpea como un gorila. A Medina no se le cae un balón.',riv:[J('odinfinal',{ape:1,sv:'odin',nf:1,fm:2.1}),J('medina',{bloq:1,solid:1,wall:1,sv:'alt',nf:1,fm:1.7,au:24})],ai:S2,mate:M3,pts:11,best:1,final:1,chip:'🦍 El jefe final'}];
 const get=id=>M.find(m=>m.id===id),title=m=>m.name||m.riv.map(r=>r.name).join(' y ');
 
 /* ---------- partido ---------- */
@@ -112,15 +113,50 @@ function kids(dt){
     const land=predict(.9);
     if(land.x>0&&Math.abs(land.z)<HZ+.4){
       const d=p=>Math.hypot(p.x-land.x,p.z-land.z),j=d(S.bench[0])<=d(S.bench[1])?0:1,k=d(S.p[2])>=d(S.p[3])?2:3,c=S.bench[j],a=S.p[k];
-      if(d(c)+.4<Math.min(d(S.p[2]),d(S.p[3]))&&a.y===0&&a.dive<=0&&a.down<=0&&S.plan.miss!==1)cambio(k,j); // entra el que está más cerca
+      if(d(c)+.1<Math.min(d(S.p[2]),d(S.p[3]))&&a.y===0&&a.dive<=0&&a.down<=0&&S.plan.miss!==1)cambio(k,j); // entra el que está más cerca
     }
+  }
+  // muro: cuando ya os han colocado, bloquea siempre el de delante y muchas veces salta otro a su lado
+  if(S.state==='play'&&S.possess===0&&S.touches>=2&&b.x<.3){
+    if(!S.plan.muro){const todos=[S.p[2],S.p[3],...S.bench],cerca=p=>Math.hypot(p.x-side(1)*.6,p.z-b.z),
+        uno=todos.includes(story.setter)?story.setter:todos.slice().sort((x,y)=>cerca(x)-cerca(y))[0];
+      S.plan.muro=[uno];S.plan.err=(Math.random()-.5)*1.1;S.plan.salta=[Math.random()<.5,Math.random()<.45]; // no siempre aciertan
+      if(Math.random()<.5)S.plan.muro.push(todos.filter(p=>p!==uno).sort((x,y)=>cerca(x)-cerca(y))[0]);
+    }
+    for(const q of S.plan.muro){const j=S.bench.indexOf(q);if(j<0)continue; // el bloqueo solo cuenta para los dos que están en juego
+      const k=S.plan.muro.includes(S.p[2])?3:2;if(!S.plan.muro.includes(S.p[k])&&S.p[k].y===0&&S.p[k].dive<=0)cambio(k,j)}
   }
   // tras recibir, el colocador entra a por el segundo toque
   if(S.state==='play'&&S.possess===1&&S.touches===1){const j=S.bench.indexOf(story.setter);if(j>=0){const k=S.last===2?3:2;if(S.p[k].y===0&&S.p[k].dive<=0)cambio(k,j)}}
   form();
+  combina();
   for(const p of S.bench){
-    const q=p.slot||{x:p.x,z:p.z},dx=q.x-p.x,dz=q.z+clamp(b.z-q.z,-.5,.5)*.3-p.z,l=Math.hypot(dx,dz),v=l>.12?Math.min(3.2,l*4):0;
+    if(p.y>0||p.vy>0){p.y=Math.max(0,p.y+p.vy*dt);p.vy=p.y>0?p.vy-G*dt:0} // los que amagan el remate
+    const q=S.possess===1&&S.touches>=1&&S.touches<3&&p.ap&&p!==story.setter?p.ap:p.slot||{x:p.x,z:p.z},dx=q.x-p.x,dz=q.z+clamp(b.z-q.z,-.5,.5)*.3-p.z,l=Math.hypot(dx,dz),v=l>.12?Math.min(3.55,l*4.4):0;
     p.vx=v?dx/l*v:0;p.vz=v?dz/l*v:0;p.x+=p.vx*dt;p.z+=p.vz*dt;
+  }
+}
+
+// ataque a tres: uno por 4, otro por el centro y otro por 2; el colocador elige y los demás amagan saltando
+const CARRIL=[-2.15,0,2.15];
+function combina(){
+  const b=S.b,todos=[S.p[2],S.p[3],...S.bench];
+  if(S.state!=='play'||S.possess!==1){for(const p of todos)p.ap=null;return}
+  if(S.touches===1){
+    const quien=todos.filter(p=>p!==story.setter).sort((x,y)=>x.z-y.z);
+    quien.forEach((p,k)=>p.ap={x:side(1)*1.45,z:CARRIL[k]});if(story.setter)story.setter.ap=null;
+  }else if(S.touches===2){
+    if(!S.plan.combo&&S.first&&!S.dug&&b.y>1.6){
+      const puso=S.p[S.last],opc=todos.filter(p=>p!==puso&&p.ap&&p.dive<=0&&p.down<=0);
+      if(opc.length){const a=opc[Math.random()*opc.length|0],j=S.bench.indexOf(a),k=S.last===2?3:2;
+        if(j>=0&&S.p[k].y===0)cambio(k,j);
+        if(S.p[k]===a){const T=.9,tx=side(1)*.75,tz=a.ap.z,ty=BAR+.5;
+          Object.assign(b,{vx:(tx-b.x)/T,vz:(tz-b.z)/T,vy:(ty-b.y+G*T*T/2)/T,g:G,cv:0,fl:false,sw:null});
+          S.plan.combo={a,salto:false};S.text=tz<-1?'¡Por 4!':tz>1?'¡Por 2!':'¡Por el centro!'}}
+      if(!S.plan.combo)S.plan.combo={salto:true};
+    }
+    const o=S.plan.combo;
+    if(o&&!o.salto&&b.vy<0&&b.y<BAR+1.6){o.salto=true;for(const p of S.bench)if(p.ap&&p!==o.a&&p.y===0)p.vy=4.3}
   }
 }
 
@@ -351,6 +387,7 @@ function mota(st,o){
 /* George se va calentando con cada toque (piel roja y humo por la cabeza) y Medina levanta un muro azul
    eléctrico al bloquear. */
 const ROJO={k:'fuego',c:[0xff2a12,0xff5a1f,0xffa070]},HUMO={k:'humo',c:[0xd9d9de,0xb9b9c2,0xf2f2f4]};
+const CALOR=14; // toques de George para ponerse rojo del todo
 const calor={toques:0,ultimo:-1,v:0,u:{value:0},key:null};
 let muro=null,cubierto=-1;
 function calienta(m,look){ // solo la piel: lo que tiene su color se va poniendo rojo
@@ -368,9 +405,11 @@ function estela(now,dt){
   const g=[2,3].find(i=>story.riv[i-2].look.au===27&&!story.riv[i-2].look.nico),med=[2,3].find(i=>story.riv[i-2].look.au===24);
   aw.acc+=dt*60;let pasos=0;while(aw.acc>=1){aw.acc--;pasos++}
   if(g!==undefined){const m=men[g],p=S.p[g];
-    if(S.state==='point'||S.state==='serve'){calor.toques=0;calor.ultimo=-1}
-    else if(S.last!==calor.ultimo){calor.ultimo=S.last;if(S.last===g)calor.toques=Math.min(3,calor.toques+1)}
-    calor.v+=(calor.toques/3-calor.v)*Math.min(1,dt*5);calor.u.value=calor.v;
+    if(S.state==='serve'&&!S.score[0]&&!S.score[1])calor.toques=0; // cada set empieza frío
+    if(S.state!=='play')calor.ultimo=-1;
+    else if(S.last!==calor.ultimo){calor.ultimo=S.last;if(S.last===g)calor.toques=Math.min(CALOR,calor.toques+1)}
+    calor.v+=(calor.toques/CALOR-calor.v)*Math.min(1,dt*2.5);calor.u.value=calor.v;
+    p.spd=1+.14*calor.v; // rojo del todo, un 14 % más rápido
     if(m.kk){calienta(m,story.riv[g-2].look);
       if(calor.v>.15&&m.kk.bones.head){m.kk.bones.head.getWorldPosition(pos);
         for(let n=0;n<pasos;n++){if(rnd()<calor.v*.55){mota(HUMO,{life:.6,x:pos.x+(rnd()-.5)*.28,y:pos.y+.85,z:pos.z+(rnd()-.5)*.28,vy:.9+rnd()*.6,size:.16+.16*calor.v})}

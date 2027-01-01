@@ -18,6 +18,8 @@ function red(cz){
     g.fillStyle='#fff';g.fillRect(0,0,w,17);g.fillRect(0,h-9,w,9)});
   const s=new THREE.Mesh(new THREE.PlaneGeometry(2*W,NETH),new THREE.MeshBasicMaterial({map:netTex,transparent:true,side:THREE.DoubleSide,depthWrite:false}));
   s.position.set(0,BAR+.04-NETH/2,cz);s.rotation.y=Math.PI/2;scene.add(s);
+  // varillas en las bandas: blancas y rojas, sobresaliendo por arriba
+  for(const k of[-1,1])for(let y=BAR+.04-NETH,n=0;y<BAR+.9;y+=.11,n++)rod([0,y,cz+k*HZ],[0,Math.min(BAR+.9,y+.11),cz+k*HZ],.028,n%2?0xf2f4f6:0xe02b36);
 }
 const net0=buildNet;buildNet=()=>{const k=kind();if(k==='escuela'||k==='base'){red(0);return}net0()};
 
@@ -43,12 +45,12 @@ function persona(grupo,n,ropa,x,z,ry,pose,sc=.9){
 const mira=(x,z,tx=0,tz=0)=>Math.atan2(tx-x,tz-z);
 
 /* ---------- las pistas de entrenamiento ---------- */
-let train=null,base=null,oficial=null,activos=[],balones=[],mirones=[];
+let nearBase=0,lado=null,train=null,base=null,oficial=null,activos=[],balones=[],mirones=[];
 function buildTrain(){
   // el mismo pabellón de siempre, girado: la pista central queda atravesada respecto a las de entrenamiento
   const sala=new THREE.Group(),aqui=scene;scene=sala;buildHall(true);compactPark();scene=aqui;sala.rotation.y=-Math.PI/2;sala.position.z=GIRO;scene.add(sala);
   // las líneas verdes ya vienen pintadas en el suelo del pabellón
-  red(OTRA);
+  const pista=scene;lado=new THREE.Group();pista.add(lado);scene=lado;red(OTRA);scene=pista; // aparte, para quitarla en la presentación
 }
 function balon(){const b=new THREE.Mesh(sph(.17),new THREE.MeshLambertMaterial({map:ballMaps.hall}));b.castShadow=true;return b}
 function ponTrain(){
@@ -94,7 +96,10 @@ function frame(){
     if(entreno&&!train)ponTrain();if(k==='base'&&!base)ponBase();if(k==='senior'&&!oficial)ponOficial();
     hallG.visible=!entreno}
   if(entreno&&window.hallSur)window.hallSur.visible=camera.position.x>-7; // en la pista de entreno ese muro queda detrás de la cámara
-  if(train)train.visible=entreno;if(base)base.visible=k==='base';if(oficial){oficial.visible=k==='senior';if(k==='senior')oficial.fans.update(performance.now()/1000,S.state==='point'&&!paused)}
+  if(train)train.visible=entreno;if(lado)lado.visible=!(cine&&camera.position.z>2.5); // en la presentación la cámara la atravesaba
+  if(base)base.visible=k==='base';if(oficial){oficial.visible=k==='senior';if(k==='senior')oficial.fans.update(performance.now()/1000,S.state==='point'&&!paused)}
+  // un tubo de la nave quedaba a un palmo de la cámara de presentación: ahí no se dibuja lo muy cercano
+  nearBase=nearBase||camera.near;const near=entreno&&cine&&camera.position.z>12?4:nearBase;if(camera.near!==near){camera.near=near;camera.updateProjectionMatrix()}
   if(k)animate(performance.now()/1000);
 }
 window.PAB={frame,kind,peque:PEQUE,ref:()=>S&&S.court==='hall'?PEQUE:null, // en el pabellón arbitra siempre el alevín
