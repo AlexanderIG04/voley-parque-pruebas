@@ -4,14 +4,11 @@
 const KEY='pruebas-voley-equipo',LOGOKEY='pruebas-voley-logo';
 /* precios en estrellas (clave = pestaña + número) y lo que se gana por méritos (copas necesarias) */
 const PRECIO={aa10:60,aa11:60,comp4:40,comp5:40,as1:80,as4:80,aa1:80,aa4:80,fr3:100,fr4:100,gest2:150,gest3:150,gest8:150,comp1:220,gest1:250,gest6:250,comp3:400,comp2:500,comp6:600,comp7:1000,comp8:150};
-const MERITO={fr1:700,fr2:2000,bg1:300,bg2:2000};
-// Campeones pasó de 1200 a 2000 copas: lo que ya se había ganado con las marcas de antes se queda
-const grandfather=()=>{if(typeof rank==='undefined'||(rank.own||[]).includes('mig2000'))return;const b=Math.max(rank.cups,rank.best),own=rank.own||(rank.own=[]);
-  for(const[k,c]of[['fr2',1200],['bg2',1200],['ti2',1200],['ti14',1500],['ti15',2000]])if(b>=c&&!own.includes(k))own.push(k);own.push('mig2000');keep()};
+const MERITO={fr1:700,fr2:1200,bg1:300,bg2:1200};
 // el regalo del King: sus dos efectos y su título son solo suyos; la corona y el marco le salen gratis
 const isKing=()=>!!window.cuenta?.meta?.gifts?.includes('king');
 const KING=['as5','aa5'],KINGFREE=['comp1','fr4'];
-const has=k=>(grandfather(),false)||(MERITO[k]&&typeof rank!=='undefined'&&(rank.own||[]).includes(k))||(KING.includes(k)?isKing():KINGFREE.includes(k)&&isKing()||typeof rank==='undefined'||(MERITO[k]?Math.max(rank.cups,rank.best)>=MERITO[k]:!PRECIO[k]||(rank.own||[]).includes(k)||!!window.cuenta?.meta?.gifts?.includes('todo')));
+const has=k=>KING.includes(k)?isKing():KINGFREE.includes(k)&&isKing()||typeof rank==='undefined'||(MERITO[k]?Math.max(rank.cups,rank.best)>=MERITO[k]:!PRECIO[k]||(rank.own||[]).includes(k)||!!window.cuenta?.meta?.gifts?.includes('todo'));
 // lo que no se tiene no se puede llevar puesto
 const read=()=>{let e={};try{e=JSON.parse(localStorage.getItem(KEY))||{}}catch(x){}
   for(const k of['as','aa','fr','bg'])if(e[k]&&!has(k+e[k]))delete e[k];
@@ -40,9 +37,9 @@ const TI=[[0,'El de serie','C','De serie'],
   [11,'Rey del block out','R','10 puntos por block out',10,s=>s.bo],
   [12,'Imparable','E','Racha de 5 victorias',5,s=>Math.max(s.streak|0,typeof rank!=='undefined'?rank.streak:0)],
   [13,'Noctámbulo','R','Llega a Parque de noche',700,()=>typeof rank!=='undefined'?rank.best:0],
-  [2,'Leyenda del parque','L','Llega a la Liga de Campeones',2000,()=>typeof rank!=='undefined'?rank.best:0],
-  [14,'Élite','L','Llega a 2500 copas',2500,()=>typeof rank!=='undefined'?rank.best:0],
-  [15,'Inalcanzable','L','Llega a 3000 copas',3000,()=>typeof rank!=='undefined'?rank.best:0],
+  [2,'Leyenda del parque','L','Llega a la Liga de Campeones',1200,()=>typeof rank!=='undefined'?rank.best:0],
+  [14,'Élite','L','Llega a 1500 copas',1500,()=>typeof rank!=='undefined'?rank.best:0],
+  [15,'Inalcanzable','L','Llega a 2000 copas',2000,()=>typeof rank!=='undefined'?rank.best:0],
   [4,'Jabalí del vóley','L','Solo de regalo'],
   [16,'El King','L','Solo de regalo']];
 // celebraciones: 1-6 de la tienda; 11-17 las del juego; 20 ninguna
@@ -56,7 +53,7 @@ const mine=()=>{const e=read(),o={};for(const k of['as','aa','fr','bg','ti','co'
 const put_=(k,v)=>{const e=read();if(v)e[k]=v;else delete e[k];try{localStorage.setItem(KEY,JSON.stringify(e))}catch(x){}};
 
 const stats=()=>read().st||{};
-const done_=t=>(grandfather(),typeof rank!=='undefined'&&(rank.own||[]).includes('ti'+t[0]))||(!t[4]?t[0]===0||t[0]===16&&isKing():(t[5](stats())|0)>=t[4]);
+const done_=t=>!t[4]?t[0]===0||t[0]===16&&isKing():(t[5](stats())|0)>=t[4];
 // se apunta lo que pasa en pantalla (vale igual de anfitrión o de invitado en una sala)
 let last={};
 function tally(mine){

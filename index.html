@@ -404,6 +404,10 @@ body.inmenu #btns,body.inmenu #zone,body.inmenu #pausebtn,body.inmenu #score,bod
 [data-name=home] #preview{width:66px;height:76px}
 .mate>div{justify-content:flex-start}
 /* amigos */
+#asks{display:flex;flex-direction:column;gap:5px;margin-bottom:6px}#asks:empty{display:none}#asks .fr{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;background:#ffffff1f}
+#asks .fr img{width:28px;height:28px}#asks .fr span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800;text-align:left}#asks .fr em{font-style:normal;font-size:12px}
+#asks .fr button{width:auto;min-height:0;margin:0;padding:7px 9px;border:0;border-radius:10px;font:900 12px system-ui;color:#fff;background:#1fa657;text-shadow:none}#asks .fr button.no{background:#c9354a}
+#tabs [data-go=friends]{position:relative}#tabs [data-go=friends].asks::after{content:'';position:absolute;top:5px;right:22%;width:12px;height:12px;border-radius:50%;background:#ff3d57;border:2px solid #fff}
 #create{padding:15px;font-size:24px}
 #cue{position:fixed;z-index:6;right:12px;bottom:calc(196px + env(safe-area-inset-bottom));pointer-events:none;background:#10131fdd;color:#fff;border:3px solid #10131f;border-radius:18px;padding:10px 18px;font:900 20px system-ui}
 #cue.now{background:linear-gradient(#ff6a6a,#e02838);border-color:#fff;font-size:25px;animation:beat2 .45s ease-in-out infinite alternate}
@@ -587,7 +591,7 @@ body.inmenu #btns,body.inmenu #zone,body.inmenu #pausebtn,body.inmenu #score,bod
     <b>🏆 Clasificación</b>
     <div id="ranking"></div>
     <div class="cl"><span>Tu código <strong id="mycode">······</strong></span><button type="button" class="alt" id="copycode">Copiar</button></div>
-    <div class="cl"><input id="fcode" maxlength="6" placeholder="CÓDIGO DE UN AMIGO" autocapitalize="characters" autocomplete="off" aria-label="Código de un amigo"><button type="button" class="alt" id="fadd">Añadir</button></div>
+    <div class="cl"><input id="fcode" maxlength="6" placeholder="CÓDIGO DE UN AMIGO" autocapitalize="characters" autocomplete="off" aria-label="Código de un amigo"><button type="button" class="alt" id="fadd">Enviar solicitud</button></div>
     <p id="clubmsg" role="status"></p>
   </div>
   <div class="panel">
@@ -695,10 +699,10 @@ body.inmenu #btns,body.inmenu #zone,body.inmenu #pausebtn,body.inmenu #score,bod
 <div id="news" hidden role="dialog" aria-label="Novedades"><div>
   <h2>📣 Novedades<small>Volley Park 2.1</small></h2>
   <ul>
-    <li><b>🏆 Modo carrera</b>Seis arenas, con Amanecer y Tormenta nuevas. Campeones, ahora a 2000 copas.</li>
+    <li><b>🏆 Modo carrera</b>Gana copas, sube por cuatro arenas y abre cofres con estrellas. Cuanto más arriba, más difícil.</li>
     <li><b>📖 Capítulo 2</b>Escuela, bases y los jefes del club. Gana peinados, ojos, la talla alevín y tu propio compañero.</li>
     <li><b>☰ Menú</b>Ajustes, cuenta y novedades, ahora en las tres rayas de arriba.</li>
-    <li><b>🤝 Amigos</b>Añade a tus amigos con su código y compite en la clasificación de copas.</li>
+    <li><b>🤝 Amigos</b>Solicitudes de amistad, por código o desde el Top.</li>
     <li><b>🎬 Cinemáticas</b>Presentación de las parejas y celebración de los campeones.</li>
     <li><b>🏐 Juego</b>Ahora en vertical, con más velocidad. Los diestros sacan con la derecha y los zurdos con la izquierda.</li>
     <li><b>🎓 Tutorial</b>Paso a paso, y ahora también enseña a bloquear.</li>
@@ -724,7 +728,7 @@ body.inmenu #btns,body.inmenu #zone,body.inmenu #pausebtn,body.inmenu #score,bod
 <div id="newver" role="alertdialog" aria-modal="true" aria-labelledby="newtitle" hidden><div><h3 id="newtitle">🆕 ¡Hay una versión nueva!</h3><p id="newtext"></p><button type="button" class="big" id="newgo">Actualizar ahora</button></div></div>
 <script>
 const $=id=>document.getElementById(id);
-const VERSION=159; // igual que en sw.js; subir SIEMPRE los dos a la vez
+const VERSION=160; // igual que en sw.js; subir SIEMPRE los dos a la vez
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -4657,10 +4661,8 @@ const LEAGUES=[
   {name:'Parque de día',title:'Vecino',icon:'☀️',court:'day',cups:0,pts:7,loss:14,c:'linear-gradient(#3aa6ff,#1d6fd0)',desc:'Los de siempre',ai:CATS[0].to},
   {name:'Parque de tarde',title:'Cazahuesos',icon:'🌇',court:'dusk',cups:300,pts:9,loss:22,c:'linear-gradient(#ff8a3d,#c9451f)',desc:'Los esqueletos salen al parque',ai:CATS[1].from},
   {name:'Parque de noche',title:'Noctámbulo',icon:'🌙',court:'night',cups:700,pts:11,loss:28,c:'linear-gradient(#3a52b8,#18234f)',desc:'Parejas nuevas en cada partido',ai:CATS[1].boss},
-  {name:'Amanecer',title:'Madrugador',icon:'🌅',court:'dawn',cups:1100,pts:11,loss:29,c:'linear-gradient(#ff9a76,#6a4c93)',desc:'El parque antes de que salga nadie',ai:CATS[1].boss},
-  {name:'Tormenta',title:'Aguacero',icon:'⛈️',court:'storm',cups:1500,pts:11,loss:30,c:'linear-gradient(#5a6b8c,#1b2238)',desc:'Lluvia, rayos y parejas duras',ai:CATS[2].from},
-  {name:'Campeones',title:'Leyenda',icon:'🏆',court:'party',cups:2000,pts:11,loss:32,c:'linear-gradient(#2b4a9e,#101a3a)',desc:'DJ, público y solo los mejores',ai:CATS[2].from}];
-const GIFTS=[[300,30],[700,50],[1200,80],[1350,30],[1500,50],[1700,60],[2000,100],[2250,60],[2500,120],[3000,150]]; // [copas, estrellas]: uno al entrar en cada arena y varios dentro de Campeones, donde más cuesta subir
+  {name:'Campeones',title:'Leyenda',icon:'🏆',court:'party',cups:1200,pts:11,loss:32,c:'linear-gradient(#2b4a9e,#101a3a)',desc:'DJ, público y solo los mejores',ai:CATS[2].from}];
+const GIFTS=[[300,30],[700,50],[1200,80],[1350,30],[1500,50],[1700,60],[2000,100]]; // [copas, estrellas]: uno al entrar en cada arena y varios dentro de Campeones, donde más cuesta subir
 const ALIAS=[['Nico','Vera','Teo','Lola','Bruno','Alma','Iker','Noa','Hugo','Cloe','Dani','Inés'],
   ['Flecha','La Roca','Trueno','Chispa','El Muro','Pantera','Cometa','La Jefa','Turbo','Kraken','Rayo','Avispa']];
 const LIGA='pruebas-voley-liga';let rank={cups:0,best:0,stars:0,streak:0,got:[]},liga=null,cine=null;
@@ -4679,19 +4681,19 @@ function rivalsFor(n){
   const stranger=()=>({c:CUSTOM,cu:cleanCu([any(13),any(2),any(CUMAX[2]),any(5),any(CUMAX[4]),any(CUMAX[5]),any(CUMAX[6]),any(100),any(CUMAX[8]),0])});
   if(n===0){const free=BASIC.concat(0,4).filter(c=>c!==+$('chr').value&&c!==mate);return[0,1].map(()=>{const c=pick(free);return{look:{c},name:CHARS[c]}})}
   if(n===1){const free=[7,8,9];return[0,1].map(()=>{const c=pick(free);return{look:{c},name:CHARS[c]}})}
-  const names=ALIAS[n===LEAGUES.length-1?1:0].slice(),club=any(SUITS.length);return[0,1].map(()=>({look:{...stranger(),s:club},name:pick(names)})); // cada pareja de fuera, con el chándal de su club
+  const names=ALIAS[n-2].slice(),club=any(SUITS.length);return[0,1].map(()=>({look:{...stranger(),s:club},name:pick(names)})); // cada pareja de fuera, con el chándal de su club
 }
 // como en los juegos de trofeos: ganar a una pareja con más copas da más y perder con ella quita menos
 // la máquina mejora copa a copa, no a saltos: de muy fácil a casi perfecta
 const blend=(a,b,u)=>Object.fromEntries(Object.keys(a).map(k=>[k,a[k]+(b[k]-a[k])*u]));
-// la dificultad sube con las copas sin escalones bruscos; en Campeones (2000) llega el salto
+// en Campeones (1200) hay un salto y cada tramo aprieta más: se pidió que costara subir
 const TOPAI=ai(.22,.004,.02,1,.92,.92,.95,.025,.72);
-const CURVE=[[0,CATS[0].from],[300,CATS[0].to],[700,CATS[1].to],[1100,blend(CATS[1].to,CATS[2].to,.6)],[1500,CATS[2].to],[1999,blend(CATS[2].to,CATS[2].boss,.5)],[2000,blend(CATS[2].to,CATS[2].boss,.75)],[2300,CATS[2].boss],[2700,blend(CATS[2].boss,TOPAI,.6)],[3200,TOPAI]];
+const CURVE=[[0,CATS[0].from],[300,CATS[0].to],[700,CATS[1].to],[1199,CATS[2].to],[1200,blend(CATS[2].to,CATS[2].boss,.45)],[1350,blend(CATS[2].to,CATS[2].boss,.75)],[1500,CATS[2].boss],[1750,blend(CATS[2].boss,TOPAI,.55)],[2000,blend(CATS[2].boss,TOPAI,.85)],[2300,TOPAI]];
 function rivalAI(c){const i=CURVE.findIndex(([x])=>x>c);if(i<0)return CURVE[CURVE.length-1][1];const[x0,a]=CURVE[i-1],[x1,b]=CURVE[i];return blend(a,b,(c-x0)/(x1-x0))}
-const allyAI=c=>blend(PARTNER,CATS[1].to,clamp(c/2600,0,1)); // tu pareja también mejora, pero menos que los rivales
+const allyAI=c=>blend(PARTNER,CATS[1].to,clamp(c/1800,0,1)); // tu pareja también mejora, pero menos que los rivales
 function matchFor(){
   const n=leagueOf(rank.cups),L=LEAGUES[n],cups=Math.max(0,Math.round(rank.cups-40+Math.random()*100)),diff=cups-rank.cups;
-  const bonus=rank.streak>=2?5:0,climb=clamp((rank.cups-2000)/1000,0,1),win=Math.round(clamp([30,29,28,28,27,26][n]+diff/10-climb*9,14,36))+bonus,loss=Math.min(rank.cups,Math.round(Math.max(8,L.loss+climb*7+diff/10))); // arriba se gana menos y se pierde más
+  const bonus=rank.streak>=2?5:0,climb=clamp((rank.cups-1350)/650,0,1),win=Math.round(clamp([30,29,27,26][n]+diff/10-climb*9,14,36))+bonus,loss=Math.min(rank.cups,Math.round(Math.max(8,L.loss+climb*7+diff/10))); // arriba se gana menos y se pierde más
   return{n,riv:rivalsFor(n),cups,win,loss,bonus};
 }
 function playLeague(){
@@ -4828,6 +4830,7 @@ const YO='pruebas-voley-yo',CLUB=(window.GAME_SERVER||'wss://voley-parque-prueba
 const hexId=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('');
 let yo=null;try{yo=JSON.parse(localStorage.getItem(YO))}catch(e){}
 if(!yo||!yo.id||!yo.key)yo={id:hexId(8),key:hexId(16),code:'',friends:[]};
+yo.friends||=[];
 const keepYo=()=>{try{localStorage.setItem(YO,JSON.stringify(yo))}catch(e){}};keepYo();
 const ligaNick=()=>$('n0').value.trim()||CHARS[myLook().c];
 const myIcon=()=>({logo:+(localStorage.getItem('pruebas-voley-logo')??0)||0,fr:window.TIENDA?TIENDA.mine().fr|0:0});
@@ -4835,14 +4838,14 @@ const myCard=()=>{const e=window.TIENDA?TIENDA.mine():{};return{ti:e.ti|0,bg:e.b
 function iconImg(f){const img=new Image();img.alt='';if(window.LOGOS){const n=LOGOS.names[f.logo|0]?f.logo|0:0;img.src=LOGOS.url(n);
   if(f.fr&&window.TIENDA)TIENDA.badge(n,f.fr,src=>{img.src=src;img.className='framed'})}return img}
 let clubBusy=false;
-async function club(add){
-  if(clubBusy&&!add)return;clubBusy=true;
+async function club(add,act){ // act: {yes:código} o {nope:código}
+  if(clubBusy&&!add&&!act)return;clubBusy=true;
   const msg=t=>{$('clubmsg').textContent=t};
   let res=null;
-  try{const r=await fetch(CLUB,{method:'POST',body:JSON.stringify({id:yo.id,key:yo.key,name:ligaNick(),cups:rank.cups,look:myLook(),...myIcon(),card:myCard(),add})}),d=await r.json();
+  try{const r=await fetch(CLUB,{method:'POST',body:JSON.stringify({id:yo.id,key:yo.key,name:ligaNick(),cups:rank.cups,look:myLook(),...myIcon(),card:myCard(),add,...act})}),d=await r.json();
     if(!r.ok)throw d.error||'';
-    yo.code=d.code;yo.friends=d.friends;keepYo();
-    msg(add?(d.added?'¡Amigo añadido!':'No existe ese código.'):'');if(add&&d.added)$('fcode').value='';
+    yo.code=d.code;yo.friends=d.friends;yo.asks=d.asks||[];yo.out=d.out||[];yo.may=d.may||[];keepYo();asksDot();
+    msg(add?(d.added?'¡Ya sois amigos!':d.sent?'Solicitud enviada.':'No existe ese código.'):act?.yes&&d.added?'¡Ya sois amigos!':'');if(add&&(d.added||d.sent))$('fcode').value='';
     res=d;
   }catch(e){msg(typeof e==='string'&&e?e:'Sin conexión: se muestran los últimos datos.')}
   clubBusy=false;const at=$('menu').dataset.screen;if(at==='home')leagues(true);else if(at==='friends')clubView();
@@ -4856,14 +4859,26 @@ window.clubMerge=async saved=>{let to=null;try{to=JSON.parse(saved)}catch(e){}if
   try{await fetch(CLUB,{method:'POST',body:JSON.stringify({op:'merge',id:to.id,key:to.key,old:{id:yo.id,key:yo.key}}),keepalive:true})}catch(e){}};
 // con la pantalla de Amigos abierta, la lista se refresca sola
 setInterval(()=>{if($('menu').dataset.screen==='friends'&&$('menu').style.display!=='none'&&!document.hidden&&!net.on)club()},15000);
+// avisito en la pestaña Partidas cuando alguien quiere ser tu amigo
+function asksDot(){document.querySelector('#tabs [data-go=friends]')?.classList.toggle('asks',!!yo.asks?.length)}
+asksDot();
+function askRows(){
+  let box=$('asks');if(!box){box=document.createElement('div');box.id='asks';$('ranking').before(box)}
+  const row=(f,buttons)=>{const d=document.createElement('div');d.className='fr';const n=document.createElement('span'),c=document.createElement('em');n.textContent=f.name;c.textContent='🏆 '+f.cups;d.append(iconImg(f),n,c);
+    for(const[t,cls,fn]of buttons){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=t;b.onclick=()=>{b.disabled=true;fn()};d.append(b)}return d};
+  const head=t=>{const b=document.createElement('b');b.textContent=t;return b},a=yo.asks||[],may=yo.may||[];
+  box.replaceChildren(...(a.length?[head(`📨 Solicitudes (${a.length})`),...a.map(f=>row(f,[['✓ Aceptar','si',()=>club(undefined,{yes:f.code})],['✕','no',()=>club(undefined,{nope:f.code})]]))]:[]),
+    ...(may.length?[head('👋 Quizá conozcas'),...may.map(f=>row(f,[['＋ Añadir','si',()=>club(f.code)]]))]:[]),
+    ...(yo.out?.length?[Object.assign(document.createElement('small'),{textContent:`Esperando respuesta: ${yo.out.length}`})]:[]));
+}
 function clubView(){
-  $('mycode').textContent=yo.code||'······';
+  $('mycode').textContent=yo.code||'······';askRows();
   const all=[{name:ligaNick(),cups:rank.cups,me:true,...myIcon()},...yo.friends].sort((a,b)=>b.cups-a.cups);
   $('ranking').replaceChildren(...all.map((f,i)=>{const d=document.createElement('div');d.className='fr'+(f.me?' me_':'');
     const gap=f.cups-rank.cups,parts=[['i',i<3?['🥇','🥈','🥉'][i]:i+1],['span',f.name+(f.me?' (tú)':'')],['em','🏆 '+f.cups],['small',f.me?'':gap>0?`te saca ${gap}`:gap<0?`le sacas ${-gap}`:'empate']];
     for(const[t,v]of parts){const e=document.createElement(t);e.textContent=v;d.append(e)}d.insertBefore(iconImg(f),d.children[1]);
     d.tabIndex=0;d.setAttribute('role','button');d.onclick=()=>{if(window.openCard)openCard(f.me?null:f)};return d}));
-  if(!yo.friends.length){const p=document.createElement('small');p.textContent='Pásale tu código a un amigo, o añade el suyo.';$('ranking').append(p)}
+  if(!yo.friends.length){const p=document.createElement('small');p.textContent='Pásale tu código a un amigo, o envíale una solicitud con el suyo.';$('ranking').append(p)}
 }
 $('fadd').onclick=()=>{const c=$('fcode').value.trim().toUpperCase();if(c.length!==6)return $('clubmsg').textContent='El código tiene 6 letras o números.';
   if(c===yo.code)return $('clubmsg').textContent='Ese es tu propio código.';$('clubmsg').textContent='Buscando…';club(c)};
@@ -5570,7 +5585,7 @@ $('larena').onclick=()=>{$('roadbox').hidden=false;leagues()};
 $('roadclose').onclick=()=>{$('roadbox').hidden=true};
 $('lplay').onclick=()=>{if(!seenTutorial())return startTutorial('home');playLeague()};
 $('chr').addEventListener('change',()=>{if($('menu').dataset.screen==='char')matePicker($('cmate'),[])});
-$('testcups').onclick=()=>{rank.cups=rank.cups>=2400?0:rank.cups+300;rank.best=Math.max(rank.best,rank.cups);keep();club();$('testcups').textContent=`🧪 Ahora: ${rank.cups} copas (toca para +300)`};
+$('testcups').onclick=()=>{rank.cups=rank.cups>=1500?0:rank.cups+300;rank.best=Math.max(rank.best,rank.cups);keep();club();$('testcups').textContent=`🧪 Ahora: ${rank.cups} copas (toca para +300)`};
 $('again').onclick=()=>{
   if(liga)return playLeague();
   if(!endStory)return playSolo();

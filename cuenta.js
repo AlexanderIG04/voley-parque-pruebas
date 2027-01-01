@@ -9,7 +9,8 @@ const keepMeta=()=>set(META,meta?JSON.stringify(meta):null);
 // el nombre ya no se escribe: es el de tu cuenta; sin cuenta, uno de invitado fijo en este móvil
 let guest=get(P+'-invitado');if(!guest){guest='Invitado'+(1000+Math.random()*9000|0);set(P+'-invitado',guest)}
 const before=$('n0').value.trim();if(before&&!/^Invitado\d{4}$/.test(before)&&!get(P+'-antes'))set(P+'-antes',before); // se propone al crear el nombre
-const collect=()=>{const d={};for(const k of KEYS){const v=get(P+k);if(v!==null)d[k]=v}return d};
+const slim=v=>{try{const{id,key,code}=JSON.parse(v);return JSON.stringify({id,key,code})}catch(e){return v}}; // la lista de amigos la guarda el servidor: aquí llenaría el guardado
+const collect=()=>{const d={};for(const k of KEYS){const v=get(P+k);if(v!==null)d[k]=k==='-yo'?slim(v):v}return d};
 const sig=d=>JSON.stringify(KEYS.map(k=>d[k]??null));
 const info=d=>{const o=(k,def)=>{try{return JSON.parse(d[k])||def}catch(e){return def}},l=o('-liga',{}),h=o('-historia',[]),s=o('',{});
   return{name:s.n0||'',cups:l.cups|0,stars:l.stars|0,story:(Array.isArray(h)?h:[]).reduce((a,b)=>a+(b|0),0)}};
@@ -468,7 +469,12 @@ new MutationObserver(()=>{const at=$('menu').dataset.screen;if(at!=='home')close
 #drawer .dl i{font-style:normal;font-size:20px;width:26px;text-align:center}#drawer .dl span{flex:1}#drawer .dl em{font-style:normal;opacity:.5}#drawer .dl u{width:12px;height:12px;border-radius:50%;background:#ffd21a}
 #drawer p{margin:auto 0 0;text-align:center;font-size:11px;opacity:.6}
 #toplist{display:flex;flex-direction:column;gap:5px}#toplist div{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:rgba(12,20,55,.75);color:#fff}
-#toplist div.me{border:2px solid #ffd34d}#toplist i{font-style:normal;font-weight:900;min-width:2.2em}#toplist img{width:28px;height:28px}#toplist span{flex:1;font-weight:800}#toplist em{font-style:normal;font-weight:900;color:#ffd34d}#topmsg{text-align:center;color:#fff}`;
+#toplist div.me{border:2px solid #ffd34d}#toplist i{font-style:normal;font-weight:900;min-width:2.2em}#toplist img{width:28px;height:28px}#toplist span{flex:1;font-weight:800}#toplist em{font-style:normal;font-weight:900;color:#ffd34d}#topmsg{text-align:center;color:#fff}
+#menu[data-screen=top] [data-name=top]{display:block}#menu[data-screen=top] #tabs{display:grid}
+#menu[data-screen=top]{display:block;padding-bottom:0}#menu[data-screen=top] #card{height:max-content;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+#season{display:flex;flex-direction:column;align-items:center;gap:2px;margin-bottom:8px;padding:10px;border-radius:14px;border:3px solid #10131f;background:linear-gradient(135deg,#b45309,#6d28d9);color:#fff;text-align:center}
+#season b{font:900 12px system-ui;letter-spacing:2px;text-transform:uppercase;color:#ffe37a}#season strong{font:italic 900 20px system-ui}#season small{font-size:12px;opacity:.85}
+#toplist button{width:36px;min-height:0;margin:0;padding:6px 0;border:0;border-radius:10px;background:#1fa657;color:#fff;font:900 16px system-ui;text-shadow:none}#toplist button:disabled{background:#ffffff26}`;
 document.head.append(css);
 const $id=i=>document.getElementById(i),burger=document.createElement('button');burger.type='button';burger.id='burger';burger.innerHTML='<i></i><i></i><i></i>';burger.setAttribute('aria-label','Menú');
 // menú de tres rayas: lo que no hace falta tener a la vista en la portada
@@ -495,17 +501,25 @@ function fill(){
 burger.onclick=()=>{fill();drawer.hidden=false};drawer.onclick=e=>{if(e.target===drawer||e.target.closest('.dx'))shut()};
 const dot=()=>burger.classList.toggle('fresh',$id('newsbtn').classList.contains('fresh'));
 new MutationObserver(dot).observe($id('newsbtn'),{attributes:true,attributeFilter:['class']});setTimeout(dot,0);
-const sec=document.createElement('section');sec.className='screen';sec.dataset.name='top';sec.innerHTML='<header><button type="button" class="back">‹ Volver</button><h2>Top global</h2></header><p id="topmsg"></p><div id="toplist"></div>';
+const sec=document.createElement('section');sec.className='screen';sec.dataset.name='top';sec.innerHTML='<header><button type="button" class="back">‹ Volver</button><h2>Top global</h2></header><div id="season"></div><p id="topmsg"></p><div id="toplist"></div>';
 document.querySelector('[data-name=settings]').before(sec);sec.querySelector('.back').onclick=()=>screen('home');
 const tab=document.querySelector('#tabs [data-go=settings]'),mine=tab.cloneNode();mine.dataset.go='top';mine.innerHTML='<i>🌍</i>Top';tab.replaceWith(mine);
 const row=x=>{const d=document.createElement('div');if(x.me)d.className='me';const add=(t,v)=>{const e=document.createElement(t);e.textContent=v;d.append(e);return e};
-  add('i',x.pos<4?['🥇','🥈','🥉'][x.pos-1]:x.pos+'.');if(x.logo!=null&&window.LOGOS)add('img','').src=LOGOS.url(x.logo);add('span',x.nick);add('em','🏆 '+x.cups);return d};
+  add('i',x.pos<4?['🥇','🥈','🥉'][x.pos-1]:x.pos+'.');if(x.logo!=null&&window.LOGOS)add('img','').src=LOGOS.url(x.logo);add('span',x.nick);add('em','🏆 '+x.cups);
+  if(x.code&&!x.me&&x.code!==yo.code){const friend=yo.friends.some(f=>f.code===x.code),waiting=yo.out?.includes(x.code),b=add('button',friend?'✓':waiting?'⏳':'＋');b.type='button';b.disabled=friend||waiting;
+    b.setAttribute('aria-label',friend?'Ya sois amigos':waiting?'Solicitud enviada':'Enviar solicitud a '+x.nick);
+    b.onclick=async()=>{b.disabled=true;b.textContent='…';const r=await club(x.code);b.textContent=r?.added?'✓':r?.sent?'⏳':'＋';b.disabled=!!(r?.added||r?.sent)}}
+  return d};
+// cuenta atrás de la temporada 0
+const SEASON_END=Date.parse('2027-01-07T00:00:00+01:00');
+function season(){const ms=SEASON_END-Date.now(),h=Math.floor(ms/36e5),days=Math.floor(h/24);
+  $id('season').innerHTML=ms>0?`<b>🏁 Temporada 0</b><strong>Termina en ${days?`${days} ${days===1?'día':'días'} y ${h%24} h`:`${Math.max(1,h)} h`}</strong><small>Los primeros de la tabla tendrán premio.</small>`:'<b>🏁 Temporada 0 terminada</b><strong>La temporada 1 llega muy pronto</strong>'}
 const load=async()=>{const msg=$id('topmsg'),list=$id('toplist');msg.textContent='Cargando…';list.textContent='';
   try{const r=await call({op:'top',token:meta?meta.token:''});if(!r.top)throw 0;
     msg.textContent=!r.top.length?'Todavía no hay nadie en el top.':meta?'':'Entra con Google y elige nombre para salir en la lista.';
     list.replaceChildren(...r.top.map(row),...(r.me&&r.me.pos>50?[row(r.me)]:[]));
   }catch(e){msg.textContent='No se ha podido cargar el top. Revisa la conexión.'}};
-mine.onclick=()=>{screen('top');load()};}
+mine.onclick=()=>{screen('top');season();club();load()};}
 window.cuenta={refresh:()=>{draw();perk();send()},showAura,get demo(){return demo},frame:t=>{demo.hold=t;demoFrame(t)},login,send,draw,get meta(){return meta}};
 draw();send(true);
 })();

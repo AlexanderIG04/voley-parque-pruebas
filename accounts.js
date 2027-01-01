@@ -20,6 +20,8 @@ const CODE='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CUPS_BASE=250,CUPS_GAME=90;
 const cupsOf=d=>{try{return Math.max(0,JSON.parse(d['-liga']).cups|0)}catch(e){return 0}};
 const left=u=>u.nick?1-(u.changes||0):1;
+// el código de amigo, para poder mandarle una solicitud desde el Top (nunca la clave)
+const friendCode=d=>{try{const c=JSON.parse(d['-yo']).code;return/^[A-Z2-9]{6}$/.test(c)?c:''}catch(e){return''}};
 export class Accounts{
   constructor(ctx,env){this.db=ctx.storage;this.env=env;this.certs=null;this.until=0}
   async keys(){
@@ -134,11 +136,11 @@ export class Accounts{
   async top(token){
     if(!this.cache||Date.now()-this.cache.at>60000){
       const list=[...(await this.db.list({prefix:'u:'})).values()].filter(u=>u.nick&&!u.hidden&&u.data&&cupsOf(u.data)>0)
-        .map(u=>({id:u.id,nick:u.nick,logo:/^[0-6]$/.test(u.data['-logo'])?+u.data['-logo']:null,cups:cupsOf(u.data)})).sort((a,b)=>b.cups-a.cups);
+        .map(u=>({id:u.id,nick:u.nick,logo:/^[0-6]$/.test(u.data['-logo'])?+u.data['-logo']:null,cups:cupsOf(u.data),code:friendCode(u.data)})).sort((a,b)=>b.cups-a.cups);
       this.cache={at:Date.now(),list};
     }
     let mine='';if(/^[0-9a-f]{64}$/.test(token))mine=await this.db.get('s:'+await sha(token))||'';
-    const list=this.cache.list,i=list.findIndex(x=>x.id===mine),out=(x,n)=>({pos:n+1,nick:x.nick,logo:x.logo,cups:x.cups,me:x.id===mine});
+    const list=this.cache.list,i=list.findIndex(x=>x.id===mine),out=(x,n)=>({pos:n+1,nick:x.nick,logo:x.logo,cups:x.cups,code:x.code,me:x.id===mine});
     return json({total:list.length,top:list.slice(0,50).map(out),me:i<0?null:out(list[i],i)});
   }
   async stats(admin){
