@@ -73,7 +73,7 @@ function build(){
   if(tab===3){colors(body,'Color de cejas',6,HAIRS);cards(body,'Forma',2,OPT.b)}
   if(tab===4){el('h4','',body,'Color de barba y bigote');const same=el('button','same'+(face[10]?'':' on'),body,'Igual que el pelo');same.onclick=()=>pick(10,0);
     const s=el('div','sw',body);HAIRS.forEach((c,n)=>{const b=el('button',face[10]===n+1?'on':'',s);b.style.background=c;b.setAttribute('aria-label','Color de barba '+(n+1));b.onclick=()=>pick(10,n+1)})}
-  if(tab===4)cards(body,'Barba y bigote',3,OPT.f);
+  if(tab===4)cards(body,'Barba y bigote',3,OPT.f.slice(0,5)); // barba afeitada y perillas nuevas: solo seniors
   if(tab===5){el('h4','',body,'Dorsal');const n=el('div','num',body);el('button','',n,'−').onclick=()=>pick(7,(face[7]+99)%100);el('b','',n,face[7]);el('button','',n,'+').onclick=()=>pick(7,(face[7]+1)%100);
     el('h4','',body,'Mano con la que juegas');const b=el('div','big2',body);OPT_HAND.forEach((t,v)=>el('button',face[9]===v?'on':'',b,t).onclick=()=>pick(9,v))}
   body.scrollTop=y;
@@ -82,7 +82,7 @@ function build(){
 const OPT_HAND=['✋ Diestro','🤚 Zurdo'];
 TABS.forEach(([t,i],n)=>{const b=el('button','',q('.tabs'));el('i','',b,i);b.append(t);b.onclick=()=>{tab=n;close=n===5?0:1;auto=true;load();build();q('.body').scrollTop=0}});
 for(const b of q('.view').children)b.onclick=()=>{close=+b.dataset.v;build()};
-q('#crdice').onclick=()=>{const hair=OPT.h.map((_,n)=>n).filter(n=>!lockedHair(n)),R=n=>Math.random()*n|0;face=cleanCu([hair[R(hair.length)],R(OPT.e.length),R(OPT.b.length),R(OPT.f.length),R(SKINS.length),R(HAIRS.length),R(HAIRS.length),face[7],R(OPT.n.length),face[9]]);setFace(7,face[7]);load();build()};
+q('#crdice').onclick=()=>{const hair=OPT.h.map((_,n)=>n).filter(n=>!lockedHair(n)),R=n=>Math.random()*n|0;face=cleanCu([hair[R(hair.length)],R(OPT.e.length),R(OPT.b.length),R(5),R(SKINS.length),R(HAIRS.length),R(HAIRS.length),face[7],R(OPT.n.length),face[9]]);setFace(7,face[7]);load();build()};
 window.crTab=n=>{q('.tabs').children[n].click()};
 const shut=()=>{cr.hidden=true;cancelAnimationFrame(raf);save()};
 // Guardar se queda con los cambios; Volver deja el personaje como estaba

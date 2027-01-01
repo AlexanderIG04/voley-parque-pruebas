@@ -4,7 +4,7 @@ export default function createGame(env){
 const{window,document,localStorage,location,navigator,matchMedia,addEventListener,removeEventListener,setInterval,setTimeout,clearInterval,clearTimeout,requestAnimationFrame,fetch,WebSocket,Image,innerWidth,innerHeight,devicePixelRatio,history,getComputedStyle,THREE}=env;
 
 const $=id=>document.getElementById(id);
-const VERSION=152; // igual que en sw.js; subir SIEMPRE los dos a la vez
+const VERSION=153; // igual que en sw.js; subir SIEMPRE los dos a la vez
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -1737,7 +1737,7 @@ function sportBody(model,bones,c,t,low,casual,marks,ref,legs,suit,eq={}){ // leg
   if(legs)casual=false; // low: versión ligera para el público; marks: colores marca que luego se cambian
   const shirt=eq.kt===1&&!casual&&!legs&&!ref&&!marks&&!KITS[c].bone; // la equipación se ve en el pabellón; el chándal, en la calle
   const K=legs||{...KITS[c],...(shirt?SHIRTKIT:TEAMKIT[t])},skin=legs?legs.skin:K.bone?'#d9d3c3':model.userData.skin||skinColor(model);
-  const wear=ref==='peque'?{top:'#ffd21a',trim:'#15171d',bottom:'#15171d',shoe:'#d4252f',cut:'jacket'}:ref?{top:'#6e1426',trim:'#f1ede6',bottom:'#16244a',shoe:'#15171d',cut:'jacket'}:marks?{top:'#ff0000',bottom:'#00ff00',trim:'#0000ff',shoe:'#ffff00',cut:c%2?'hoodie':'jacket'}:K.bone?PLAIN:eq.ch===2&&!legs?SUIT:SUITS[suit]||(eq.ch===1?TRACKPRO:TRACKSUIT),track=wear===TRACKSUIT||wear===TRACKPRO;
+  const wear=ref?{top:'#6e1426',trim:'#f1ede6',bottom:'#16244a',shoe:'#15171d',cut:'jacket'}:marks?{top:'#ff0000',bottom:'#00ff00',trim:'#0000ff',shoe:'#ffff00',cut:c%2?'hoodie':'jacket'}:K.bone?PLAIN:eq.ch===2&&!legs?SUIT:SUITS[suit]||(eq.ch===1?TRACKPRO:TRACKSUIT),track=wear===TRACKSUIT||wear===TRACKPRO;
   if(wear===SUIT)casual=true; // el traje se lleva igual en el parque que en el pabellón
   model.traverse(o=>{if(o.isMesh&&/Arm|Body|Leg|Cape|Quiver/.test(o.name))o.visible=false});
   model.updateMatrixWorld(true);
@@ -1986,7 +1986,7 @@ function makeModel(look,done){
   if(sty&&!window.ESTILO)return again('gemelos.js',()=>makeModel(look,done));
   if(sty&&!parts)return headParts(()=>makeModel(look,done));
   loadGLB(ape?0:look.c,model=>{
-    const bones={};model.scale.setScalar(.68);if(look.sc)model.scale.multiply(new THREE.Vector3(look.sc[0],look.sc[1],look.sc[2]));
+    const bones={};model.scale.setScalar(.68);
     const own=look.c===CUSTOM,base=own?0:look.c;
     model.traverse(o=>{if((look.c<7||own||look.ref)&&(/Hat|Helmet|Cape|Cloak/.test(o.name)||o.name==='Skeleton_Rogue_Hood')||(own||odin)&&o.isMesh&&/Head/.test(o.name))o.visible=false}); // los rivales conservan cascos y capas
     dress(model);
@@ -2000,7 +2000,8 @@ function makeModel(look,done){
     if(own){const cu=cleanCu(look.cu);buildHead(model,bones,cu,null,false,look.brow);if(cu[0]===5)wear(bones,'tormenta',HAIRS[cu[5]])}
     if(odin){buildHead(model,bones,ODIN.cu,ODIN.hair,true);wear(bones,'odin',ODIN.hair)}
     if(barba)beard(bones);
-    if(KITS[look.c]||look.ref){bones.upperarml.scale.setScalar(1);bones.upperarmr.scale.setScalar(1);if(look.est){model.userData.est=look.est;clubBody(model,bones,look.c,look.t||0,look.low,false,false,false,undefined,look.s,look.eq||{})}else sportBody(model,bones,look.c,look.t||0,look.low,look.casual||look.ref,look.marks,look.ref,undefined,look.s,look.eq||{});model.updateMatrixWorld(true)}
+    if(KITS[look.c]||look.ref){bones.upperarml.scale.setScalar(1);bones.upperarmr.scale.setScalar(1);if(look.est){model.userData.est=look.est;clubBody(model,bones,look.c,look.t||0,look.low,!!look.chandal,false,false,undefined,look.s,look.eq||{})}else sportBody(model,bones,look.c,look.t||0,look.low,look.casual||look.ref,look.marks,look.ref,undefined,look.s,look.eq||{});model.updateMatrixWorld(true)}
+    if(look.chibi)bones.head.scale.setScalar(look.chibi); // los alevines: más bajitos y cabezones
     const rest={};for(const k in bones)rest[k]={q:bones[k].quaternion.clone(),w:bones[k].getWorldQuaternion(new THREE.Quaternion())};
     const foot=Math.min(bones.footl.getWorldPosition(new THREE.Vector3()).y,bones.footr.getWorldPosition(new THREE.Vector3()).y);
     bones.upperarml.scale.setScalar(1.25);bones.upperarmr.scale.setScalar(1.25); // brazos algo más largos para que asomen sobre la cabeza
@@ -2008,8 +2009,10 @@ function makeModel(look,done){
     if(look.eq&&look.eq.co&&!(ape&&look.eq.co===2)&&globalThis.TIENDA)TIENDA[look.eq.co===2&&window.JABALI?'boar':'crown'](model,bones);
     if(look.gm&&own)GEMELOS(model,bones,look.gm);
     if(sty)styled(model,bones,sty);
+    // la altura se cambia al final, con el cuerpo ya montado: así encoge entero y no solo la cabeza
+    const alto=look.sc?look.sc[1]:1;if(look.sc){model.scale.multiply(new THREE.Vector3(look.sc[0],look.sc[1],look.sc[2]));model.updateMatrixWorld(true)}
     const snap=[];model.traverse(o=>snap.push([o,o.position.clone(),o.quaternion.clone(),o.scale.clone()])); // para volver al reposo tras celebrar
-    done({model,bones,rest,foot,hips,wide:ape,snap,hipP:bones.hips.position.clone()});
+    done({model,bones,rest,foot:foot*alto,hips:hips*alto,wide:ape,snap,hipP:bones.hips.position.clone()});
   });
 }
 // cada estilo se modela una sola vez y luego se copia
@@ -2633,9 +2636,9 @@ function refPose(){
 function drawRef(){
   const c=[0,1,2,3].some(i=>lookOf(i).c===REF)?7:REF; // si alguien juega con Wuete, pita Huesos; si no, Wuete arbitra todos los partidos, vestido de árbitro (este cuerpo es solo para arbitrar)
   const peque=window.PAB&&PAB.ref(),quien=peque?'peque':c; // en el capítulo 2 arbitra un alevín
-  if(quien!==ref.c){ref.c=quien;makeModel(peque||{c,ref:true},kk=>{if(ref.c!==quien)return;if(ref.kk){ref.g.remove(ref.kk.model);freeModel(ref.kk.model)}if(peque)PAB.gafas(kk);ref.kk=kk;ref.g.add(kk.model)})}
+  if(quien!==ref.c){ref.c=quien;makeModel(peque||{c,ref:true},kk=>{if(ref.c!==quien)return;if(ref.kk){ref.g.remove(ref.kk.model);freeModel(ref.kk.model)}ref.kk=kk;ref.g.add(kk.model)})}
   const ours=isOurs(S.court),[x,y,z]=ours?REFPOS:[0,BAR-.66,-(HZ+.75)],now=performance.now(),dtr=Math.min(.05,(now-ref.at)/1000),k=1-Math.exp(-dtr*14);ref.at=now;
-  ref.g.position.set(x,y,z);ref.g.scale.setScalar(1.15);refStand.visible=false;if(peque&&PAB.suelo())ref.g.position.set(0,0,-(HZ+.85)); // en los entrenamientos, de pie detrás del poste
+  ref.g.position.set(x,y,z);ref.g.scale.setScalar(peque?1:1.15);refStand.visible=false;if(peque&&PAB.suelo())ref.g.position.set(0,0,-(HZ+.85)); // en los entrenamientos, de pie detrás del poste
 
   ref.fingers.forEach(f=>f.visible=false);
   ref.shirt.visible=false;ref.whistle.visible=!!ref.kk; // la chaqueta sustituye a la camiseta de rayas
@@ -2994,7 +2997,7 @@ function syncCrowd(){
   if(S.court==='hall'&&scoreboard){const key=scoreboard.state();if(scoreboard.key!==key){scoreboard.key=key;scoreboard.draw()}}
 }
 /* ---------- pabellón ---------- */
-function buildHall(){
+function buildHall(bare){
   const flat=(w,d,m,y)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);o.rotation.x=-Math.PI/2;o.position.y=y;o.receiveShadow=true;scene.add(o)};
   const lam=map=>new THREE.MeshLambertMaterial({map});
   flat(21,19,new THREE.MeshLambertMaterial({color:0x3f87a3}),-.012); // el mismo suelo en todo el pabellón
@@ -3011,13 +3014,18 @@ function buildHall(){
   const M=100,X=x=>(x+5.1)*M,Z=z=>(z+4)*M;
   flat(10.2,8,lam(texture(1020,800,(g,w,h)=>{ // la pista, marcada sobre ese suelo
     g.fillStyle='#3f87a3';g.fillRect(0,0,w,h);
-    g.fillStyle='#e8803a';g.fillRect(X(-HX),Z(-HZ),2*HX*M,2*HZ*M);
-    g.fillStyle='#f09448';for(const k of[-1,1])g.fillRect(X(k<0?-1.67:0),Z(-HZ),1.67*M,2*HZ*M);
+    if(!bare){g.fillStyle='#e8803a';g.fillRect(X(-HX),Z(-HZ),2*HX*M,2*HZ*M)}
+    g.fillStyle=bare?'#3f87a3':'#f09448';for(const k of[-1,1])g.fillRect(X(k<0?-1.67:0),Z(-HZ),1.67*M,2*HZ*M);
     g.strokeStyle='#f4f6f8';g.lineWidth=8;for(const k of[-1,1]){g.beginPath();g.moveTo(X(0),Z(k*HZ));g.lineTo(X(0),Z(k*4));g.stroke()} // la línea central de fútbol sala llega hasta la banda, a la altura de la de vóley
     g.strokeStyle='#fff';g.lineWidth=7;g.strokeRect(X(-HX),Z(-HZ),2*HX*M,2*HZ*M);
     for(const x of[-1.67,0,1.67]){g.beginPath();g.moveTo(X(x),Z(-HZ));g.lineTo(X(x),Z(HZ));g.stroke()}
     g.setLineDash([20,16]);for(const x of[-1.67,1.67])for(const k of[-1,1]){g.beginPath();g.moveTo(X(x),Z(k*HZ));g.lineTo(X(x),Z(k*(HZ+1.1)));g.stroke()}
   })),0);
+  // es un pabellón multideporte: encima de todo van las dos pistas de entrenamiento, atravesadas, en verde oscuro
+  { const W=13.2,L=10.2,o=new THREE.Mesh(new THREE.PlaneGeometry(W,L),new THREE.MeshLambertMaterial({transparent:true,depthWrite:false,map:texture(W*M,L*M,(g,w,h)=>{
+      const x=v=>(v+W/2)*M,z=v=>(v+L/2)*M;g.strokeStyle='#0b4526';g.lineWidth=7;
+      for(const c of[-3.7,3.7]){g.strokeRect(x(c-HZ),z(-HX),2*HZ*M,2*HX*M);for(const d of[-1.67,0,1.67]){g.beginPath();g.moveTo(x(c-HZ),z(d));g.lineTo(x(c+HZ),z(d));g.stroke()}}})}));
+    o.rotation.x=-Math.PI/2;o.position.y=.004;o.receiveShadow=true;scene.add(o); }
   // paredes cercanas (solo se ven por dentro, así que no tapan la cámara)
   const sheet=(w,h,m,x,y,z,ry=0)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);o.position.set(x,y,z);o.rotation.y=ry;scene.add(o);return o};
   const wall=lam(texture(2048,760,(g,w,h)=>{ // 100 puntos por metro
@@ -3058,14 +3066,15 @@ function buildHall(){
     for(const[y,r]of[[70,34],[100,48],[134,58],[170,56],[204,46],[232,32]]){g.beginPath();g.ellipse(127,y,r,22,0,0,7);g.fillStyle=y%3?'#b5652d':'#9a4f24';g.fill();g.strokeStyle='#6b3214';g.lineWidth=4;g.stroke()}
     word(g,'KING',420,85,92,'#ffd34d','#3a0806',350);word(g,'KEBAB',420,178,104,'#ffffff','#3a0806',350);
     g.fillStyle='#ffd34d';g.fillRect(240,238,360,48);word(g,'EL TERCER TIEMPO',420,263,34,'#5e100c','#ffd34d',340)});
-  sheet(2.7,1.35,club,-7.65,3.85,N+.05);sheet(3.1,1.55,logo,-4.5,3.82,N+.05);sheet(2.7,1.35,kebab,7.4,3.85,N+.05);
+  if(!bare){sheet(2.7,1.35,club,-7.65,3.85,N+.05);sheet(3.1,1.55,logo,-4.5,3.82,N+.05);sheet(2.7,1.35,kebab,7.4,3.85,N+.05);
   const flags=panel(2048,128,(g,w)=>{g.strokeStyle='#f4efe2';g.lineWidth=5;g.beginPath();g.moveTo(0,12);g.lineTo(w,12);g.stroke(); // banderines
     for(let i=0;i<32;i++){g.fillStyle=['#2a63b8','#ffc933','#d4252f','#f4efe2'][i%4];g.beginPath();g.moveTo(i*64+6,14);g.lineTo(i*64+58,14);g.lineTo(i*64+32,108);g.fill()}});
   sheet(S0-N,.55,flags,-W+.08,5.15,(N+S0)/2,H);sheet(S0-N,.55,flags,W-.08,5.15,(N+S0)/2,-H);
-  for(let i=0;i<5;i++){const x=(i-2)*.11;mesh(box(.12,3.6-Math.abs(i-2)*.25,.14+(i%2)*.08),i%2?0x1d5fb4:0x2a74cc,x,3.95+Math.abs(i-2)*.12,N+.2+(i%2)*.05,scene,false)}
+  }
+  for(let i=0;!bare&&i<5;i++){const x=(i-2)*.11;mesh(box(.12,3.6-Math.abs(i-2)*.25,.14+(i%2)*.08),i%2?0x1d5fb4:0x2a74cc,x,3.95+Math.abs(i-2)*.12,N+.2+(i%2)*.05,scene,false)}
   const netting=new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false,map:texture(256,256,(g,w,h)=>{g.strokeStyle='#ffffffb0';g.lineWidth=2;g.beginPath();for(let i=8;i<w;i+=20){g.moveTo(i,0);g.lineTo(i,h);g.moveTo(0,i);g.lineTo(w,i)}g.stroke()})});
-  hallEnds={};
-  for(const k of[-1,1]){const room=scene,end=hallEnds[k]=new THREE.Group();scene=end; // cada fondo aparte, para poder ocultarlo
+  const fondos={};if(!bare)hallEnds=fondos;
+  for(const k of[-1,1]){const room=scene,end=fondos[k]=new THREE.Group();scene=end; // cada fondo aparte, para poder ocultarlo
     const front=k*(W-1.05),back=k*(W-.18),mid=(front+back)/2,D=Math.abs(back-front),GW=1.55,GH=2.05;
     // portería de fútbol sala, casi pegada a la pared, con palos a franjas
     for(const z of[-GW,GW]){for(let i=0;i<6;i++)rod([front,i*GH/6,z],[front,(i+1)*GH/6,z],.055,i%2?0xf4f6f8:0xd4252f);
@@ -3094,7 +3103,7 @@ function buildHall(){
     for(const y of[1.75,2.15])rod([-6.5,y,-8.42],[6.5,y,-8.42],.03,M); // barandilla de atrás
     for(const x of[-6.58,6.58]){for(let n=0;n<3;n++)rod([x,0,-5.64-n*.95],[x,.42*(n+1)+.72,-5.64-n*.95],.035,M);
       rod([x,1.14,-5.64],[x,1.98,-7.54],.035,M);rod([x,.02,-5.64],[x,1.2,-8.32],.025,D);rod([x,1.98,-7.54],[x,2.15,-8.42],.035,M)} }
-  // marcador
+  if(!bare){ // marcador
   const board=texture(768,400,()=>{}),cv=board.image;
   scoreboard={key:'',state:()=>[S.score,S.serving,S.server,names,target].join(),draw(){const g=cv.getContext('2d'),over=Math.max(...S.score)>=target-1&&S.score[0]!==S.score[1];
     g.textAlign='center';g.textBaseline='middle';g.fillStyle='#3a3f4c';g.fillRect(0,0,768,400);g.fillStyle='#0b0e16';g.fillRect(14,14,740,372);
@@ -3108,7 +3117,7 @@ function buildHall(){
     g.fillStyle=over?'#d4252f':'#161b28';g.fillRect(22,320,724,56);g.fillStyle='#fff';g.font='900 30px system-ui';
     g.fillText(over?'¡PUNTO DE PARTIDO!':'A '+target+' PUNTOS · SACA '+names[S.serving*2+S.server[S.serving]].toUpperCase(),384,350,700);
     board.needsUpdate=true}};
-  sheet(3.6,1.88,new THREE.MeshBasicMaterial({map:board}),3.85,3.82,N+.06);
+  sheet(3.6,1.88,new THREE.MeshBasicMaterial({map:board}),3.85,3.82,N+.06)}
   // lámparas cálidas
   const glow=new THREE.MeshBasicMaterial({color:0xffdf9e});
   for(const x of[-8.2,-3.4,3.4,8.2])sheet(1.3,.3,glow,x,5.6,N+.06);
@@ -4045,7 +4054,7 @@ const faceSync=[];
 // peinados que se ganan en la historia: índice → categoría cuyo jefe hay que vencer (0 Rafa, 1 Peras)
 const HAIR_LOCK={0:0,5:0,8:0,9:0,10:1,11:1,12:1},lockedHair=h=>h in HAIR_LOCK&&!(cleared[HAIR_LOCK[h]]>=6);
 {const box=$('editor'),row=label=>{const r=document.createElement('div');r.className='opt';const t=document.createElement('span');t.textContent=label;r.append(t);box.append(r);return r};
-  for(const[i,label,list]of[[0,'Pelo',OPT.h],[1,'Ojos',OPT.e],[8,'Nariz',OPT.n],[2,'Cejas',OPT.b],[3,'Barba',OPT.f],[9,'Mano',['Diestro','Zurdo']]]){const r=row(label),n=list.length;
+  for(const[i,label,list]of[[0,'Pelo',OPT.h],[1,'Ojos',OPT.e],[8,'Nariz',OPT.n],[2,'Cejas',OPT.b],[3,'Barba',OPT.f.slice(0,5)],[9,'Mano',['Diestro','Zurdo']]]){const r=row(label),n=list.length;
     const step=d=>{let v=(face[i]+d+n)%n;while(i===0&&lockedHair(v))v=(v+d+n)%n;setFace(i,v)};
     button(r,'','‹',()=>step(-1));const v=document.createElement('b');r.append(v);button(r,'','›',()=>step(1));
     faceSync.push(()=>v.textContent=list[face[i]])}

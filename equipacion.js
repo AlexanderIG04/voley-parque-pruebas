@@ -197,10 +197,10 @@ function clubBody(model,bones,c,t,low,casual,marks,ref,legs,suit,eq={}){ // legs
    
   }else{ // equipación de pabellón
     if(!legs){
-    LIB=!!(model.userData.est&&model.userData.est.lib);put('spine',cabGeo(low),new THREE.MeshToonMaterial({side:THREE.DoubleSide,map:cabTop(model.userData.num===undefined?K.num:model.userData.num,window.__nombre||''),gradientMap:ramp,side:THREE.DoubleSide}),0,0,0,1.11,1,.82);
-    ring('chest',CAB.negro,0,.832,0,.082,.015,'y');ring('spine','#3c3d47',0,.362,0,.1835,.0045,'y',.74);
+    LIB=!!(model.userData.est&&model.userData.est.lib);put('spine',cabGeo(low),new THREE.MeshToonMaterial({side:THREE.DoubleSide,map:shirt?shirtTop(model.userData.num===undefined?K.num:model.userData.num):cabTop(model.userData.num===undefined?K.num:model.userData.num,window.__nombre||''),gradientMap:ramp,side:THREE.DoubleSide}),0,0,0,1.11,1,.82);
+    ring('chest',shirt?K.b:CAB.negro,0,.832,0,.082,.015,'y');ring('spine','#3c3d47',0,.362,0,.1835,.0045,'y',.74);
     }
-    put('hips',lathe(legs?[[.02,.262],[.11,.278],[.16,.32],[.168,.39],[.166,.45]]:[[.02,.262],[.11,.278],[.151,.32],[.155,.37],[.145,.398]]),legs?TRACKPRO.bottom:legs?K.short:telaCab(cabCadera()),0,0,0,legs?1:1.1,1,legs?.87:.83);
+    put('hips',lathe(legs?[[.02,.262],[.11,.278],[.16,.32],[.168,.39],[.166,.45]]:[[.02,.262],[.11,.278],[.151,.32],[.155,.37],[.145,.398]]),legs?TRACKPRO.bottom:shirt?K.short:telaCab(cabCadera()),0,0,0,legs?1:1.1,1,legs?.87:.83);
     for(const[s,k]of[['l',1],['r',-1]]){
       if(!legs){
       }
@@ -210,11 +210,11 @@ function clubBody(model,bones,c,t,low,casual,marks,ref,legs,suit,eq={}){ // legs
         ball('lowerleg'+s,P_,k*.116,.2,.003,.08);put('lowerleg'+s,lathe([[.07,.096],[.079,.097],[.081,.11],[.079,.13],[.076,.15],[.08,.2]]),P_,k*.116,0,-.006);
         continue}
       // pantalón corto que acaba bien por encima de la rodilla, con las perneras separadas; debajo se ve la pierna
-      {const A=new THREE.Vector3(k*.1165,.244,.002),d=new THREE.Vector3(k*.09,.345,0).sub(A),o=new THREE.Mesh(new THREE.CylinderGeometry(.092,.081,d.length(),40,1,true),telaCab(cabPernera(k,model.userData.num===undefined?K.num:model.userData.num)));
+      {const A=new THREE.Vector3(k*.1165,.244,.002),d=new THREE.Vector3(k*.09,.345,0).sub(A),o=new THREE.Mesh(new THREE.CylinderGeometry(.092,.081,d.length(),40,1,true),shirt?mat(K.short):telaCab(cabPernera(k,model.userData.num===undefined?K.num:model.userData.num)));
         o.position.copy(A).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());keep('upperleg'+s,o)}
       const E=model.userData.est,kp=E&&E.kn&&E.kn[k>0?0:1];
-      if(E?kp:eq.kn!==2){ // rodilleras pequeñas y redondeadas; de serie, siempre negras
-        const pad=E?(kp==='roja'?'#d8202a':'#2b2d37'):eq.kn===1?'#f4f5f7':'#15161b',rim=E?(kp==='roja'?'#f2545c':'#2e313b'):eq.kn===1?'#c9ced8':'#2e313b';
+      if(E&&E.kn?kp:eq.kn!==2){ // rodilleras pequeñas y redondeadas; de serie, siempre negras
+        const pad=E&&E.kn?(kp==='roja'?'#d8202a':'#2b2d37'):eq.kn===1?'#f4f5f7':'#15161b',rim=E&&E.kn?(kp==='roja'?'#f2545c':'#2e313b'):eq.kn===1?'#c9ced8':'#2e313b';
         put('lowerleg'+s,lathe([[.053,.155],[.0575,.158],[.0592,.17],[.06,.19],[.0602,.208],[.0578,.215],[.054,.216]]),pad,k*.116,0,.003); // una sola pieza, sin rendijas
         {const W=low?10:40,H=low?8:28,P=[],ix=[];
         for(let a=0;a<=H;a++)for(let b=0;b<=W;b++){const v=a/H*2-1,u=b/W*2-1,f=u*.77,bulto=Math.pow(Math.max(0,1-Math.pow(u,10)),.22)*Math.pow(Math.max(0,1-Math.pow(v,10)),.22),r=.0592+bulto*.0165;
@@ -227,7 +227,7 @@ function clubBody(model,bones,c,t,low,casual,marks,ref,legs,suit,eq={}){ // legs
     if(legs){shoes('#f6f7f9','#aeb5c2','#98a0af',0,true);for(const[q,k]of[['l',1],['r',-1]])tube('foot'+q,'#17181e',[k*.117,.06,-.016],[k*.116,.125,-.008],.05,.054);
       put('hips',new THREE.CylinderGeometry(.164,.166,.04,40,1,true),'#e0ae35',0,.43,0,1.05,1,.93); // cintura dorada con sus cordones
       for(const q of[-1,1]){tube('hips','#f4f5f7',[q*.012,.425,.15],[q*.026,.37,.158],.0055,.0055);ball('hips','#e0ae35',q*.026,.368,.158,.008)}}
-    else{const E=model.userData.est;if(E)E.z.forEach(([a,b,c,d,e],i)=>shoes(a,b,c,d,false,'lr'[i],e));else shoes(K.shoe,undefined,K.a,'#c99255')} // suela de caramelo en el pabellón
+    else{const E=model.userData.est;if(E&&E.z)E.z.forEach(([a,b,c,d,e],i)=>shoes(a,b,c,d,false,'lr'[i],e));else shoes(K.shoe,undefined,K.a,'#c99255')} // suela de caramelo en el pabellón
   }
   for(const{bone,m,list}of bins.values()){
     const geo=new THREE.BufferGeometry();
@@ -257,8 +257,8 @@ function clubBody(model,bones,c,t,low,casual,marks,ref,legs,suit,eq={}){ // legs
       geos.push(soft(curva([[.19,.05,-.009],[.23,.0575,-.01],[.29,.0565,-.011],[.35,.0535,-.012],[.41,.058,-.01],[.47,.0555,-.007],[.54,.048,-.003],[.6,.0445,0],[.615,.044,0]],6).map(([x,r,z])=>
         [[k*x,.753,z],r,r,skin,U,L,sm(.305,.395,x)]),'x'));
       // manga: nace dentro del torso y acompaña al pecho y al brazo
-      const col=x=>k<0?CAB.rojo:x<.172?CAB.rojo:LIB?CAB.amarillo:CAB.negro,tela=[[.11,.03],[.14,.056],[.175,.069],[.21,.0705],[.245,.067],[.275,.0635],[.292,.0625]],V=curva(tela,6).map(([x,r])=>[x,r,col(x)]);
-      if(k>0){V.push([.1719,.0685,CAB.rojo],[.172,.0685,LIB?CAB.amarillo:CAB.negro]);V.sort((p,q)=>p[0]-q[0])}
+      const col=x=>shirt?K.a:k<0?CAB.rojo:x<.172?CAB.rojo:LIB?CAB.amarillo:CAB.negro,tela=[[.11,.03],[.14,.056],[.175,.069],[.21,.0705],[.245,.067],[.275,.0635],[.292,.0625]],V=curva(tela,6).map(([x,r])=>[x,r,col(x)]);
+      if(k>0&&!shirt){V.push([.1719,.0685,CAB.rojo],[.172,.0685,LIB?CAB.amarillo:CAB.negro]);V.sort((p,q)=>p[0]-q[0])}
       V.push([.296,.0605,col(.3)],[.292,.056,col(.3)],[.27,.053,col(.3)]); // dobladillo
       geos.push(soft(V.map(([x,r,c])=>[[k*x,.753,-.01],r,r,c,'chest',U,sm(.115,.2,x)]),'x'));
       // mano: palma redondeada y pulgar

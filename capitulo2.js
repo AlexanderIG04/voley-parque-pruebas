@@ -4,16 +4,16 @@ const KEY='pruebas-voley-cap2';let done=[];try{done=JSON.parse(localStorage.getI
 
 /* ---------- personajes ---------- */
 // cu: [peinado, ojos, cejas, barba, piel, pelo, color cejas, dorsal, nariz, mano, color barba]
-const K=(name,cu)=>({name,look:{c:CUSTOM,cu:[...cu,0],eq:{kt:1}}});
+const K=(name,cu)=>({name,look:{c:CUSTOM,cu:[...cu,0],eq:{kt:1},est:{}}}); // mismo cuerpo que los seniors, con la camiseta de entrenamiento
 const J=(id,extra)=>{const j=JEFES2.find(x=>x.id===id);return{name:j.name,look:{...j.look,...extra}}};
 const nora=K('Nora',[19,1,2,0,1,1,1,4,1,0]),hugo=K('Hugo',[13,2,0,0,2,0,0,9,0,0]),vega=K('Vega',[20,2,2,0,0,2,2,6,1,0]),leo=K('Leo',[15,0,1,0,4,0,0,11,0,0]),
   martina=K('Martina',[9,1,3,0,1,5,2,7,1,0]),izan=K('Izan',[18,2,1,0,0,2,2,10,2,0]),lucia=K('Lucía',[8,3,2,0,3,1,1,5,1,0]),bruno=K('Bruno',[16,2,0,0,5,0,0,13,0,0]),
   olivia=K('Olivia',[19,3,2,0,0,6,5,3,1,0]),mateo=K('Mateo',[14,0,1,0,2,0,0,8,0,0]);
-const chiqui=k=>({name:k.name,look:{...k.look,sc:[.8,.8,.8]}});
+const chiqui=k=>({name:k.name,look:{...k.look,cu:k.look.cu.map((v,i)=>i===1?2:v),sc:[.8,.8,.8],chibi:1.14}}); // todos con los ojos grandes
 const ALEVINES=[K('Pablo',[18,3,1,0,1,2,2,1,1,0]),K('Carla',[9,3,2,0,0,4,2,2,1,0]),K('Toni',[15,2,0,0,3,0,0,3,0,0]),K('Julia',[20,2,3,0,2,1,1,4,1,0])].map(chiqui);
-const marcos=K('Marcos',[13,0,1,5,2,0,0,14,2,0]),irene=K('Irene',[19,4,3,0,1,0,0,1,1,0]),adrian=K('Adrián',[17,0,1,0,1,4,1,12,2,0]),noa=K('Noa',[20,4,2,0,3,1,1,7,1,0]),
-  ruben=K('Rubén',[16,2,0,5,4,0,0,15,0,0]),paula=K('Paula',[10,4,3,0,0,6,5,2,1,0]),sergio=K('Sergio',[14,0,0,6,2,0,0,5,2,0]),alba=K('Alba',[8,3,2,0,5,0,0,9,1,0]),
-  iker=K('Iker',[18,2,1,7,1,2,2,17,2,0]),claudia=K('Claudia',[19,2,2,0,2,3,2,6,1,0]);
+const marcos=K('Marcos',[13,0,1,0,2,0,0,14,2,0]),irene=K('Irene',[19,4,3,0,1,0,0,1,1,0]),adrian=K('Adrián',[17,0,1,0,1,4,1,12,2,0]),noa=K('Noa',[20,4,2,0,3,1,1,7,1,0]),
+  ruben=K('Rubén',[16,2,0,0,4,0,0,15,0,0]),paula=K('Paula',[10,4,3,0,0,6,5,2,1,0]),sergio=K('Sergio',[14,0,0,0,2,0,0,5,2,0]),alba=K('Alba',[8,3,2,0,5,0,0,9,1,0]),
+  iker=K('Iker',[18,2,1,0,1,2,2,17,2,0]),claudia=K('Claudia',[19,2,2,0,2,3,2,6,1,0]);
 
 /* ---------- dificultad: la escuela arranca donde acaba «Difícil» y el resto sube desde ahí ---------- */
 const E1=ai(.48,.022,.07,1.06,.7,.72,.8,.065,.55),E2=ai(.4,.016,.055,1.08,.75,.78,.84,.055,.6),
