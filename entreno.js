@@ -93,8 +93,10 @@ function frame(){
   if(S&&S.court==='hall'&&hallG){
     if(entreno&&!train)ponTrain();if(k==='base'&&!base)ponBase();if(k==='senior'&&!oficial)ponOficial();
     hallG.visible=!entreno}
+  if(entreno&&window.hallSur)window.hallSur.visible=camera.position.x>-7; // en la pista de entreno ese muro queda detrás de la cámara
   if(train)train.visible=entreno;if(base)base.visible=k==='base';if(oficial){oficial.visible=k==='senior';if(k==='senior')oficial.fans.update(performance.now()/1000,S.state==='point'&&!paused)}
   if(k)animate(performance.now()/1000);
 }
-window.PAB={frame,kind,peque:PEQUE,ref:()=>kind()?PEQUE:null,suelo:()=>{const k=kind();return k==='escuela'||k==='base'}};
+window.PAB={frame,kind,peque:PEQUE,ref:()=>S&&S.court==='hall'?PEQUE:null, // en el pabellón arbitra siempre el alevín
+  suelo:()=>{const k=kind();return k==='escuela'||k==='base'}};
 })();

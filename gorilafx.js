@@ -80,8 +80,11 @@ function draw(now){
   if(f&&f.n!==G.fx){G.fx=f.n;if(f.big&&isApe(f.i)){G.hit=t;G.hitPos.set(f.x,f.y,f.z);G.q=Math.max(G.q,.9);G.land=-9e9}}
   const fly=!!(st&&st.fly);
   if(fly&&!G.fly&&!st.big){G.float=t;G.hitPos.copy(bp)}
+  // si Odín toca la cinta, el balón cae muerto: sin onda de choque al llegar al suelo
+  if(S.post&&S.p.some((p,i)=>i===S.last&&isApe(i)&&lookOf(i).c!==GORILA))G.cinta=true;else if(S.state==='serve'||S.state==='play'&&S.last>=0&&!isApe(S.last))G.cinta=false;
   // llega al suelo: el impacto
-  if(G.fly&&b.y<=R+.12&&t-G.land>.6){G.land=t;G.at.set(b.x,.016,b.z);G.big=G.flyBig;G.fly=false}
+  if(G.cinta){G.fly=false;G.land=G.hit=G.float=-9e9;G.q=Math.min(G.q,.35)}
+  else if(G.fly&&b.y<=R+.12&&t-G.land>.6){G.land=t;G.at.set(b.x,.016,b.z);G.big=G.flyBig;G.fly=false}
   else if(fly){G.fly=true;G.flyBig=st.big}else if(S.state!=='point')G.fly=false;
   const dl=t-G.land,hs=t-G.hit;
   // el balón se transforma poco a poco y, tras la onda de choque, vuelve a ser el de siempre

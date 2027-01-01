@@ -39,8 +39,8 @@ const M=[
   {id:'b5',lv:'base',t:'El entrenador mira',d:'No se perdona nada: cada fallo (fuera, red o falta) vale dos puntos para el otro, sea vuestro o suyo.',riv:[iker,claudia],ai:B2,mate:M2,pts:11,double:1,chip:'📋 Los fallos valen doble'},
   {id:'bf',lv:'base',t:'Final de bases',d:'La mejor pareja de la cantera, al mejor de 3 sets.',riv:[sergio,claudia],ai:B2,mate:M2,pts:11,best:1,final:1},
   {id:'s1',lv:'senior',t:'Los gemelos',d:'Sumu y Samu se entienden sin mirarse: colocaciones bajas y ataques antes de que te coloques.',riv:[J('sumu',{jset:1,quick:1,sv:'alt',au:25}),J('samu',{quick:1,solid:1,sv:'alt',au:26})],ai:S1,mate:M3,pts:11,best:1,chip:'⚡ Combinaciones rápidas'},
-  {id:'s2',lv:'senior',t:'La corona',d:'George cierra la red como un muro y King ataca con su aura de rey.',riv:[J('george',{wall:1,sv:'float'}),J('king2',{jset:1,solid:1,sv:'king',nf:1,cv:1,fm:1.7,eq:{as:5,aa:5}})],ai:S1,mate:M3,pts:11,best:1,chip:'🧱 Bloqueo casi total'},
-  {id:'s3',lv:'senior',t:'Fuego y sombra',d:'Santi llega a todo y se levanta antes que nadie. Pedrito pega con pura furia.',riv:[J('santi',{nico:1,solid:1,sv:'float'}),J('jabali',{fire:1,sv:'power',nf:1,cv:1})],ai:S2,mate:M3,pts:11,best:1,chip:'🔥 Defensa imposible y ataque de fuego'},
+  {id:'s2',lv:'senior',t:'La corona',d:'George cierra la red como un muro y King ataca con su aura de rey.',riv:[J('george',{wall:1,au:27,sv:'float'}),J('king2',{jset:1,solid:1,sv:'king',nf:1,fm:1.7,eq:{as:5,aa:5}})],ai:S1,mate:M3,pts:11,best:1,chip:'🧱 Bloqueo casi total'},
+  {id:'s3',lv:'senior',t:'Fuego y sombra',d:'Santi llega a todo y se levanta antes que nadie. Pedrito pega con pura furia.',riv:[J('santi',{nico:1,au:27,solid:1,sv:'float'}),J('jabali',{fire:1,au:28,sv:'power',nf:1,cv:1})],ai:S2,mate:M3,pts:11,best:1,chip:'🔥 Defensa imposible y ataque de fuego'},
   {id:'s4',lv:'senior',t:'La final: Odín y Medina',d:'Odín saca flotando en salto y golpea como un gorila. A Medina no se le cae un balón.',riv:[J('odinfinal',{ape:1,sv:'odin',nf:1,fm:2.1}),J('medina',{solid:1,wall:1,sv:'alt',nf:1,fm:1.7,au:24})],ai:S2,mate:M3,pts:11,best:1,final:1,chip:'🦍 El jefe final'}];
 const get=id=>M.find(m=>m.id===id),title=m=>m.name||m.riv.map(r=>r.name).join(' y ');
 
@@ -59,6 +59,7 @@ function play(id,sets){
     while(bench.length<2)bench.push(man(2+bench.length));
     S.bench=[[2,1.4],[3.9,-1.4]].map(([x,z],k)=>({x,y:0,z,vx:0,vy:0,vz:0,dive:0,down:0,swing:0,cool:0,want:0,spike:0,fling:0,g:0,pose:'',face:0,nm:story.benchRiv[k].name}));
     bench.forEach((b,k)=>{const look={...story.benchRiv[k].look,t:1,casual:false},key=JSON.stringify(look);b.root.visible=true;if(b.key!==key){b.key=key;makeModel(look,kk=>{if(b.key===key)putModel(b,kk)})}});
+    form(true);
   }
   release();hide();paused=true;startCine('intro');
 }
@@ -80,7 +81,7 @@ function after(t){
 // antes de cada paso de la física: rasgos de cada jefe, los alevines y la cámara lenta
 function time(dt){
   for(let i=0;i<4;i++){const p=S.p[i],l=i>1?story.riv[i-2].look:null;
-    p.spd=l&&l.nico?1.32:1;p.quick=l&&l.nico?2.7:1;p.far=l&&l.nico?1.35:1;
+    p.spd=1;p.quick=l&&l.nico?2.7:1;p.far=l&&l.nico?1.35:1;
     if(story.tired&&i<2)p.spd=Math.max(.52,1-.075*Math.max(0,(S.rally||0)-1))}
   if(S.bench)kids(dt);
   if(S.state==='play')for(const i of[2,3]){const p=S.p[i];
@@ -88,23 +89,37 @@ function time(dt){
   if(S.slow>0){S.slow-=dt;return S.slow>.2?.28:.28+(.2-S.slow)*3.6}
   return 1;
 }
+/* los cuatro alevines: tres atrás recibiendo y uno delante para colocar */
+function form(snap){
+  if(!S.bench)return;
+  const s=side(1),todos=[S.p[2],S.p[3],...S.bench],saca=S.state==='serve'&&S.serving===1?S.p[2+S.server[1]]:null;
+  if(!todos.includes(story.setter))story.setter=S.p[3];
+  const libres=todos.filter(p=>p!==saca),delante=libres.includes(story.setter)?story.setter:libres[0];
+  delante.slot={x:s*1.05,z:.35};
+  const atras=libres.filter(p=>p!==delante).sort((a,b)=>a.z-b.z),huecos=atras.length===3?[[3.6,-1.75],[4,0],[3.6,1.75]]:[[3.7,-1.25],[3.7,1.25]];
+  atras.forEach((p,k)=>p.slot={x:s*huecos[k][0],z:huecos[k][1]});
+  if(saca)saca.slot=null;
+  if(snap)for(const p of libres)Object.assign(p,{x:p.slot.x,z:p.slot.z,y:0,vx:0,vz:0});
+}
+function cambio(k,j){ // el de fuera de los dos activos j entra por el k
+  const a=S.p[k],c=S.bench[j];
+  S.p[k]=c;S.bench[j]=a;[men[k],bench[j]]=[bench[j],men[k]];[story.riv[k-2],story.benchRiv[j]]=[story.benchRiv[j],story.riv[k-2]];
+  a.nm=story.benchRiv[j].name;names[k]=story.riv[k-2].name;
+}
 function kids(dt){
   const b=S.b;
   if(S.state==='play'&&S.possess!==1&&b.vx>0){
     const land=predict(.9);
     if(land.x>0&&Math.abs(land.z)<HZ+.4){
       const d=p=>Math.hypot(p.x-land.x,p.z-land.z),j=d(S.bench[0])<=d(S.bench[1])?0:1,k=d(S.p[2])>=d(S.p[3])?2:3,c=S.bench[j],a=S.p[k];
-      if(d(c)+.4<Math.min(d(S.p[2]),d(S.p[3]))&&a.y===0&&a.dive<=0&&a.down<=0&&S.plan.miss!==1){ // entra el que está más cerca
-        S.p[k]=c;S.bench[j]=a;[men[k],bench[j]]=[bench[j],men[k]];[story.riv[k-2],story.benchRiv[j]]=[story.benchRiv[j],story.riv[k-2]];
-        a.nm=story.benchRiv[j].name;names[k]=story.riv[k-2].name}
+      if(d(c)+.4<Math.min(d(S.p[2]),d(S.p[3]))&&a.y===0&&a.dive<=0&&a.down<=0&&S.plan.miss!==1)cambio(k,j); // entra el que está más cerca
     }
   }
-  const used=[S.p[2],S.p[3]];
+  // tras recibir, el colocador entra a por el segundo toque
+  if(S.state==='play'&&S.possess===1&&S.touches===1){const j=S.bench.indexOf(story.setter);if(j>=0){const k=S.last===2?3:2;if(S.p[k].y===0&&S.p[k].dive<=0)cambio(k,j)}}
+  form();
   for(const p of S.bench){
-    let best,far=-1;
-    for(const q of[[1.9,-1.45],[3.9,-1.45],[1.9,1.45],[3.9,1.45]]){const d=Math.min(...used.map(o=>Math.hypot(o.x-q[0],o.z-q[1])));if(d>far){far=d;best=q}}
-    used.push({x:best[0],z:best[1]});
-    const dx=best[0]-p.x,dz=best[1]+clamp(b.z-best[1],-.5,.5)*.4-p.z,l=Math.hypot(dx,dz),v=l>.12?Math.min(3.2,l*4):0;
+    const q=p.slot||{x:p.x,z:p.z},dx=q.x-p.x,dz=q.z+clamp(b.z-q.z,-.5,.5)*.3-p.z,l=Math.hypot(dx,dz),v=l>.12?Math.min(3.2,l*4):0;
     p.vx=v?dx/l*v:0;p.vz=v?dz/l*v:0;p.x+=p.vx*dt;p.z+=p.vz*dt;
   }
 }
@@ -161,6 +176,7 @@ const css=document.createElement('style');css.textContent=`
 #c2list i{font-style:normal;font-weight:900;min-width:1.6em}#c2list span{flex:1;display:flex;flex-direction:column}#c2list small{opacity:.75;font-size:.75em}#c2list em{font-style:normal;color:#7ee081;font-weight:900}
 #c2foot{position:sticky;bottom:0;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:rgba(12,8,34,.96)}
 #c2foot .mission{margin:0}
+#talla{display:flex;flex-direction:column;gap:4px;margin:6px 0;color:#fff;font-weight:800;text-align:center}#talla .seg{display:flex}#talla .seg button{flex:1}
 #c2dim{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;background:radial-gradient(circle at 50% 55%,rgba(0,0,0,0) 20%,rgba(4,6,20,.66) 78%)}`;
 document.head.append(css);
 const tour=document.querySelector('[data-name=tour]'),chapters=document.createElement('div'),box=document.createElement('div'),dim=document.createElement('div');
@@ -178,8 +194,8 @@ function sync(){
   if(!chap)chap=hay2()?2:1;
   chapters.children[1].querySelector('small').textContent=(hay2()?'':'🔒 ')+'CAPÍTULO 2';
   for(const b of chapters.children)b.classList.toggle('on',+b.dataset.ch===chap);
-  for(const id of ONE)$(id).style.display=chap===2?'none':'';$('stars').hidden=false;box.style.display=chap===2?'':'none';
-  if(chap!==2)return ladder();
+  for(const id of ONE)$(id).style.display='none';$('stars').hidden=false;box.style.display='';
+  if(chap!==2)return uno();
   if(!hay2()){const d=document.createElement('div');d.id='c2lock';d.innerHTML='<i>🔒</i><b>Primero termina el capítulo 1</b><small>Supera las tres categorías de «Inicios en el parque» para abrir «Camino al club».</small>';$('stars').textContent='';box.replaceChildren(d);return}
   if(!libre(pick))pick=M[0].id;
   $('stars').textContent=done.length+'/'+M.length;
@@ -192,9 +208,25 @@ function sync(){
   const go=document.createElement('button');go.type='button';go.className='big';go.id='c2go';go.textContent=ok?'¡A jugar!':'🔒 Gana el partido anterior';go.disabled=!ok;go.onclick=()=>play(pick);foot.append(go);
   box.replaceChildren(seg,list,foot);
 }
+// el capítulo 1, con la misma pinta que el 2: categorías arriba, lista de partidos y ficha abajo
+function uno(){
+  ladder(); // deja al día estrellas, rival elegido y premio (su lista vieja queda oculta)
+  const won=cleared[cat]>=STAGES.length,prize=$('prize').textContent;
+  const seg=document.createElement('div');seg.className='seg';
+  CATS.forEach((c,i)=>{const b=document.createElement('button'),open=!i||cleared[i-1]>=STAGES.length;b.type='button';b.textContent=(open?'':'🔒 ')+c.name;b.disabled=!open;b.className=i===cat?'on':'';
+    b.onclick=()=>{cat=i;chosen=Math.min(cleared[i],STAGES.length-1);sync()};seg.append(b)});
+  const p=document.createElement('small');p.textContent=prize;p.style.cssText='text-align:center;color:#fff';
+  const list=document.createElement('div');list.id='c2list';
+  STAGES.forEach((l,n)=>{const b=document.createElement('button'),open=n<=cleared[cat];b.type='button';b.disabled=!open;b.className=(n===chosen?'on':'')+(l.boss?' final':'');
+    b.innerHTML=`<i>${l.boss?'👑':n+1}</i><span><b>${open?(l.boss&&won?CHARS[CATS[cat].prize]:l.name):'???'}</b><small>${open?stage(cat,n).name:'Gana el partido anterior'}</small></span><em>${n<cleared[cat]?'✔':open?'':'🔒'}</em>`;
+    b.onclick=()=>{chosen=n;sync()};list.append(b)});
+  const foot=document.createElement('div');foot.id='c2foot';foot.innerHTML=missionCard(cat,chosen);
+  const go=document.createElement('button');go.type='button';go.className='big';go.textContent='¡A jugar!';go.onclick=()=>$('fight').click();foot.append(go);
+  box.replaceChildren(seg,p,list,foot);
+}
 const label=()=>hay2()?'Capítulo 2':'Capítulo 1';
 const hint=()=>{const h=$('storyhint');if(!h)return;h.textContent=label();h.parentNode.classList.toggle('nuevo',hay2()&&!done.length)};
-const screen0=screen;screen=name=>{screen0(name);if(name==='tour')sync();if(name==='home')hint()};
+const screen0=screen;screen=name=>{screen0(name);if(name==='tour')sync();if(name==='char')tallas();if(name==='home')hint()};
 const story0=playStory;playStory=(c,n,r)=>c==='c2'?play(n,r):story0(c,n,r);
 const streak0=hudStreak;hudStreak=()=>{if(!(story&&story.c2))return streak0();const h=$('hudstreak'),s=story.sets;h.style.display=s&&S&&!S.tut?'flex':'none';
   if(s)h.innerHTML=[0,1,2].map(i=>`<span class="${i<s[0]?'done':i===s[0]+s[1]?'cur':''}"></span>`).join('')};
@@ -252,7 +284,7 @@ function ghostsFor(m){ // tres copias transparentes con sus propios colores
   for(let n=0;n<3;n++)makeModel(JSON.parse(key),kk=>{
     const hold=new THREE.Group();hold.matrixAutoUpdate=false;hold.add(kk.model);hold.visible=false;scene.add(hold);
     const mats=[];kk.model.traverse(o=>{if(o.isMesh){const src=Array.isArray(o.material)?o.material[0]:o.material;
-      o.material=new THREE.MeshBasicMaterial({map:src.map||null,color:src.color?src.color.clone():0xffffff,vertexColors:src.vertexColors,skinning:!!o.isSkinnedMesh,transparent:true,depthWrite:false,opacity:.2});o.castShadow=false;mats.push(o.material)}});
+      o.material=new THREE.MeshBasicMaterial({map:src.map||null,color:(src.color?src.color.clone():new THREE.Color(0xffffff)).multiply(new THREE.Color(0x8fd8ff)),vertexColors:src.vertexColors,skinning:!!o.isSkinnedMesh,transparent:true,depthWrite:false,opacity:.2});o.castShadow=false;mats.push(o.material)}});
     set.list.push({hold,model:kk.model,bones:bonesOf(kk.model),mats})});
   return set;
 }
@@ -280,6 +312,7 @@ function draw(){
   if(!story||!story.c2){
     if(S.bench)delete S.bench;for(const b of bench)b.root.visible=false;dim.style.opacity=0;
     if(aw)for(const m of aw.list){m.life=0;m.s.visible=false}
+    if(muro)for(const o of muro)o.visible=false;
     if(fx){dropGhosts();for(const s of[...fx.fire,fx.hit,...fx.gold])s.visible=false;for(const e of[...fx.embers,...fx.dust])e.s.visible=false;for(const r of fx.rings)r.m.visible=false;fx.path.length=0}
     return;
   }
@@ -297,12 +330,13 @@ function draw(){
 }
 /* auras de los jefes: viento de los gemelos, agua de Medina y las llamas de Pedrito.
    Se cargan desde que lanzan el saque de potencia y acompañan al balón en saques fuertes y remates. */
-let aw=null,awSeen=0;
-const AW={24:{k:'agua',c:[0x0b2f8f,0x1c6fe0,0x8fe3ff]},25:{k:'viento',c:[0xff1f8f,0xff6fc0,0xffd6ee]},26:{k:'viento',c:[0x0e8a4a,0x3fe06a,0xd8ffd0]},23:{k:'fuego',c:[0xff5a08,0xff9a14,0xffe27a]}};
+let aw=null;
+const AW={humo:1};
 function estelaBuild(){
   const pic=draw=>{const c=document.createElement('canvas');c.width=c.height=64;draw(c.getContext('2d'));return new THREE.CanvasTexture(c)};
   const arc=(g,r,a,b,w,col)=>{g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.beginPath();g.arc(32,32,r,a,b);g.stroke()};
-  const map={
+  const blob=pic(g=>{for(const[x,y,r]of[[32,32,26],[20,26,14],[44,40,15],[40,20,12]]){const gr=g.createRadialGradient(x,y,1,x,y,r);gr.addColorStop(0,'rgba(255,255,255,.85)');gr.addColorStop(.6,'rgba(255,255,255,.45)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64)}});
+  const map={humo:blob,sombra:blob,
     viento:pic(g=>{arc(g,24,3.5,5.6,5,'rgba(255,255,255,.95)');arc(g,17,3.9,5.9,3,'rgba(255,255,255,.7)');arc(g,29,3.9,5,2,'rgba(255,255,255,.55)')}),
     agua:pic(g=>{arc(g,20,.4,4.3,13,'rgba(255,255,255,.75)');arc(g,25,.6,4,3,'#fff');for(const[x,y,r]of[[47,14,4],[55,26,2.5],[38,7,2.5]]){g.fillStyle='#fff';g.beginPath();g.arc(x,y,r,0,7);g.fill()}}),
     fuego:pic(g=>{const gr=g.createRadialGradient(32,42,2,32,34,30);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.45,'rgba(255,255,255,.75)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;
@@ -314,32 +348,56 @@ function mota(st,o){
   m.s.material.map=aw.map[st.k];m.s.material.color.setHex(st.c[Math.random()<.4?1:Math.random()<.6?0:2]);
   m.s.material.rotation=st.k==='fuego'?(Math.random()-.5)*.5:Math.random()*6.283;
 }
+/* George se va calentando con cada toque (piel roja y humo por la cabeza) y Medina levanta un muro azul
+   eléctrico al bloquear. */
+const ROJO={k:'fuego',c:[0xff2a12,0xff5a1f,0xffa070]},HUMO={k:'humo',c:[0xd9d9de,0xb9b9c2,0xf2f2f4]};
+const calor={toques:0,ultimo:-1,v:0,u:{value:0},key:null};
+let muro=null,cubierto=-1;
+function calienta(m,look){ // solo la piel: lo que tiene su color se va poniendo rojo
+  if(calor.key===m.kk)return;calor.key=m.kk;
+  const piel=new THREE.Color(SKINS[look.cu?look.cu[4]:0]||SKINS[0]);
+  m.kk.model.traverse(o=>{if(!o.isMesh||Array.isArray(o.material))return;const mat=o.material.clone();mat.skinning=!!o.isSkinnedMesh;
+    mat.onBeforeCompile=sh=>{sh.uniforms.uCalor=calor.u;sh.uniforms.uPiel={value:piel};
+      sh.fragmentShader='uniform float uCalor;uniform vec3 uPiel;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n if(distance(diffuseColor.rgb,uPiel)<.2)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.13,.07),uCalor*.85);')};
+    mat.customProgramCacheKey=()=>'calor';o.material=mat});
+}
+const pos=new THREE.Vector3();
 function estela(now,dt){
   if(!aw)estelaBuild();
-  const b=S.b,rnd=Math.random;
-  const si=S.serving*2+S.server[S.serving],L=S.state==='serve'&&S.toss!==null&&S.kind!=='float'&&si>1?story.riv[si-2].look:null;
-  const carga=L&&AW[L.fire?23:L.au];
-  const f=S.fx,st=f&&AW[f.c],vuela=!!st&&S.state==='play'&&S.hard;
-  aw.acc+=dt*60;
-  while(aw.acc>=1){aw.acc--;
-    if(carga){const p=S.p[si]; // alrededor del balón y del que saca, cada vez más fuerte
-      const k=Math.min(1,(S.t-S.toss)/.6);
-      if(carga.k==='fuego'){mota(carga,{life:.35,x:b.x,y:b.y,z:b.z,ball:true,r:.2*rnd()+.05,vy:.8+rnd(),size:.25+.3*k});
-        mota(carga,{life:.45,x:p.x,y:p.y+rnd()*.5,z:p.z,r:.35+.25*rnd(),vy:1.2+rnd(),size:.22+.25*k})}
-      else{const w=carga.k==='viento';
-        mota(carga,{life:.3,x:b.x,y:b.y,z:b.z,ball:true,r:.25+rnd()*.35,w:w?16:9,spin:w?16:9,size:.4+.4*k,vy:(rnd()-.5)*.8});
-        mota(carga,{life:.45,x:p.x,y:p.y+rnd()*1.6,z:p.z,r:.55+rnd()*.35,w:w?13:7,spin:w?13:7,size:.35+.35*k,vy:w?.2:1.1})}}
-    if(vuela){const t=now/1000;
-      if(st.k==='viento')for(let n=0;n<2;n++)mota(st,{life:.34,x:b.x,y:b.y,z:b.z,a:t*22+n*3.14,r:.2,vr:1.5,w:14,spin:18,size:.5+rnd()*.3});
-      else if(st.k==='agua')for(let n=0;n<2;n++)mota(st,{life:.5,x:b.x,y:b.y+Math.sin(t*16+n*3.14)*.24,z:b.z+Math.cos(t*16+n*3.14)*.24,spin:n?5:-5,size:.55+rnd()*.2,vy:-.25})}}
-  if(vuela&&f.n!==awSeen){awSeen=f.n;for(let k=0;k<22;k++){const a=k/22*6.283;mota(st,{life:.4,x:f.x,y:f.y,z:f.z,a,r:.2,vr:3.4,w:st.k==='viento'?9:3,spin:8,size:.6})}
-    wave(f.x,f.y,f.z,false,.95,.36,st.c[2],.7);wave(f.x,f.y,f.z,false,1.35,.5,st.c[1],.55)}
+  const rnd=Math.random;
+  const g=[2,3].find(i=>story.riv[i-2].look.au===27&&!story.riv[i-2].look.nico),med=[2,3].find(i=>story.riv[i-2].look.au===24);
+  aw.acc+=dt*60;let pasos=0;while(aw.acc>=1){aw.acc--;pasos++}
+  if(g!==undefined){const m=men[g],p=S.p[g];
+    if(S.state==='point'||S.state==='serve'){calor.toques=0;calor.ultimo=-1}
+    else if(S.last!==calor.ultimo){calor.ultimo=S.last;if(S.last===g)calor.toques=Math.min(3,calor.toques+1)}
+    calor.v+=(calor.toques/3-calor.v)*Math.min(1,dt*5);calor.u.value=calor.v;
+    if(m.kk){calienta(m,story.riv[g-2].look);
+      if(calor.v>.15&&m.kk.bones.head){m.kk.bones.head.getWorldPosition(pos);
+        for(let n=0;n<pasos;n++){if(rnd()<calor.v*.55){mota(HUMO,{life:.6,x:pos.x+(rnd()-.5)*.28,y:pos.y+.85,z:pos.z+(rnd()-.5)*.28,vy:.9+rnd()*.6,size:.16+.16*calor.v})}
+          if(rnd()<(calor.v-.4)*.8)mota(ROJO,{life:.45,x:p.x,y:p.y+rnd()*1.2,z:p.z,r:.3+rnd()*.2,vy:1.2,size:.2+.15*calor.v})}}}}
+  if(med!==undefined){const p=S.p[med],s=side(med>>1),bloquea=p.y>.15&&(p.blk||S.state==='play'&&S.possess!==(med>>1)&&Math.abs(p.x)<.85);
+    if(!muro)muro=[.5,.72,.94].map(r=>{const o=new THREE.Mesh(new THREE.RingGeometry(r-.05,r,6),new THREE.MeshBasicMaterial({color:0x2f9dff,transparent:true,depthWrite:false,side:THREE.DoubleSide}));o.rotation.y=Math.PI/2;scene.add(o);return o});
+    muro.forEach((o,k)=>{o.visible=bloquea;if(!bloquea)return;o.position.set(p.x-s*.4,p.y+1.75,p.z);o.scale.setScalar(1+.08*Math.sin(now/60+k*2));o.rotation.x=(k%2?1:-1)*now/500;o.material.opacity=.85-k*.22});
+    if(S.blocked===med&&cubierto!==med){const b=S.b;wave(b.x,b.y,b.z,false,1.3,.4,0x2fa8ff,.9);wave(b.x,b.y,b.z,false,1.9,.55,0xbfeaff,.6)}
+    cubierto=S.blocked}
+  else if(muro)for(const o of muro)o.visible=false;
   for(const m of aw.list){m.s.visible=m.life>0;if(!m.s.visible)continue;
-    m.life-=dt;m.a+=m.w*dt;m.r+=m.vr*dt;m.y+=m.vy*dt;if(m.ball){m.x=b.x;m.z=b.z}
+    m.life-=dt;m.a+=m.w*dt;m.r+=m.vr*dt;m.y+=m.vy*dt;
     const q=Math.max(0,m.life/m.max);
     m.s.position.set(m.x+Math.cos(m.a)*m.r,Math.max(.06,m.y),m.z+Math.sin(m.a)*m.r);m.s.material.rotation+=m.spin*dt;
     m.s.scale.setScalar(m.size*(.45+.55*q));m.s.material.opacity=Math.min(1,q*1.6)*.9}
 }
+/* premio final del capítulo 2: tu personaje en tamaño alevín (en pruebas, abierto para verlo) */
+const MINIKEY='pruebas-voley-alevin';
+const ganado=()=>abierto()||M.every(m=>done.includes(m.id));
+const alevin=()=>{try{return localStorage.getItem(MINIKEY)==='1'&&ganado()}catch(e){return false}};
+const talla=document.createElement('div');talla.id='talla';
+function tallas(){
+  const ok=ganado(),on=alevin();
+  talla.innerHTML=`<span>Tamaño</span><div class="seg"><button type="button" data-v="0"${on?'':' class="on"'}>Senior</button><button type="button" data-v="1"${on?' class="on"':''}${ok?'':' disabled'}>${ok?'':'🔒 '}Alevín</button></div>${ok?'':'<small>Se desbloquea al completar el capítulo 2</small>'}`;
+  for(const b of talla.querySelectorAll('button'))b.onclick=()=>{try{localStorage.setItem(MINIKEY,b.dataset.v)}catch(e){}tallas()};
+}
+$('cmate').before(talla);
 const junior=()=>!!story&&!!story.c2&&get(story.c2).lv!=='senior';
-window.C2={junior,play,pts,after,time,end,again,card,draw,bench,M};
+window.C2={form,alevin,junior,play,pts,after,time,end,again,card,draw,bench,M};
 })();

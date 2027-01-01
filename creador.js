@@ -63,7 +63,8 @@ const thumb=(cu,img)=>{const k=cu.join();if(cache[k]){img.src=cache[k];return}wi
 const el=(t,cls,parent,text)=>{const e=document.createElement(t);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;parent.append(e);return e};
 const pick=(i,v)=>{setFace(i,v);load();build()};
 function colors(body,title,i,list){el('h4','',body,title);const s=el('div','sw',body);list.forEach((c,n)=>{const b=el('button',n===face[i]?'on':'',s);b.style.background=c;b.onclick=()=>pick(i,n)})}
-function cards(body,title,i,list){el('h4','',body,title);const g=el('div','grid2',body);list.forEach((name,n)=>{const lock=i===0&&lockedHair(n),b=el('button','card'+(n===face[i]?' on':'')+(lock?' lock':''),g),img=el('img','',b);img.alt='';el('span','',b,lock?'Modo historia':name);
+function cards(body,title,i,list){el('h4','',body,title);const g=el('div','grid2',body);list.forEach((name,n)=>{if(i===0&&n===14)return; // rapado retirado
+    const lock=i===0&&lockedHair(n),b=el('button','card'+(n===face[i]?' on':'')+(lock?' lock':''),g),img=el('img','',b);img.alt='';el('span','',b,lock?'Modo historia':name);
   const cu=face.slice();cu[i]=n;thumb(cu,img);if(!lock)b.onclick=()=>pick(i,n)});el('div','',body).style.height='12px'}
 function build(){
   const body=q('.body'),y=body.scrollTop;body.textContent='';
@@ -82,7 +83,7 @@ function build(){
 const OPT_HAND=['✋ Diestro','🤚 Zurdo'];
 TABS.forEach(([t,i],n)=>{const b=el('button','',q('.tabs'));el('i','',b,i);b.append(t);b.onclick=()=>{tab=n;close=n===5?0:1;auto=true;load();build();q('.body').scrollTop=0}});
 for(const b of q('.view').children)b.onclick=()=>{close=+b.dataset.v;build()};
-q('#crdice').onclick=()=>{const hair=OPT.h.map((_,n)=>n).filter(n=>!lockedHair(n)),R=n=>Math.random()*n|0;face=cleanCu([hair[R(hair.length)],R(OPT.e.length),R(OPT.b.length),R(5),R(SKINS.length),R(HAIRS.length),R(HAIRS.length),face[7],R(OPT.n.length),face[9]]);setFace(7,face[7]);load();build()};
+q('#crdice').onclick=()=>{const hair=OPT.h.map((_,n)=>n).filter(n=>n!==14&&!lockedHair(n)),R=n=>Math.random()*n|0;face=cleanCu([hair[R(hair.length)],R(OPT.e.length),R(OPT.b.length),R(5),R(SKINS.length),R(HAIRS.length),R(HAIRS.length),face[7],R(OPT.n.length),face[9]]);setFace(7,face[7]);load();build()};
 window.crTab=n=>{q('.tabs').children[n].click()};
 const shut=()=>{cr.hidden=true;cancelAnimationFrame(raf);save()};
 // Guardar se queda con los cambios; Volver deja el personaje como estaba

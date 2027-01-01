@@ -447,6 +447,26 @@ setInterval(()=>{reyes();bono();send()},10000);
 setTimeout(reyes,4000);
 document.addEventListener('visibilitychange',()=>document.hidden?send(false,true):send(true));
 new MutationObserver(()=>{const at=$('menu').dataset.screen;if(at!=='home')closeFicha();if(at==='char')drawShop();else charTab('me');if($('menu').dataset.screen==='settings')google_();else{if(manage||renaming){manage=renaming=false;msg='';draw()}send()}}).observe($('menu'),{attributes:true,attributeFilter:['data-screen']});
+/* ---------- top global: pestaña propia; Ajustes pasa a un botón flotante en la portada ---------- */
+{const css=document.createElement('style');css.textContent=`
+#gear{position:absolute;top:calc(env(safe-area-inset-top,0px) + 336px);right:18px;z-index:4;width:48px;height:48px;min-height:0;margin:0;padding:0;border-radius:50%;font-size:23px;display:none}
+#menu[data-screen=top]{display:block;background:radial-gradient(120% 90% at 50% 20%,#2f8ff0,#14235c 75%)}#menu[data-screen=top] [data-name=top]{display:block}#menu[data-screen=top] #tabs{display:grid}#menu[data-screen=top] #card{padding-bottom:calc(84px + env(safe-area-inset-bottom))}#topmsg:empty{display:none}
+#menu[data-screen=home] #gear{display:block}
+#toplist{display:flex;flex-direction:column;gap:5px}#toplist div{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:rgba(12,20,55,.75);color:#fff}
+#toplist div.me{border:2px solid #ffd34d}#toplist i{font-style:normal;font-weight:900;min-width:2.2em}#toplist img{width:28px;height:28px}#toplist span{flex:1;font-weight:800}#toplist em{font-style:normal;font-weight:900;color:#ffd34d}#topmsg{text-align:center;color:#fff}`;
+document.head.append(css);
+const $id=i=>document.getElementById(i),gear=document.createElement('button');gear.type='button';gear.id='gear';gear.textContent='⚙️';gear.setAttribute('aria-label','Ajustes');gear.onclick=()=>screen('settings');$id('menu').append(gear);
+const sec=document.createElement('section');sec.className='screen';sec.dataset.name='top';sec.innerHTML='<header><button type="button" class="back">‹ Volver</button><h2>Top global</h2></header><p id="topmsg"></p><div id="toplist"></div>';
+document.querySelector('[data-name=settings]').before(sec);sec.querySelector('.back').onclick=()=>screen('home');
+const tab=document.querySelector('#tabs [data-go=settings]'),mine=tab.cloneNode();mine.dataset.go='top';mine.innerHTML='<i>🌍</i>Top';tab.replaceWith(mine);
+const row=x=>{const d=document.createElement('div');if(x.me)d.className='me';const add=(t,v)=>{const e=document.createElement(t);e.textContent=v;d.append(e);return e};
+  add('i',x.pos<4?['🥇','🥈','🥉'][x.pos-1]:x.pos+'.');if(x.logo!=null&&window.LOGOS)add('img','').src=LOGOS.url(x.logo);add('span',x.nick);add('em','🏆 '+x.cups);return d};
+const load=async()=>{const msg=$id('topmsg'),list=$id('toplist');msg.textContent='Cargando…';list.textContent='';
+  try{const r=await call({op:'top',token:meta?meta.token:''});if(!r.top)throw 0;
+    msg.textContent=!r.top.length?'Todavía no hay nadie en el top.':meta?'':'Entra con Google y elige nombre para salir en la lista.';
+    list.replaceChildren(...r.top.map(row),...(r.me&&r.me.pos>50?[row(r.me)]:[]));
+  }catch(e){msg.textContent='No se ha podido cargar el top. Revisa la conexión.'}};
+mine.onclick=()=>{screen('top');load()};}
 window.cuenta={refresh:()=>{draw();perk();send()},showAura,get demo(){return demo},frame:t=>{demo.hold=t;demoFrame(t)},login,send,draw,get meta(){return meta}};
 draw();send(true);
 })();
