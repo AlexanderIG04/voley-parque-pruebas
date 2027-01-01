@@ -16,7 +16,7 @@ const info=d=>{const o=(k,def)=>{try{return JSON.parse(d[k])||def}catch(e){retur
   return{name:s.n0||'',cups:l.cups|0,stars:l.stars|0,story:(Array.isArray(h)?h:[]).reduce((a,b)=>a+(b|0),0)}};
 const progress=d=>{const i=info(d);return!!(i.cups||i.stars||i.story||d['-cara'])}; // el nombre de invitado no cuenta como progreso
 const call=async(body,keepalive)=>{const r=await fetch(URL_,{method:'POST',body:JSON.stringify(body),keepalive}),j=await r.json();j.status=r.status;return j};
-const inMenu=()=>['home','settings'].includes($('menu').dataset.screen)&&$('menu').style.display!=='none'&&!net.on;
+const inMenu=()=>['home','settings','account'].includes($('menu').dataset.screen)&&$('menu').style.display!=='none'&&!net.on;
 const apply=async(data,rev)=>{if(window.clubMerge)await clubMerge(data['-yo']);for(const k of KEYS)set(P+k,data[k]??null);meta.rev=rev;meta.hash=sig(data);keepMeta();location.reload()};
 
 const css=document.createElement('style');css.textContent=`
@@ -181,7 +181,7 @@ function drawShop(){
   box.querySelector('.shopnote').textContent=slot==='-aurasaque'?'Se ve al clavar el saque en potencia.':'Se ve en los remates tras una buena jugada.';
   for(const b of box.querySelectorAll('button[data-aura]'))b.onclick=()=>{const{slot,aura}=b.dataset;
     const again=pick[0]===slot&&pick[1]===aura;pick=[slot,aura];if(demo)demo.t0=performance.now();
-    if(aura==='rosa'&&!owns()){if(again&&!meta&&open)screen('settings');else drawShop();return} // bloqueada: el primer toque la enseña; el segundo lleva a entrar
+    if(aura==='rosa'&&!owns()){if(again&&!meta&&open)screen('account');else drawShop();return} // bloqueada: el primer toque la enseña; el segundo lleva a entrar
     if(aura[0]==='s'&&!TIENDA.has(k+aura.slice(1))){if(again)TIENDA.goShop(k+aura.slice(1));else drawShop();return}
     set(P+slot,aura==='rosa'?aura:null);if(window.TIENDA)TIENDA.equip(k,aura[0]==='s'?+aura.slice(1):0);drawShop();perk();send()};
   if(document.querySelector('[data-name=char]').classList.contains('showauras')){const h=box.querySelector('.demohost');for(const d of h.querySelectorAll('.demo'))d.remove();demoShow(h)}
@@ -261,13 +261,17 @@ function openFicha(who){
   $('fichax').onclick=closeFicha;d.onclick=e=>{if(e.target===d)closeFicha()};
   if(window.TIENDA){if(fr)TIENDA.dressCard(d,fr);else TIENDA.carnet(d,()=>{draw();perk();send()})}
   const c=d.querySelector('.code');if(c)c.onclick=async()=>{try{await navigator.clipboard.writeText(yo.code);c.textContent='Copiado ✓'}catch(e){c.textContent=yo.code}};
-  const g=d.querySelector('.in');if(g)g.onclick=()=>{closeFicha();screen('settings')};
+  const g=d.querySelector('.in');if(g)g.onclick=()=>{closeFicha();screen('account')};
 }
-const box=document.createElement('div');box.id='acc';document.querySelector('[data-name=settings] .panel').prepend(box);
+const box=document.createElement('div');box.id='acc';// «Mi cuenta» y «Canjear un código» tienen cada uno su pantalla: Ajustes se queda con sonido y gráficos
+const hoja=(name,title)=>{const s=document.createElement('section');s.className='screen';s.dataset.name=name;s.innerHTML=`<header><button type="button" class="back">‹ Volver</button><h2>${title}</h2></header><div class="panel narrow"></div>`;
+  document.querySelector('[data-name=settings]').before(s);s.querySelector('.back').onclick=()=>screen('home');return s.querySelector('.panel')};
+hoja('account','Mi cuenta').append(box);hoja('code','Canjear').append($('pbox'));
+document.querySelector('[data-name=settings] .back').addEventListener('click',()=>screen('home'));
 const chip=document.createElement('button');chip.id='accchip';chip.type='button';chip.onclick=()=>openFicha();$('cups').after(chip);
 let msg='',manage=false; // cerrar sesión y borrar van plegados, para no tocarlos sin querer
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const tag=document.createElement('button');tag.type='button';tag.id='nametag';tag.onclick=()=>screen('settings');$('n0').after(tag);
+const tag=document.createElement('button');tag.type='button';tag.id='nametag';tag.onclick=()=>screen('account');$('n0').after(tag);
 let typed='',renaming=false;
 async function pickNick(n){
   const say=t=>{msg=t;draw()};
@@ -333,7 +337,7 @@ function gpaint(id,again){ // pinta el botón oficial de Google donde haga falta
 }
 function google_(){
   if($('accgo'))return gpaint('gbtn2',google_);
-  if($('menu').dataset.screen!=='settings'||meta)return;
+  if($('menu').dataset.screen!=='account'||meta)return;
   gpaint('gbtn',google_);
 }
 /* ---------- invitar a entrar: tarjeta en el menú principal y nombre justo al entrar ---------- */
@@ -440,7 +444,7 @@ async function send(force,keepalive){
 {const cine_=startCine;startCine=function(type,...rest){if(type==='end'&&meta)set(GAMES,String((+get(GAMES)||0)+1));return cine_(type,...rest)}}
 // regalo de fundadores: 100 estrellas una sola vez, en el mismo plazo que el aura rosa (con la nube ya al día)
 function bono(){
-  if(!owns()||rank.bono||!meta.hash||$('accask')||$('boot')||net.on||!['home','settings','char'].includes($('menu').dataset.screen)||$('menu').style.display==='none'||!$('chest').hidden)return;
+  if(!owns()||rank.bono||!meta.hash||$('accask')||$('boot')||net.on||!['home','settings','account','char'].includes($('menu').dataset.screen)||$('menu').style.display==='none'||!$('chest').hidden)return;
   rank.bono=1;rank.stars+=100;keep();
   const box=$('chest');box.hidden=false;box.innerHTML='<i>🎁</i><b>+100 ⭐</b><small>Regalo de fundador · toca para seguir</small>';
   box.onclick=()=>{box.hidden=true;leagues()};send();
@@ -449,7 +453,7 @@ setTimeout(bono,3000);
 setInterval(()=>{reyes();bono();send()},10000);
 setTimeout(reyes,4000);
 document.addEventListener('visibilitychange',()=>document.hidden?send(false,true):send(true));
-new MutationObserver(()=>{const at=$('menu').dataset.screen;if(at!=='home')closeFicha();if(at==='char')drawShop();else charTab('me');if($('menu').dataset.screen==='settings')google_();else{if(manage||renaming){manage=renaming=false;msg='';draw()}send()}}).observe($('menu'),{attributes:true,attributeFilter:['data-screen']});
+new MutationObserver(()=>{const at=$('menu').dataset.screen;if(at!=='home')closeFicha();if(at==='char')drawShop();else charTab('me');if($('menu').dataset.screen==='account')google_();else{if(manage||renaming){manage=renaming=false;msg='';draw()}send()}}).observe($('menu'),{attributes:true,attributeFilter:['data-screen']});
 /* ---------- top global: pestaña propia; Ajustes pasa a un botón flotante en la portada ---------- */
 {const css=document.createElement('style');css.textContent=`
 #burger{flex:none;width:52px;height:48px;min-height:0;margin:0;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:14px;border:3px solid #10131f;background:linear-gradient(#4a97f0,#2459bd);box-shadow:0 4px 0 #10131f;position:relative}
@@ -470,6 +474,11 @@ new MutationObserver(()=>{const at=$('menu').dataset.screen;if(at!=='home')close
 #drawer p{margin:auto 0 0;text-align:center;font-size:11px;opacity:.6}
 #toplist{display:flex;flex-direction:column;gap:5px}#toplist div{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:rgba(12,20,55,.75);color:#fff}
 #toplist div.me{border:2px solid #ffd34d}#toplist i{font-style:normal;font-weight:900;min-width:2.2em}#toplist img{width:28px;height:28px}#toplist span{flex:1;font-weight:800}#toplist em{font-style:normal;font-weight:900;color:#ffd34d}#topmsg{text-align:center;color:#fff}
+#menu[data-screen=account] [data-name=account],#menu[data-screen=code] [data-name=code]{display:block}
+#menu[data-screen=account],#menu[data-screen=code]{display:block;padding-bottom:0}#menu[data-screen=account] #tabs,#menu[data-screen=code] #tabs{display:grid}
+#menu[data-screen=account] #card,#menu[data-screen=code] #card{height:max-content;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+[data-name=account] .panel,[data-name=code] .panel{display:flex;flex-direction:column;gap:10px}[data-name=account] .alt,[data-name=code] .alt{width:100%;margin:0;padding:13px}
+#menu #card [data-name=settings] .back{display:block}#menu #card [data-name=settings] :is(#popen,#update,#replay,#suggest){display:none}
 #menu[data-screen=top] [data-name=top]{display:block}#menu[data-screen=top] #tabs{display:grid}
 #menu[data-screen=top]{display:block;padding-bottom:0}#menu[data-screen=top] #card{height:max-content;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 #season{display:flex;flex-direction:column;align-items:center;gap:2px;margin-bottom:8px;padding:10px;border-radius:14px;border:3px solid #10131f;background:linear-gradient(135deg,#b45309,#6d28d9);color:#fff;text-align:center}
@@ -482,22 +491,23 @@ const drawer=document.createElement('div');drawer.id='drawer';drawer.hidden=true
 drawer.innerHTML='<div class="dp" role="dialog" aria-label="Menú"><header><b>VOLLEY <em>PARK</em></b><button type="button" class="dx" aria-label="Cerrar">✕</button></header><div class="dq"></div><div class="dl"></div><p></p></div>';
 document.querySelector('[data-name=home] header.top').prepend(burger);document.body.append(drawer);
 const shut=()=>drawer.hidden=true,go=f=>()=>{shut();f()},tap=id=>{const e=$id(id);if(e)e.click()};
-const ITEMS=[['👤','Mi cuenta',()=>{screen('settings');setTimeout(()=>$id('acc')?.scrollIntoView({block:'start'}),60)}],
+const ITEMS=[['👤','Mi cuenta',()=>screen('account')],
   ['⚙️','Ajustes',()=>screen('settings')],
   ['📣','Novedades',()=>showNews(),()=>$id('newsbtn').classList.contains('fresh')],
   ['🎓','Cómo se juega',()=>startTutorial('home')],
   ['💬','Enviar sugerencia',()=>tap('suggest'),null,()=>!$id('suggest').hidden],
-  ['🎁','Canjear un código',()=>{screen('settings');if($id('popen').getAttribute('aria-expanded')!=='true')tap('popen')}],
+  ['🎁','Canjear un código',()=>screen('code')],
   ['📲','Instalar la app',()=>tap('install'),null,()=>!$id('install').hidden],
-  ['🔄','Buscar actualización',()=>{screen('settings');tap('update')}]];
+  ['🔄','Buscar actualización',()=>tap('update'),null,null,true]]; // el último: el menú se queda abierto y el resultado sale abajo
 const QUICK=[['🎵','Música','[data-audio=music]'],['🔊','Efectos','[data-audio=fx]'],['📳','Vibración','#vib']];
 const isOn=sel=>{const e=document.querySelector(sel);if(!e)return true;const p=e.getAttribute('aria-pressed');return p!==null?p==='true':!/\b(no|off)\b|✕|🔇/i.test(e.textContent)&&!e.classList.contains('off')};
 function fill(){
   const q=drawer.querySelector('.dq');q.replaceChildren(...QUICK.filter(x=>!document.querySelector(x[2])?.hidden).map(([ic,name,sel])=>{const b=document.createElement('button');b.type='button';const on=isOn(sel);b.className=on?'on':'';
     b.innerHTML=`<i>${ic}</i>${name}<small>${on?'Sí':'No'}</small>`;b.onclick=()=>{document.querySelector(sel)?.click();fill()};return b}));
-  drawer.querySelector('.dl').replaceChildren(...ITEMS.filter(x=>!x[4]||x[4]()).map(([ic,name,fn,dot])=>{const b=document.createElement('button');b.type='button';b.innerHTML=`<i>${ic}</i><span>${name}</span>${dot&&dot()?'<u></u>':'<em>›</em>'}`;b.onclick=go(fn);return b}));
+  drawer.querySelector('.dl').replaceChildren(...ITEMS.filter(x=>!x[4]||x[4]()).map(x=>{const[ic,name,fn,dot]=x;const b=document.createElement('button');b.type='button';b.innerHTML=`<i>${ic}</i><span>${name}</span>${dot&&dot()?'<u></u>':'<em>›</em>'}`;b.onclick=x[5]?fn:go(fn);return b}));
   drawer.querySelector('p').textContent=$id('ver').textContent;
 }
+new MutationObserver(()=>drawer.querySelector('p').textContent=$id('ver').textContent).observe($id('ver'),{childList:true,characterData:true,subtree:true});
 burger.onclick=()=>{fill();drawer.hidden=false};drawer.onclick=e=>{if(e.target===drawer||e.target.closest('.dx'))shut()};
 const dot=()=>burger.classList.toggle('fresh',$id('newsbtn').classList.contains('fresh'));
 new MutationObserver(dot).observe($id('newsbtn'),{attributes:true,attributeFilter:['class']});setTimeout(dot,0);

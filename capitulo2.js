@@ -21,7 +21,7 @@ const E1=ai(.48,.022,.07,1,.7,.72,.8,.065,.55),E2=ai(.4,.016,.055,1,.75,.78,.84,
   B1=ai(.3,.01,.04,1,.83,.85,.89,.04,.65),B2=ai(.22,.006,.028,1,.88,.9,.93,.03,.7),
   // def: cuánto les afecta un ataque fuerte al defender · iq: lo bien que buscan el hueco (y cuándo dejan la finta)
   // Los cuatro partidos senior, de menos a más: King y George · Santi y Pedrito · los gemelos · Odín y Thor
-  A1=Object.assign(ai(.34,.018,.05,1,.62,.66,.7,.035,.58),{def:1,iq:6,base:.08}),
+  A1=Object.assign(ai(.23,.009,.03,1,.78,.79,.82,.028,.68),{def:.7,iq:8,base:.06}),
   A2=Object.assign(ai(.31,.015,.045,1,.54,.48,.4,.04,.5),{def:.8,iq:6,base:.08}),   // buenos recibiendo, sin ser un muro
   A3=Object.assign(ai(.13,.004,.018,1,.89,.9,.92,.018,.76),{def:.55,iq:10,base:.05}),
   A4=Object.assign(ai(.12,.004,.016,1,.88,.88,.9,.016,.78),{def:.55,iq:9,base:.04});

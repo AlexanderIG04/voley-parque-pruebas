@@ -4,7 +4,7 @@ export default function createGame(env){
 const{window,document,localStorage,location,navigator,matchMedia,addEventListener,removeEventListener,setInterval,setTimeout,clearInterval,clearTimeout,requestAnimationFrame,fetch,WebSocket,Image,innerWidth,innerHeight,devicePixelRatio,history,getComputedStyle,THREE}=env;
 
 const $=id=>document.getElementById(id);
-const VERSION=160; // igual que en sw.js; subir SIEMPRE los dos a la vez
+const VERSION=161; // igual que en sw.js; subir SIEMPRE los dos a la vez
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -114,6 +114,7 @@ function launch(tx,ty,tz,apex){
   const vy=Math.sqrt(2*G*(apex-b.y)),T=vy/G+Math.sqrt(2*(apex-ty)/G);
   return{vx:(tx-b.x)/T,vy,vz:(tz-b.z)/T};
 }
+const POW_MIN=2.6; // el saque de potencia no se puede dejar más corto que esto
 const NETH=1; // alto de la red del pabellón
 const netHalf=()=>S.court==='hall'?HZ+.45:BZ;
 function netHeight(v){const t=-S.b.x/v.vx;return S.b.y+v.vy*t-(v.g||G)*t*t/2}
@@ -328,18 +329,18 @@ function hit(i,type,ax=0,az=0){
       const o=sim(v,f),x=o.m.x*-s;
       if(!o.touched&&x>.5&&x<HX-.15&&Math.abs(o.m.z)<HZ-.15){fl=f;break}
     }
-  }else if(serve&&S.court!=='hall'&&(human?ax<-.7:Math.random()<.06)){ // saque bajo: por debajo de la barra, a por el columpio
-    const z=SWZ[az<-.2?0:az>.2?1:b.z<0?0:1]+rnd()*.3,T=.45;
-    v={vx:-b.x/T,vz:(z-b.z)/T,vy:(1-b.y+28*T*T/2)/T,g:28};hard=true;word='¡Saque bajo!';
   }else if(serve){ // potencia: muy agresivo, pero se falla bastante (red o fuera)
     const L=sv(i),king=L.sv==='king',fail=!L.nf&&Math.random()<(human?(S.sperf?.1:.5):lvlOf(t).sfail+(lvlOf(t).base??.1))+(1-q)*(lvlOf(t).base===undefined?.12:.02),long=fail&&Math.random()<.5;
-    const tx=-s*(long?5.75+Math.random()*.5:clamp(aimX+rnd()*(.5+e),1,4.4)),tz=clamp(aimZ+rnd()*(.6+e),-2.5,2.5);
+    const tx=-s*(long?5.75+Math.random()*.5:clamp(aimX+rnd()*(.5+e),POW_MIN,4.4)),tz=clamp(aimZ+rnd()*(.6+e),-2.5,2.5);
     const rz=()=>(Math.random()<.5?-1:1)*(1.6+Math.random()*.8);
     v=king?drive(-s*(3.6+Math.random()*.8),rz(),.42,28,true):drive(tx,tz,(S.sperf||!S.jserve?.42:.48)*(trait(i,'fire')?.87:1),28,true);hard=true; // sin clavarlo va algo más lento
     if(fail&&!long)v.vy-=2.4; // se queda en la barra
     if(L.cv&&!fail)curva(v);
     if(king&&Math.random()<.5)v.sw={s,x:2.3,tx:-s*(.8+Math.random()*.9),tz:rz()*.8};
     word='¡SAQUE DE POTENCIA!';
+    if(fail&&!long&&S.court!=='hall'&&Math.random()<.35){ // fallo de verdad en el parque: se le va bajo, a por el columpio
+      const z=SWZ[az<-.2?0:az>.2?1:b.z<0?0:1]+rnd()*.3,T=.45;
+      v={vx:-b.x/T,vz:(z-b.z)/T,vy:(1-b.y+28*T*T/2)/T,g:28};word='¡Uy, se ha ido bajo!'}
   }else if(forced){ // toque flojo por encima de la barra, sin efectos
     const tx=-s*aimX+rnd()*e,tz=aimZ+rnd()*e*.8;
     v=drive(tx,tz,1.05);word='Balón forzado';
@@ -453,6 +454,7 @@ function cpu(i,active,land,dt){
     const mio=sv(i).bloq||0,suyo=sv(i^1).bloq||0;
     if(S.state==='play'&&!coming&&S.possess!==t)gx=s*(i===bloqueador(t)?1.2:3.2);
     else gx=s*(mio||suyo?(mio>suyo?1.7:3.3):2.75);
+    if(S.rally===0&&S.touches===0&&t!==S.serving)gx=s*2.95; // para recibir el saque, los dos a la misma altura: ninguno es un blanco fácil
   }
   if(coming&&i===active){gx=land.x+s*.1;gz=land.z}
   else if(coming&&S.possess===t){gx=s*(S.touches===1?2.7:3.2);gz=clamp(-land.z,-1.4,1.4);
@@ -1229,6 +1231,7 @@ const P={
   load:{k:1.1,lean:.45,l:[.95,.15,-.2],r:[.95,.15,-.2]},                // impulso: brazos atrás
   cock:{k:.7,lean:-.3,tw:.6,l:[-2.85,.15,-.1],r:[-2.9,.55,-2.0]},            // arco: un brazo apunta, otro armado
   smash:{k:.35,lean:.5,tw:-.35,l:[-.7,.25,-1.3],r:[-1.55,.1,-.1]},             // latigazo
+  guardia:{k:.6,lean:.1,l:[-1.7,.45,-1.35],r:[-1.7,.45,-1.35]},           // en la red: rodillas flexionadas y manos arriba
   block:{k:.15,lean:.05,l:[-2.95,.3,-.05],r:[-2.95,.3,-.05]},
   hold:{k:.3,lean:.12,l:[-1.3,-.12,-.2],r:[-.3,.15,-.4]},              // balón en la mano
   toss:{k:.5,lean:-.1,tw:.45,l:[-2.6,.05,0],r:[-2.6,.55,-2.0]},
@@ -3559,8 +3562,8 @@ function matchPoint(){ // se enciende el número de quien lo tiene
   [...$('score').children].forEach((el,k)=>el.classList.toggle('mp',on&&k===S.mp));
 }
 const enPortada=()=>document.body.classList.contains('inmenu')&&$('menu').dataset.screen==='home'&&!net.on;
-function menuView(){ // la portada enseña tu arena vacía, vista desde detrás como se juega
-  const on=document.body.classList.contains('inmenu')&&$('menu').dataset.screen==='home'&&!net.on;
+function menuView(){ // en los menús solo se ve tu arena vacía: sin partido parado de fondo (salvo en la pausa y el final)
+  const on=document.body.classList.contains('inmenu')&&!['pause','end'].includes($('menu').dataset.screen)&&!net.on&&!cine;
   for(const m of men){if(m.tag)m.tag.visible=!on&&(!cine||cine.type==='end'||!!(S.bench&&(m===men[2]||m===men[3])));  // en la celebración final, cada campeón con su nombre
     m.root.visible=!on}
   for(const g of folk)g.visible=!on;ball.visible=ballShadow.visible=!on;ref.g.visible=!on;
@@ -3665,7 +3668,7 @@ function pose(m,p,i){
 function choose(p,t,to){
   const dx=to.x-p.x,dz=to.z-p.z,d=Math.hypot(dx,dz),ahead=-dx*side(t),right=-dz*side(t);
   const hand=(S.b.x-p.x)*dz-(S.b.z-p.z)*dx>0?1:0;
-  if(d>=1.55||S.feint&&d>=1.1)return{mv:Math.random()<.22?4:0,arm:hand}; // alguna vez, a la desesperada, con el pie // pancake: el último recurso, cuando ya no se llega a levantarla de otra forma
+  if(d>=1.55||S.feint&&d>=1.1){const pie=!S.pie&&Math.random()<.08;if(pie)S.pie=true;return{mv:pie?4:0,arm:hand}} // pancake, el último recurso; con el pie, solo de sorpresa y una vez por partido
   if(d>.7&&Math.abs(right)>Math.abs(ahead)*1.2)return{mv:3,arm:right>0?0:1};
   return{mv:d<1.15?2:1,arm:hand};
 }
@@ -3693,7 +3696,9 @@ function draw(){
     const flat=knocked&&m.kk&&window.ANIMS?0:p.dive>0?1:clamp((p.down||0)/.35,0,1); // tumbado y levantándose
     // corriendo mira adonde va; en desplazamientos cortos no pierde de vista la red y hace pasos laterales
     const toNet=-side(t)*Math.PI/2,sprint=v>3&&S.state==='play'&&p.swing<=0;
-    const face=flat?p.face:p.y>0||p.swing>0||S.state==='serve'?toNet:sprint?Math.atan2(p.vx,p.vz):Math.atan2(S.b.x-p.x,S.b.z-p.z);
+    // pegado a la red y sin el balón: pasos de bloqueo de lado, siempre de cara a la red
+    const enRed=!flat&&!knocked&&p.y===0&&p.swing<=0&&S.state==='play'&&S.possess!==t&&Math.abs(p.x)<1.35&&Math.abs(p.vz||0)>=Math.abs(p.vx||0)*.8;
+    const face=flat?p.face:enRed||p.y>0||p.swing>0||S.state==='serve'?toNet:sprint?Math.atan2(p.vx,p.vz):Math.atan2(S.b.x-p.x,S.b.z-p.z);
     m.body.rotation.order='YXZ';
     m.body.rotation.y+=Math.atan2(Math.sin(face-m.body.rotation.y),Math.cos(face-m.body.rotation.y))*(1-Math.exp(-dtv*15));
     m.body.rotation.x=flat*1.4;m.body.position.y=flat*.2;
@@ -3712,16 +3717,19 @@ function draw(){
     }
     // velocidad vista desde el propio cuerpo: hacia delante y hacia un lado
     const ry=m.body.rotation.y,fwd=((p.vx||0)*Math.sin(ry)+(p.vz||0)*Math.cos(ry))/SPEED,lat=((p.vx||0)*Math.cos(ry)-(p.vz||0)*Math.sin(ry))/SPEED;
-    const target=choosePose(p,i,moving),c=m.pose,strike=[P.smash,P.smashPow,righty.smash,righty.smashPow].includes(target),stiff=strike?700:230,damp=strike?36:21;
+    m.red=(m.red||0)+((enRed?1:0)-(m.red||0))*(1-Math.exp(-dtv*14));
+    if(enRed&&moving)m.paso=((m.paso||0)+v*dtv/.75)%1; // cada paso completo avanza unos 75 cm
+    const abre=moving?m.red*Math.sin(Math.PI*(m.paso||0)):0,alza=moving?m.red*Math.sin(Math.PI*2*(m.paso||0)):0;
+    const target=enRed?P.guardia:choosePose(p,i,moving),c=m.pose,strike=[P.smash,P.smashPow,righty.smash,righty.smashPow].includes(target),stiff=strike?700:230,damp=strike?36:21;
     const ease=(key,v)=>{ // cada articulación es un muelle: arranca suave, se pasa un poco y asienta
       if(c[key]===undefined){c[key]=v;m.vel[key]=0}
       for(let left=dtv;left>0;left-=1/120){const h=Math.min(left,1/120);m.vel[key]+=((v-c[key])*stiff-m.vel[key]*damp)*h;c[key]+=m.vel[key]*h}
       return c[key]};
-    const onFoot=moving&&p.y===0&&!flat&&p.swing<=0,sw=Math.sin(m.phase);
+    const onFoot=moving&&!enRed&&p.y===0&&!flat&&p.swing<=0,sw=Math.sin(m.phase);
     m.gait=(m.gait||0)+((onFoot?1:0)-(m.gait||0))*(1-Math.exp(-dtv*12));const gait=m.gait,run=sw*fwd*gait; // entra y sale de la carrera poco a poco
     const k=ease('k',target.k)+(m.land>0?Math.sin(m.land/.22*Math.PI)*.8:0),lean=ease('lean',target.lean)+fwd*.17*gait,tw=ease('tw',target.tw||0);
     const bob=onFoot?Math.abs(Math.cos(m.phase))*.06*gait:target===P.ready?Math.sin(now/170+i*2)*.018+.018:0;
-    const drop=.4*(1-Math.cos(k/2))-bob,air=p.y>.15&&!flat?1:0;
+    const drop=.4*(1-Math.cos(k/2))-bob-Math.abs(alza)*.05,air=p.y>.15&&!flat?1:0;
     m.torso.position.y=HIP-drop;m.torso.rotation.order='YXZ';
     const hips=sw*.13*Math.abs(fwd)*gait;
     m.torso.rotation.set(lean,tw+hips,-lat*.16*gait);
@@ -3732,9 +3740,11 @@ function draw(){
       const d=n?-1:1,stride=run*d*.95,side2=Math.max(0,sw*d)*Math.abs(lat)*gait;
       const tuck=air*(n?.45:.15);
       leg.hip.position.y=HIP-drop;
-      const lift=(target.lift||[0,0])[n]; // pie levantado al bailar
+      let lift=(target.lift||[0,0])[n]; // pie levantado al bailar
+      const guia=(lat>0)===(n===1); // la pierna del lado al que va abre primero; la otra la sigue
+      lift+=Math.max(0,guia?alza:-alza)*.75;
       leg.hip.rotation.x=-k/2+stride*1.1-side2*.22-tuck-lift*.7;
-      leg.hip.rotation.z=(n?1:-1)*(.04+side2*.55+(target===P.bumpPrep||target===P.ready?.16:0)+(target.spread||0));
+      leg.hip.rotation.z=(n?1:-1)*(.04+side2*.55+(target===P.bumpPrep||target===P.ready?.16:0)+(target.spread||0)+m.red*.1+abre*.34);
       leg.knee.rotation.x=k+Math.max(0,-stride)*1.6+side2*.95+tuck*2+lift*1.3;
     });
     const armsFree=target===P.stand||target===P.ready;
@@ -3794,7 +3804,8 @@ function draw(){
     const p=S.p[i];
     if(aim.visible||!(p.y>.1||S.state==='serve'&&S.toss!==null&&i===serverI))return;
     const[wx,wz]=worldDir(input[n]),s=side(team(i));aim.visible=true;
-    aim.position.set(-s*clamp(2.75+wx*-s*1.65,.8,4.3),.04,clamp(wz*2.4,-2.4,2.4));
+    let ax=clamp(2.75+wx*-s*1.65,.8,4.3);if(S.state==='serve'&&S.kind==='power')ax=Math.max(ax,POW_MIN); // la diana no baja de la distancia mínima
+    aim.position.set(-s*ax,.04,clamp(wz*2.4,-2.4,2.4));
   });
   const myServe=S.state==='serve'&&S.toss===null&&serverI===my,myToss=S.state==='serve'&&S.toss!==null&&!S.kind&&serverI===my;
   const mt=team(my),second=!paused&&!(two&&!net.on)&&!S.tut&&secondBall(my,mt),airSet=second&&S.p[my].y>.05;
@@ -3887,7 +3898,7 @@ let chosen=0,cat=0,endStory=null;
 const NEWS='2.1',NEWSKEY='pruebas-voley-novedades';
 const newsSeen=()=>{try{return localStorage.getItem(NEWSKEY)===NEWS}catch(e){return true}};
 function showNews(){$('news').hidden=false;try{localStorage.setItem(NEWSKEY,NEWS)}catch(e){}$('newsbtn').classList.remove('fresh')}
-function screen(name){stopCine();if(name!=='settings')promo(false);unlockClose();$('tut').hidden=true;$('cue').hidden=true;
+function screen(name){stopCine();promo(name==='code');unlockClose();$('tut').hidden=true;$('cue').hidden=true;
   if(name==='home'&&!net.on&&S){story=null;liga=null;S.tut=null;$('court').value='night';S.court=LEAGUES[leagueOf(rank.cups)].court} // el fondo es la arena de tu liga
   if(name==='home')$('roadbox').hidden=true;document.body.classList.add('inmenu');
   $('menu').dataset.screen=name;$('menu').style.display='flex';$('menu').scrollTop=0;
@@ -3987,6 +3998,8 @@ function startCine(type,done,at=0){
   if(type==='intro'&&!net.on){cine.carga={desde:performance.now(),n:0};v.hidden=true;$('carga').hidden=false}
   const court=$('court').querySelector(`option[value="${S.court}"]`)?.textContent||'Partido';
   const title=liga?`${LEAGUES[liga.n].icon} ${LEAGUES[liga.n].name}`:story?story.name:net.on?'🌐 Partida online':'⚡ '+court;
+  if(cine&&cine.carga){const[t1,...t2]=String(title).split(' · ');$('cargat').textContent=t1;$('cargas').textContent=t2.join(' · ')||'Preparando el partido…';const tips=['El saque flotante puede ir corto; el de potencia, no.','Toca cuando el aro se cierre: el golpe sale perfecto.','Buena recepción y buena colocación: remate mucho más fuerte.','En el aire, DEFENDER en vez de rematar hace una finta.'];
+    $('cargaf').textContent='💡 '+tips[Math.random()*tips.length|0]}
   const goal=`A ${target} puntos`,skip=net.on?'':' · toca para empezar';
   const cup=n=>liga?`<small>🏆 ${n}</small>`:'';
   v.dataset.shot=type==='intro'?0:'';v.innerHTML=type==='intro'?`<div class="vstop">${title}<small>${goal}${skip}</small></div>
@@ -4006,11 +4019,12 @@ function cardList(t){
   if(t&&S.bench&&story&&story.benchRiv)story.benchRiv.forEach(r=>out.push({i:-1,name:r.name,look:r.look,sub:'ALEVÍN'}));
   return out}
 const COLOR_JEFE={George:'#3aa8ff',King:'#e11d2e',Santi:'#ffd21a','Jabalí':'#ff6a14',Sumu:'#ff2f9a',Samu:'#22c955','Odín':'#a678ff',Thor:'#1f6bff'};
+const ICONO_JEFE={George:'🔥',King:'👑',Santi:'🥷','Jabalí':'🐗',Sumu:'🌪️',Samu:'🍃','Odín':'👁️',Thor:'⚡'};
 const jefe=t=>{const m=t!==myTeam()&&story&&story.c2&&window.C2&&C2.M.find(m=>m.id===story.c2);return!!m&&m.lv==='senior'};
 function teamCards(t,extra){
   const list=cardList(t),head=t===myTeam()?'TU EQUIPO':'RIVALES';
-  return`<div class="vsteam ${t?'red':'blue'} n${list.length}"><div class="vshead">${head}${extra||''}</div><div class="vscards">${list.map((p,k)=>
-    `<div class="pc${jefe(t)?' epica':''}" data-i="${p.i}" style="--k:${k};--a:${COLOR_JEFE[p.name]||'#ffc93c'}">${jefe(t)?'<span class="pcstar">★★★</span>':''}<img class="pclogo" alt="" hidden><div class="pcname${p.name.length>8?' largo':''}"><b>${p.name.replace(/[&<>"]/g,'')}</b></div><div class="pct">${p.sub}</div></div>`).join('')}</div></div>`}
+  return`<div class="vsteam ${t?'red':'blue'} n${list.length}${jefe(t)?' duelo':''}"><div class="vshead">${head}${extra||''}</div><div class="vscards">${list.map((p,k)=>
+    `<div class="pc${jefe(t)?' epica':''}" data-i="${p.i}" style="--k:${k};--a:${COLOR_JEFE[p.name]||'#ffc93c'}">${jefe(t)?`<span class="pcstar">JEFE</span><i class="pcicon">${ICONO_JEFE[p.name]||'★'}</i>`:''}<img class="pclogo" alt="" hidden><div class="pcname${p.name.length>8?' largo':''}"><b>${p.name.replace(/[&<>"]/g,'')}</b></div><div class="pct">${p.sub}</div></div>`).join('')}</div></div>`}
 // pantalla de carga: la cinemática no arranca hasta que los personajes están vestidos y la pista pintada
 function listos(){
   const ok=m=>m.key&&m.listo===m.key;
@@ -4020,7 +4034,7 @@ function cargando(now){
   const c=cine.carga,tarde=now-c.desde>9000;cine.t0=now;
   if(!listos()&&!tarde){c.n=0;return}
   if(!c.n++)renderer.compile(scene,camera); // los materiales, antes de que se vean
-  if((c.n>12&&now-c.desde>700)||tarde){cine.carga=null;$('carga').hidden=true;$('vs').hidden=false}
+  if((c.n>12&&now-c.desde>1600)||tarde){cine.carga=null;$('carga').hidden=true;$('vs').hidden=false}
 }
 function stopCine(){ // quita la cinemática sin seguir con lo que venía detrás
   $('carga').hidden=true;if(!cine)return;cine=null;if(beam)beam.visible=true;for(const m of men)m.root.visible=true;$('vs').hidden=true;document.body.classList.remove('cine');
@@ -4282,7 +4296,7 @@ function tutCard(msg){
   el.innerHTML=end?`<b>¡Ya sabes lo básico!</b><ul>
     <li>Máximo 3 toques y nadie toca dos veces seguidas.</li><li>Buenos toques = aura azul; todo perfecto = aura lila.</li>
     <li>Mantén DEFENDER para mandarla al otro campo.</li><li>Si no llegas, te lanzas en plancha.</li><li>SALTO junto a la barra es un bloqueo.</li>
-    <li>En el parque: joystick atrás + POTENCIA saca por debajo del columpio. Pierdes el punto… pero mira qué pasa.</li></ul>`
+    <li>El saque de potencia siempre va largo. Para dejarla corta, usa el flotante.</li></ul>`
     :`<button type="button">Saltar tutorial</button><b>${S.tut.n+1}/${TUT.length-1} · ${step.title}</b><p>${S.tut.rep&&step.solo||step.text}</p>${msg?`<p class="msg">${msg}</p>`:''}`;
   if(end){const b=document.createElement('button');b.type='button';b.className='go';b.textContent='¡A jugar!';el.append(b);b.onclick=tutEnd}
   else el.querySelector('button').onclick=tutEnd;
