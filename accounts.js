@@ -18,6 +18,9 @@ const CODE='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 // nombre de usuario: único (sin mirar mayúsculas ni tildes); se elige y se puede cambiar una sola vez más
 // aviso de copas: cuánto puede subir como mucho un progreso honrado entre dos guardados (margen amplio)
 const CUPS_BASE=250,CUPS_GAME=90;
+// filtro del top, con el reloj del servidor: una victoria da 41 copas como mucho y un partido no baja del minuto.
+// Se acumula margen mientras pasa el tiempo (para quien juega sin conexión), con tope; la primera subida no se puede medir
+const CUPS_MIN=45,CUPS_START=300,CUPS_CAP=1500,CUPS_FIRST=2500;
 const cupsOf=d=>{try{return Math.max(0,JSON.parse(d['-liga']).cups|0)}catch(e){return 0}};
 const left=u=>u.nick?1-(u.changes||0):1;
 // el código de amigo, para poder mandarle una solicitud desde el Top (nunca la clave)
@@ -114,7 +117,11 @@ export class Accounts{
       else if(JSON.stringify(m.data).length<7000){
         const after=cupsOf(m.data),up=after-before;
         // no se bloquea nada: se apunta para revisarlo en el panel
-        if(up>CUPS_BASE+CUPS_GAME*u.since){u.alerts=(u.alerts||[]).slice(-19);u.alerts.push({at:Date.now(),from:before,to:after,games:u.since,first:!u.data});u.unseen=true}
+        const now=Date.now(),first=!u.data,budget=Math.min(CUPS_CAP,(u.budget??CUPS_START)+(u.at?(now-u.at)/6e4*CUPS_MIN:0));
+        const raro=first?after>CUPS_FIRST:up>CUPS_BASE+CUPS_GAME*u.since||!!u.at&&up>budget;
+        u.budget=Math.max(0,budget-Math.max(0,up));u.at=now;
+        // el juego no se bloquea: sale del top y queda avisado en el panel, donde se puede volver a mostrar
+        if(raro){u.alerts=(u.alerts||[]).slice(-19);u.alerts.push({at:now,from:before,to:after,games:u.since,first});u.unseen=true;u.hidden=true;this.cache=null}
         u.data=m.data;u.rev++;u.since=0}
     }
     await this.db.put('u:'+id,u);

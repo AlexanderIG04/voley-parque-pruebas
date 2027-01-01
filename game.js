@@ -4,7 +4,7 @@ export default function createGame(env){
 const{window,document,localStorage,location,navigator,matchMedia,addEventListener,removeEventListener,setInterval,setTimeout,clearInterval,clearTimeout,requestAnimationFrame,fetch,WebSocket,Image,innerWidth,innerHeight,devicePixelRatio,history,getComputedStyle,THREE}=env;
 
 const $=id=>document.getElementById(id);
-const VERSION=162; // igual que en sw.js; subir SIEMPRE los dos a la vez
+const VERSION=163; // igual que en sw.js; subir SIEMPRE los dos a la vez
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -2015,9 +2015,14 @@ function sportBody(model,bones,c,t,low,casual,marks,ref,legs,suit,eq={}){ // leg
       tube('upperleg'+s,skin,[k*.108,.29,.001],[k*.116,.19,.005],.065,.054);
       ball('lowerleg'+s,skin,k*.116,.19,.004,.055); // rodilla
       if(eq.kn!==2){ // rodilleras pequeñas y redondeadas; de serie, siempre negras
-        const pad=eq.kn===1?'#f4f5f7':'#15161b',rim=eq.kn===1?'#c9ced8':'#2e313b';
-        put('lowerleg'+s,lathe([[.052,.155],[.064,.158],[.069,.17],[.07,.19],[.067,.208],[.059,.215],[.052,.216]]),pad,k*.116,0,.003); // una sola pieza, sin rendijas
-        ball('lowerleg'+s,rim,k*.116,.188,.066,.029,1.15,.85,.42); // acolchado delantero
+        const pad=eq.kn===1?'#f4f5f7':'#15161b';
+        // las mismas de los senior: finas, con el acolchado curvado que envuelve la rodilla
+        put('lowerleg'+s,lathe([[.053,.155],[.0575,.158],[.0592,.17],[.06,.19],[.0602,.208],[.0578,.215],[.054,.216]]),pad,k*.116,0,.003);
+        {const W=low?10:40,H=low?8:28,P=[],ix=[];
+        for(let a=0;a<=H;a++)for(let b=0;b<=W;b++){const v=a/H*2-1,u=b/W*2-1,f=u*.77,bulto=Math.pow(Math.max(0,1-Math.pow(u,10)),.22)*Math.pow(Math.max(0,1-Math.pow(v,10)),.22),r=.0592+bulto*.0165;
+          P.push(k*.116+Math.sin(f)*r,.187+v*.022,.003+Math.cos(f)*r)}
+        for(let a=0;a<H;a++)for(let b=0;b<W;b++){const p=a*(W+1)+b,q=p+1,t=p+W+1,z=t+1;ix.push(p,q,t,q,z,t)}
+        const g=new THREE.BufferGeometry();g.setIndex(ix);g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();put('lowerleg'+s,g,pad,0,0,0);}
       }
       put('lowerleg'+s,lathe([[.043,.1],[.051,.124],[.056,.146],[.055,.168],[.052,.192]]),skin,k*.116,0,-.005); // gemelo
       put('lowerleg'+s,lathe([[.049,.068],[.047,.096],[.0555,.12],[.0585,.133],[.055,.136]]),'#f8f8f6',k*.116,0,-.008); // calcetín
@@ -3901,7 +3906,7 @@ document.addEventListener('visibilitychange',release);
 /* ---------- menú y bucle ---------- */
 let chosen=0,cat=0,endStory=null;
 /* novedades de la versión: se abren solas una vez a quien ya jugaba */
-const NEWS='2.1',NEWSKEY='pruebas-voley-novedades';
+const NEWS='2.2',NEWSKEY='pruebas-voley-novedades';
 const newsSeen=()=>{try{return localStorage.getItem(NEWSKEY)===NEWS}catch(e){return true}};
 function showNews(){$('news').hidden=false;try{localStorage.setItem(NEWSKEY,NEWS)}catch(e){}$('newsbtn').classList.remove('fresh')}
 function screen(name){stopCine();promo(name==='code');unlockClose();$('tut').hidden=true;$('cue').hidden=true;
@@ -4883,6 +4888,9 @@ $('larena').onclick=()=>{$('roadbox').hidden=false;leagues()};
 $('roadclose').onclick=()=>{$('roadbox').hidden=true};
 $('lplay').onclick=()=>{if(!seenTutorial())return startTutorial('home');playLeague()};
 $('chr').addEventListener('change',()=>{if($('menu').dataset.screen==='char')matePicker($('cmate'),[])});
+{const b=$('testall'),abierto=!window.C2LOCK; /*solo-pruebas*/
+  $('testcups').hidden=!abierto;b.textContent=abierto?'🧪 Todo abierto (toca para verlo como la oficial)':'🧪 Vista como la oficial (toca para abrir todo)';
+  b.onclick=()=>{try{localStorage.setItem('pruebas-voley-revision',abierto?'0':'1')}catch(e){}location.reload()};}
 $('testcups').onclick=()=>{rank.cups=rank.cups>=1500?0:rank.cups+300;rank.best=Math.max(rank.best,rank.cups);keep();club();$('testcups').textContent=`🧪 Ahora: ${rank.cups} copas (toca para +300)`};
 $('again').onclick=()=>{
   if(liga)return playLeague();

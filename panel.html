@@ -33,7 +33,7 @@ async function show(credential){
   const n=el('div',out);n.className='n';
   for(const[a,v]of[['Cuentas',d.total],['Activos hoy',d.today],['Activos 7 días',d.week],['Nuevas 7 días',d.new7],['Partidas terminadas',d.games]]){const c=el('div',n,a);el('b',c,v)}
   const up=el('button',out,'↻ Actualizar');up.onclick=()=>show();
-  if(d.alerts)el('p',out,`⚠️ ${d.alerts} ${d.alerts===1?'jugador ha subido':'jugadores han subido'} copas de golpe. Están los primeros de la lista.`).style.cssText='color:#ffd34d;font-weight:800';
+  if(d.alerts)el('p',out,`⚠️ ${d.alerts} ${d.alerts===1?'jugador ha subido':'jugadores han subido'} copas de forma rara. Se han ocultado del top; están los primeros de la lista.`).style.cssText='color:#ffd34d;font-weight:800';
   for(const p of d.players){
     const box=el('details',out),s=el('summary',box);
     if(p.logo!=null&&window.LOGOS){const i=el('img',s);i.src=LOGOS.url(p.logo)}else el('i',s,'👤');

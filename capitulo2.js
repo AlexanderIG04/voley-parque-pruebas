@@ -22,8 +22,8 @@ const E1=ai(.48,.022,.07,1,.7,.72,.8,.065,.55),E2=ai(.4,.016,.055,1,.75,.78,.84,
   // def: cuánto les afecta un ataque fuerte al defender · iq: lo bien que buscan el hueco (y cuándo dejan la finta)
   // Los cuatro partidos senior, de menos a más: King y George · Santi y Pedrito · los gemelos · Odín y Thor
   A1=Object.assign(ai(.23,.009,.03,1,.78,.79,.82,.028,.68),{def:.7,iq:8,base:.06}),
-  A2=Object.assign(ai(.31,.015,.045,1,.54,.48,.4,.04,.5),{def:.8,iq:6,base:.08}),   // buenos recibiendo, sin ser un muro
-  A3=Object.assign(ai(.13,.004,.018,1,.89,.9,.92,.018,.76),{def:.55,iq:10,base:.05}),
+  A2=Object.assign(ai(.28,.013,.04,1,.62,.59,.54,.035,.58),{def:.74,iq:7,base:.07}),   // buenos recibiendo, sin ser un muro
+  A3=Object.assign(ai(.08,.001,.008,1.09,.94,.96,.97,.009,.89),{def:.4,iq:13,base:.02}),
   A4=Object.assign(ai(.12,.004,.016,1,.88,.88,.9,.016,.78),{def:.55,iq:9,base:.04});
 // tu pareja también mejora de nivel: sin eso no habría partido
 const M1=ai(.75,.045,.12,1,.4,.6,.65,.1,.45),M2=ai(.5,.025,.08,1,.55,.72,.78,.07,.5),M3=ai(.28,.01,.04,1,.7,.85,.88,.045,.62);

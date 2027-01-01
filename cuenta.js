@@ -523,7 +523,7 @@ const row=x=>{const d=document.createElement('div');if(x.me)d.className='me';con
 // cuenta atrás de la temporada 0
 const SEASON_END=Date.parse('2027-01-07T00:00:00+01:00');
 function season(){const ms=SEASON_END-Date.now(),h=Math.floor(ms/36e5),days=Math.floor(h/24);
-  $id('season').innerHTML=ms>0?`<b>🏁 Temporada 0</b><strong>Termina en ${days?`${days} ${days===1?'día':'días'} y ${h%24} h`:`${Math.max(1,h)} h`}</strong><small>Los primeros de la tabla tendrán premio.</small>`:'<b>🏁 Temporada 0 terminada</b><strong>La temporada 1 llega muy pronto</strong>'}
+  $id('season').innerHTML=ms>0?`<b>🏁 Temporada 0</b><strong>Termina en ${days?`${days} ${days===1?'día':'días'} y ${h%24} h`:`${Math.max(1,h)} h`}</strong>`:'<b>🏁 Temporada 0 terminada</b><strong>La temporada 1 llega muy pronto</strong>'}
 const load=async()=>{const msg=$id('topmsg'),list=$id('toplist');msg.textContent='Cargando…';list.textContent='';
   try{const r=await call({op:'top',token:meta?meta.token:''});if(!r.top)throw 0;
     msg.textContent=!r.top.length?'Todavía no hay nadie en el top.':meta?'':'Entra con Google y elige nombre para salir en la lista.';
