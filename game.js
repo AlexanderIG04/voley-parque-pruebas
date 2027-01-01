@@ -4,7 +4,7 @@ export default function createGame(env){
 const{window,document,localStorage,location,navigator,matchMedia,addEventListener,removeEventListener,setInterval,setTimeout,clearInterval,clearTimeout,requestAnimationFrame,fetch,WebSocket,Image,innerWidth,innerHeight,devicePixelRatio,history,getComputedStyle,THREE}=env;
 
 const $=id=>document.getElementById(id);
-const VERSION=161; // igual que en sw.js; subir SIEMPRE los dos a la vez
+const VERSION=162; // igual que en sw.js; subir SIEMPRE los dos a la vez
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -1412,7 +1412,7 @@ let mate=-1; // compañero elegido para la historia (-1: que lo elija el juego)
 try{const m=localStorage.getItem('pruebas-voley-pareja');if(m!==null)mate=m|0}catch(e){}
 const mateOk=(c,rivals)=>(PLAY.includes(c)||c===GORILA)&&isOpen(c)&&c!==+$('chr').value&&!rivals.includes(c);
 function matePicker(box,rivals){
-  const chip=(c,label)=>{const b=document.createElement('button'),sel=c<0?!mateOk(mate,rivals):c===mate&&mateOk(mate,rivals);
+  const chip=(c,label)=>{const b=document.createElement('button'),sel=c<0?!mateOk(mate,rivals)&&!(mate===-2&&window.COMPA&&COMPA.listo()):c===mate&&mateOk(mate,rivals);
     b.type='button';b.className=sel?'on':'';b.setAttribute('aria-pressed',sel);
     if(c<0)b.innerHTML='<i>🎲</i>';else{const im=document.createElement('img');im.alt='';im.dataset.thumb=c;const src=document.querySelector(`#roster [data-v="${c}"] img`)?.src;if(src)im.src=src;b.append(im)}
     const t=document.createElement('span');t.textContent=label;b.append(t);
@@ -1422,15 +1422,21 @@ function matePicker(box,rivals){
   const own=window.COMPA,mio=!!own&&mate===-2&&own.listo(),cur=mateOk(mate,rivals)?mate:-1,open=box.dataset.open==='1';
   const pickOwn=()=>{mate=-2;try{localStorage.setItem('pruebas-voley-pareja',-2)}catch(e){}box.dataset.open='';matePicker(box,rivals);if(box.id==='cmate')$('matename').textContent='Con '+own.data().name};
   const editOwn=()=>creator.open({comp:true,done:pickOwn});
+  const cara=()=>{const im=document.createElement('img');im.alt='';im.className='caracomp';if(window.retrato)retrato(own.look(),src=>im.src=src);return im};
   const title=document.createElement('button');title.type='button';title.className='matesel';title.setAttribute('aria-expanded',open);
   const face0=chip(cur,cur<0?'Sorpresa':CHARS[cur]).firstChild,txt=document.createElement('span'),arrow=document.createElement('em');
-  txt.innerHTML='<small>Tu compañero</small>';txt.append(mio?own.data().name:cur<0?'Sorpresa':CHARS[cur]);arrow.textContent=open?'Cerrar ▴':'Cambiar ▾';if(mio){const i=document.createElement('i');i.textContent='⭐';title.append(i,txt,arrow)}else title.append(face0,txt,arrow);
+  txt.innerHTML='<small>Tu compañero</small>';txt.append(mio?own.data().name:cur<0?'Sorpresa':CHARS[cur]);arrow.textContent=open?'Cerrar ▴':'Cambiar ▾';if(mio)title.append(cara(),txt,arrow);else title.append(face0,txt,arrow);
   title.onclick=()=>{box.dataset.open=open?'':'1';matePicker(box,rivals)};
   const row=document.createElement('div');row.append(chip(-1,'Sorpresa'),...[...PLAY,GORILA].filter(c=>isOpen(c)&&c!==+$('chr').value).map(c=>chip(c,CHARS[c])));
   row.hidden=!open;box.replaceChildren(title,row);
-  if(own){const b=document.createElement('button');b.type='button';b.className='matemio';const ok=own.ok(),d=own.data();
-    b.textContent=!ok?'🔒 Compañero a tu gusto: gana a los jefes del capítulo 2':!own.listo()?'✨ Crear mi propio compañero':mio?`✏️ Editar a ${d.name}`:`⭐ Jugar con ${d.name}`;
-    b.disabled=!ok;b.onclick=()=>!own.listo()||mio?editOwn():pickOwn();box.append(b)}
+  if(own){ // su tarjeta, en lila, con la cara y el nombre guardado
+    const b=document.createElement('button');b.type='button';const ok=own.ok(),hecho=own.listo(),t=document.createElement('span');
+    b.className='matecomp'+(mio?' on':'');b.disabled=!ok;b.setAttribute('aria-pressed',mio);
+    if(hecho)b.append(cara());else{const i=document.createElement('i');i.textContent=ok?'✨':'🔒';b.append(i)}
+    t.textContent=hecho?own.data().name:ok?'Crear':'Jefes';b.append(t);
+    if(mio){const e=document.createElement('u');e.textContent='✏️';b.append(e)}
+    b.setAttribute('aria-label',!ok?'Compañero a tu gusto: gana a los jefes del capítulo 2':!hecho?'Crear mi propio compañero':mio?'Editar a '+own.data().name:'Jugar con '+own.data().name);
+    b.onclick=()=>!hecho||mio?editOwn():pickOwn();row.append(b)}
 }
 // tu pareja, si la lleva la máquina, se pone la misma ropa que tú (online, cada persona lleva la suya)
 const WEAR=['ch','kt','kn'],dressAs=(look,mine)=>{const o={};if(mine&&mine.eq)for(const k of WEAR)if(mine.eq[k])o[k]=mine.eq[k];return Object.keys(o).length?{...look,eq:{...look.eq,...o}}:look};
@@ -2616,7 +2622,7 @@ function whiteBall(g,w,h){
   g.putImageData(im,0,0);
 }
 let ballMaps;
-// balón de 18 paneles en remolino, amarillo y azul (dibujado aquí, sin logotipos)
+// balones de 18 paneles (dibujados aquí, sin logotipos de marca)
 function triBall(g,w,h){ // muestra: blanco con franjas verdes y rojas, dibujo propio y sin marca
   const im=g.createImageData(w,h);
   for(let j=0;j<h;j++){const th=(j+.5)/h*Math.PI;
@@ -2629,12 +2635,12 @@ function triBall(g,w,h){ // muestra: blanco con franjas verdes y rojas, dibujo p
       const edge=1-Math.max(a[(f+1)%3],a[(f+2)%3])/a[f];
       const seam=edge<.026||(fr<.045&&n>0)||(fr>.955&&n<2);
       let c=[244,245,240];
-      if(n===0&&fr>.16&&fr<.84)c=[0,140,78];if(n===2&&fr>.16&&fr<.84)c=[214,38,48];
+      if(n===0)c=[0,140,78];if(n===2)c=[214,38,48]; // cada panel pintado entero: franjas de color, no rayas
       if(seam)c=[92,96,104];else if((i*7+j*13)%11<2)c=c.map(y=>y*.93);
       const o=(j*w+i)*4;im.data[o]=c[0];im.data[o+1]=c[1];im.data[o+2]=c[2];im.data[o+3]=255}}
   g.putImageData(im,0,0);
   g.fillStyle='#14213d';g.textAlign='center';g.textBaseline='middle';
-  for(const x of[.25,.75]){g.font='italic 900 34px system-ui';g.fillText('EL CABEZO',x*w,h*.5-8,150);g.font='800 15px system-ui';g.fillText('BALÓN DE PARTIDO',x*w,h*.5+18,130)}
+  for(const x of[.25,.75]){g.fillStyle='#ffffffee';g.beginPath();g.ellipse(x*w,h*.5+3,92,40,0,0,7);g.fill();g.fillStyle='#14213d';g.font='italic 900 34px system-ui';g.fillText('EL CABEZO',x*w,h*.5-8,150);g.font='800 15px system-ui';g.fillText('BALÓN DE PARTIDO',x*w,h*.5+18,130)}
 }
 function volleyball(g,w,h){
   const im=g.createImageData(w,h);
