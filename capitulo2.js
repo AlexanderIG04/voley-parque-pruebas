@@ -436,8 +436,8 @@ function estela(now,dt){
 }
 /* premios de la historia: solo aspectos (nunca estrellas), y se dan al ganar la final de cada nivel.
    h: peinados, e: ojos (índices de OPT). En pruebas está todo abierto */
-const PREMIOS={ef:{h:[20],e:[3],txt:'peinado «Ondulado» y ojos «Muy grandes»'},bf:{h:[19,15],txt:'peinados «Liso largo» y «Afro corto»'},
-  s4:{h:[16,13,18,17],txt:'peinados «Afro grande», «Buzz cut», «Liso» y «Cresta», y tu personaje en talla alevín'}};
+const PREMIOS={ef:{h:[20,13,15],e:[3],txt:'peinados «Ondulado», «Buzz cut» y «Afro corto», y ojos «Muy grandes»'},bf:{h:[19,16,18,17],txt:'peinados «Liso largo», «Afro grande», «Liso» y «Cresta»'},
+  s4:{txt:'tu personaje en talla alevín y un compañero a tu gusto'}};
 const tengo=(tipo,v)=>{const id=Object.keys(PREMIOS).find(k=>(PREMIOS[k][tipo]||[]).includes(v));return!id||abierto()||done.includes(id)};
 /* premio final del capítulo 2: tu personaje en tamaño alevín (en pruebas, abierto para verlo) */
 const MINIKEY='pruebas-voley-alevin';
@@ -446,5 +446,14 @@ const alevin=()=>{try{return localStorage.getItem(MINIKEY)==='1'&&ganado()}catch
 // el tamaño se elige dentro de «Personalizar» (creador.js)
 const talla={ok:()=>ganado(),on:alevin,set:v=>{try{localStorage.setItem(MINIKEY,v?'1':'0')}catch(e){}}};
 const junior=()=>!!story&&!!story.c2&&get(story.c2).lv!=='senior';
+/* compañero a tu gusto: premio por ganar a los jefes. Solo cambia la cara y el nombre; viste igual que tú.
+   El primer nombre es gratis; cambiarlo gasta un cambio comprado en la tienda (tk) */
+const CKEY='pruebas-voley-comp';let comp={cu:null,name:'',tk:0};
+try{Object.assign(comp,JSON.parse(localStorage.getItem(CKEY))||{})}catch(e){}
+const csave=()=>{try{localStorage.setItem(CKEY,JSON.stringify(comp))}catch(e){}};
+window.COMPA={ok:ganado,data:()=>comp,listo:()=>ganado()&&!!comp.name&&!!comp.cu,
+  look:()=>({c:CUSTOM,cu:cleanCu(comp.cu),...(myLook().mini?{mini:1}:{})}),
+  ticket:()=>{comp.tk=(comp.tk|0)+1;csave()},
+  save:(cu,name)=>{if(name&&name!==comp.name){if(comp.name)comp.tk=Math.max(0,(comp.tk|0)-1);comp.name=name}comp.cu=cu;csave()}};
 window.C2={tengo,PREMIOS,form,alevin,talla,junior,play,pts,after,time,end,again,card,draw,bench,M};
 })();

@@ -1,6 +1,7 @@
 // Creador de personaje a pantalla completa. Se monta la primera vez que se abre.
 window.creator=(()=>{
 let api=null;
+let own=null; // null: tu personaje; si no, el compañero: {done,mine}
 function build1(){
 const css=document.createElement('style');css.textContent=`
 #cr[hidden]{display:none}
@@ -62,7 +63,8 @@ const tcam=new THREE.PerspectiveCamera(30,150/138,.1,20);tcam.position.set(0,1.1
 const cache={};window.crPending=0;
 const thumb=(cu,img)=>{const k=cu.join();if(cache[k]){img.src=cache[k];return}window.crPending++;makeModel(look(cu),kk=>{const s=new THREE.Scene();s.add(new THREE.HemisphereLight(0xffffff,0x887766,1.1));armsDown(kk);s.add(kk.model);tr.render(s,tcam);img.src=cache[k]=tr.domElement.toDataURL();freeModel(kk.model);window.crPending--})};
 const el=(t,cls,parent,text)=>{const e=document.createElement(t);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;parent.append(e);return e};
-const pick=(i,v)=>{setFace(i,v);load();build()};
+const apply=(i,v)=>{if(own){face[i]=v;face=cleanCu(face)}else setFace(i,v)};
+const pick=(i,v)=>{apply(i,v);load();build()};
 function colors(body,title,i,list){el('h4','',body,title);const s=el('div','sw',body);list.forEach((c,n)=>{const b=el('button',n===face[i]?'on':'',s);b.style.background=c;b.onclick=()=>pick(i,n)})}
 function cards(body,title,i,list){el('h4','',body,title);const g=el('div','grid2',body);list.forEach((name,n)=>{if(i===0&&n===14||i===1&&(n===2||n===4))return; // rapado y dos tipos de ojos retirados
     const lock=i===0&&lockedHair(n)||i===1&&lockedEye(n),b=el('button','card'+(n===face[i]?' on':'')+(lock?' lock':''),g),img=el('img','',b);img.alt='';el('span','',b,lock?'Modo historia':name);
@@ -87,13 +89,34 @@ function build(){
 const OPT_HAND=['✋ Diestro','🤚 Zurdo'];
 TABS.forEach(([t,i],n)=>{const b=el('button','',q('.tabs'));el('i','',b,i);b.append(t);b.onclick=()=>{tab=n;close=n>=5?0:1;auto=true;load();build();q('.body').scrollTop=0}});
 for(const b of q('.view').children)b.onclick=()=>{close=+b.dataset.v;build()};
-q('#crdice').onclick=()=>{const hair=OPT.h.map((_,n)=>n).filter(n=>n!==14&&!lockedHair(n)),R=n=>Math.random()*n|0;face=cleanCu([hair[R(hair.length)],[0,1,3].filter(n=>!lockedEye(n))[R(lockedEye(3)?2:3)],R(OPT.b.length),R(5),R(SKINS.length),R(HAIRS.length),R(HAIRS.length),face[7],R(OPT.n.length),face[9]]);setFace(7,face[7]);load();build()};
+q('#crdice').onclick=()=>{const hair=OPT.h.map((_,n)=>n).filter(n=>n!==14&&!lockedHair(n)),R=n=>Math.random()*n|0;face=cleanCu([hair[R(hair.length)],[0,1,3].filter(n=>!lockedEye(n))[R(lockedEye(3)?2:3)],R(OPT.b.length),R(5),R(SKINS.length),R(HAIRS.length),R(HAIRS.length),face[7],R(OPT.n.length),face[9]]);apply(7,face[7]);load();build()};
 window.crTab=n=>{q('.tabs').children[n].click()};
-const shut=()=>{cr.hidden=true;cancelAnimationFrame(raf);save()}; // save() ya vuelve a vestir al jugador con su talla
-// Guardar se queda con los cambios; Volver deja el personaje como estaba
-q('.ok').onclick=shut;
-q('#crback').onclick=()=>{if(window.C2)C2.talla.set(before.talla);face=before.face;setFace(7,face[7]);shut()};
-return{open(){before={face:face.slice(),talla:alevin()};cr.hidden=false;tab=0;close=1;auto=true;fit();load();build();q('.body').scrollTop=0;cancelAnimationFrame(raf);loop()}};
+const shut=()=>{cr.hidden=true;cancelAnimationFrame(raf);if(own){face=own.mine;own=null}else save()}; // save() ya vuelve a vestir al jugador con su talla
+// barra del nombre del compañero: gratis la primera vez; después, con un cambio de la tienda
+const bar=document.createElement('div');bar.id='crname';bar.style.cssText='margin:6px 10px 0;display:flex;gap:6px;align-items:center;font:800 12px system-ui';q('.stage').before(bar);
+const field=()=>bar.querySelector('input');
+function nameBar(){
+  bar.textContent='';bar.style.display=own?'flex':'none';q('h2').textContent=own?'Tu compañero':'Tu personaje';
+  q('.tabs').children[6].style.display=own?'none':'';q('.tabs').style.gridTemplateColumns=`repeat(${own?6:7},1fr)`;
+  if(!own)return;const d=COMPA.data();
+  if(!d.name||d.tk>0){const i=el('input','',bar);i.maxLength=12;i.value=d.name;i.placeholder='Ponle nombre (piénsalo bien)';i.style.cssText='flex:1;min-width:0;padding:10px;border:3px solid #ffd34d;border-radius:12px;font:900 15px system-ui;text-align:center;color:#14213d';
+    el('span','',bar,d.name?'1 cambio disponible':'Cambiarlo costará ⭐').style.cssText='max-width:92px;line-height:1.25'}
+  else{el('b','',bar,d.name).style.cssText='flex:1;text-align:center;font:italic 900 19px system-ui;color:#ffd34d';
+    const b=el('button','',bar,'✏️ Cambiar nombre');b.style.cssText='border:0;border-radius:12px;padding:9px 11px;background:#ffd34d;color:#14213d;font:900 12px system-ui';
+    b.onclick=()=>{COMPA.save(face.slice(),'');shut();TIENDA.goShop('comp8')}}
 }
-return{open(){(api||(api=build1())).open()}};
+const badName=async n=>{if(!/^[\p{L}\p{N} ._-]{2,12}$/u.test(n))return'Usa de 2 a 12 letras o números';try{const m=await import('./nombres.js');if(m.banned(n))return'Ese nombre no se puede usar'}catch(e){}return''};
+async function accept(){
+  if(!own)return shut();
+  const d=COMPA.data(),i=field(),n=i?i.value.trim():d.name,bad=n===d.name&&d.name?'':await badName(n);
+  if(bad){i.value='';i.placeholder=bad;i.focus();return}
+  const done=own.done;COMPA.save(face.slice(),n);shut();done&&done();
+}
+// Guardar se queda con los cambios; Volver deja el personaje como estaba
+q('.ok').onclick=accept;
+q('#crback').onclick=()=>{if(own)return shut();if(window.C2)C2.talla.set(before.talla);face=before.face;setFace(7,face[7]);shut()};
+return{open(o){own=o&&o.comp?{done:o.done,mine:face.slice()}:null;if(own)face=cleanCu((COMPA.data().cu||face).slice());
+  before={face:face.slice(),talla:alevin()};key='';cr.hidden=false;tab=0;close=1;auto=true;fit();nameBar();load();build();q('.body').scrollTop=0;cancelAnimationFrame(raf);loop()}};
+}
+return{open(o){(api||(api=build1())).open(o)}};
 })();

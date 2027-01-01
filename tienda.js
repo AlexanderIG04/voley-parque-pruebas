@@ -3,12 +3,15 @@
 (()=>{
 const KEY='pruebas-voley-equipo',LOGOKEY='pruebas-voley-logo';
 /* precios en estrellas (clave = pestaña + número) y lo que se gana por méritos (copas necesarias) */
-const PRECIO={aa10:60,aa11:60,comp4:40,comp5:40,as1:80,as4:80,aa1:80,aa4:80,fr3:100,fr4:100,gest2:150,gest3:150,gest8:150,comp1:220,gest1:250,gest6:250,comp3:400,comp2:500,comp6:600,comp7:1000};
-const MERITO={fr1:700,fr2:1200,bg1:300,bg2:1200};
+const PRECIO={aa10:60,aa11:60,comp4:40,comp5:40,as1:80,as4:80,aa1:80,aa4:80,fr3:100,fr4:100,gest2:150,gest3:150,gest8:150,comp1:220,gest1:250,gest6:250,comp3:400,comp2:500,comp6:600,comp7:1000,comp8:150};
+const MERITO={fr1:700,fr2:2000,bg1:300,bg2:2000};
+// Campeones pasó de 1200 a 2000 copas: lo que ya se había ganado con las marcas de antes se queda
+const grandfather=()=>{if(typeof rank==='undefined'||(rank.own||[]).includes('mig2000'))return;const b=Math.max(rank.cups,rank.best),own=rank.own||(rank.own=[]);
+  for(const[k,c]of[['fr2',1200],['bg2',1200],['ti2',1200],['ti14',1500],['ti15',2000]])if(b>=c&&!own.includes(k))own.push(k);own.push('mig2000');keep()};
 // el regalo del King: sus dos efectos y su título son solo suyos; la corona y el marco le salen gratis
 const isKing=()=>!!window.cuenta?.meta?.gifts?.includes('king');
 const KING=['as5','aa5'],KINGFREE=['comp1','fr4'];
-const has=k=>KING.includes(k)?isKing():KINGFREE.includes(k)&&isKing()||typeof rank==='undefined'||(MERITO[k]?Math.max(rank.cups,rank.best)>=MERITO[k]:!PRECIO[k]||(rank.own||[]).includes(k)||!!window.cuenta?.meta?.gifts?.includes('todo'));
+const has=k=>(grandfather(),false)||(MERITO[k]&&typeof rank!=='undefined'&&(rank.own||[]).includes(k))||(KING.includes(k)?isKing():KINGFREE.includes(k)&&isKing()||typeof rank==='undefined'||(MERITO[k]?Math.max(rank.cups,rank.best)>=MERITO[k]:!PRECIO[k]||(rank.own||[]).includes(k)||!!window.cuenta?.meta?.gifts?.includes('todo')));
 // lo que no se tiene no se puede llevar puesto
 const read=()=>{let e={};try{e=JSON.parse(localStorage.getItem(KEY))||{}}catch(x){}
   for(const k of['as','aa','fr','bg'])if(e[k]&&!has(k+e[k]))delete e[k];
@@ -37,9 +40,9 @@ const TI=[[0,'El de serie','C','De serie'],
   [11,'Rey del block out','R','10 puntos por block out',10,s=>s.bo],
   [12,'Imparable','E','Racha de 5 victorias',5,s=>Math.max(s.streak|0,typeof rank!=='undefined'?rank.streak:0)],
   [13,'Noctámbulo','R','Llega a Parque de noche',700,()=>typeof rank!=='undefined'?rank.best:0],
-  [2,'Leyenda del parque','L','Llega a la Liga de Campeones',1200,()=>typeof rank!=='undefined'?rank.best:0],
-  [14,'Élite','L','Llega a 1500 copas',1500,()=>typeof rank!=='undefined'?rank.best:0],
-  [15,'Inalcanzable','L','Llega a 2000 copas',2000,()=>typeof rank!=='undefined'?rank.best:0],
+  [2,'Leyenda del parque','L','Llega a la Liga de Campeones',2000,()=>typeof rank!=='undefined'?rank.best:0],
+  [14,'Élite','L','Llega a 2500 copas',2500,()=>typeof rank!=='undefined'?rank.best:0],
+  [15,'Inalcanzable','L','Llega a 3000 copas',3000,()=>typeof rank!=='undefined'?rank.best:0],
   [4,'Jabalí del vóley','L','Solo de regalo'],
   [16,'El King','L','Solo de regalo']];
 // celebraciones: 1-6 de la tienda; 11-17 las del juego; 20 ninguna
@@ -53,7 +56,7 @@ const mine=()=>{const e=read(),o={};for(const k of['as','aa','fr','bg','ti','co'
 const put_=(k,v)=>{const e=read();if(v)e[k]=v;else delete e[k];try{localStorage.setItem(KEY,JSON.stringify(e))}catch(x){}};
 
 const stats=()=>read().st||{};
-const done_=t=>!t[4]?t[0]===0||t[0]===16&&isKing():(t[5](stats())|0)>=t[4];
+const done_=t=>(grandfather(),typeof rank!=='undefined'&&(rank.own||[]).includes('ti'+t[0]))||(!t[4]?t[0]===0||t[0]===16&&isKing():(t[5](stats())|0)>=t[4]);
 // se apunta lo que pasa en pantalla (vale igual de anfitrión o de invitado en una sala)
 let last={};
 function tally(mine){
@@ -611,11 +614,12 @@ let tab='gest',look_=null,picking=false;
 const stars=()=>typeof rank!=='undefined'?rank.stars:0;
 const shopList=()=>tab==='as'||tab==='aa'?AURAS[tab].filter(a=>a[0]!==5||has(tab+5)).map(([id,n,r,c])=>({id,n,r,c}))
   :tab==='gest'?[6,8,1,2,3].map(id=>{const g=GEST.find(x=>x[0]===id);return{id,n:g[1],r:g[2]}})
-  :tab==='comp'?[{id:2,n:'Chándal original Cabezo',r:'L'},{id:3,n:'Camiseta de entrenamiento KBZO',r:'E'},{id:1,n:'Corona del King',r:'L'},{id:6,n:'Traje de presidente',r:'L'},{id:4,n:'Rodilleras blancas',r:'R'},{id:5,n:'Sin rodilleras',r:'R'}]:FR.filter(f=>f[3]===SHOP).map(([id,n,r])=>({id,n,r}));
+  :tab==='comp'?[{id:2,n:'Chándal original Cabezo',r:'L'},{id:3,n:'Camiseta de entrenamiento KBZO',r:'E'},{id:1,n:'Corona del King',r:'L'},{id:6,n:'Traje de presidente',r:'L'},{id:4,n:'Rodilleras blancas',r:'R'},{id:5,n:'Sin rodilleras',r:'R'},...(window.COMPA&&COMPA.ok()?[{id:8,n:'Cambio de nombre',r:'R'}]:[])]:FR.filter(f=>f[3]===SHOP).map(([id,n,r])=>({id,n,r}));
 const compKey=x=>x.id===2||x.id===6?'ch':x.id===3?'kt':x.id===4||x.id===5?'kn':'co',compVal=x=>x.id===5||x.id===6||x.id===7?2:1,key_=x=>tab+x.id,owned=x=>has(key_(x));
 function goShop(k){const m=/^([a-z]+)(\d+)$/.exec(k);tab=m[1];look_=+m[2];picking=false;screen('shop')}
 const equipped=x=>{const e=read();return tab==='gest'?[e.ea,e.e1,e.e2].includes(x.id):tab==='comp'?e[compKey(x)]===compVal(x):e[tab]===x.id};
-const thumb=x=>tab==='gest'?shotPic(x.id):tab==='comp'?shotPic(x.id===6?'traje':x.id===7?'boar':x.id===2?'pro':x.id===3?'shirt':x.id===4?'kn1':x.id===5?'kn2':'crown'):x.c?dot(x.c,tab==='aa'):pic(i=>badge(logoNow(),x.id,u=>i.src=u));
+const single=x=>tab==='comp'&&x.id===8; // de un solo uso: no se queda en el inventario
+const thumb=x=>single(x)?Object.assign(document.createElement('span'),{textContent:'✏️',style:'font-size:44px;line-height:70px'}):tab==='gest'?shotPic(x.id):tab==='comp'?shotPic(x.id===6?'traje':x.id===7?'boar':x.id===2?'pro':x.id===3?'shirt':x.id===4?'kn1':x.id===5?'kn2':'crown'):x.c?dot(x.c,tab==='aa'):pic(i=>badge(logoNow(),x.id,u=>i.src=u));
 const art=x=>{const d=document.createElement('span');d.className='art';d.style.setProperty('--c',RAR[x.r][1]);const p=thumb(x);if(p)d.append(p);return d};
 function card(x){
   const b=document.createElement('button');b.type='button';b.className='prod'+(x.id===look_?' on':'');b.setAttribute('aria-pressed',x.id===look_);b.style.setProperty('--c',RAR[x.r][1]);
@@ -635,7 +639,7 @@ function sheet(html,buttons){
 function buy(x){
   const price=PRECIO[key_(x)],wallet=stars(),ok=wallet>=price;
   const d=sheet(`<small style="color:${RAR[x.r][1]}">${RAR[x.r][0]}</small><h3>${x.n}</h3><dl><dt>Precio</dt><dd>⭐ ${price}</dd><dt>Tienes</dt><dd>⭐ ${wallet}</dd><dt>${ok?'Te quedarán':'Te faltan'}</dt><dd>⭐ ${Math.abs(wallet-price)}</dd></dl><p>${ok?'Se guarda para siempre.':'Las estrellas se consiguen jugando partidos de la carrera.'}</p>`,
-    [[ok?'Comprar por ⭐ '+price:'No te llega',ok?'yes':'no',ok?()=>{if(owned(x)||rank.stars<price)return;rank.stars-=price;(rank.own||(rank.own=[])).push(key_(x));keep();$('cups').textContent=`🏆 ${rank.cups}  ⭐ ${rank.stars}`;synced();drawShopTab();done(x)}:null],['Cancelar','soft',()=>{}]]);
+    [[ok?'Comprar por ⭐ '+price:'No te llega',ok?'yes':'no',ok?()=>{if(owned(x)||rank.stars<price)return;rank.stars-=price;if(single(x))COMPA.ticket();else(rank.own||(rank.own=[])).push(key_(x));keep();$('cups').textContent=`🏆 ${rank.cups}  ⭐ ${rank.stars}`;synced();drawShopTab();if(single(x))sheet('<h3>¡Listo!</h3><p>Ya puedes cambiar el nombre de tu compañero.</p>',[['Cambiarlo ahora','yes',()=>creator.open({comp:true})],['Luego','soft',()=>{}]]);else done(x)}:null],['Cancelar','soft',()=>{}]]);
   d.querySelector('h3').before(art(x));
 }
 function done(x){
@@ -655,7 +659,7 @@ function drawShopTab(){
   $('hot').hidden=tab!=='gest';$('hotart').replaceChildren(shots.key&&shots[6]?pic(i=>i.src=shots[6]):'');
   $('shopitems').replaceChildren(...list.map(card));
   $('pname').textContent=x.n;$('prar').textContent=RAR[x.r][0];$('prar').style.background=RAR[x.r][1];
-  $('pdesc').textContent=tab==='comp'&&x.id===6?'Edición presidente: raso, filo y botones de oro, escudo del club. Vale de chándal y de equipación: parque y pabellón.':tab==='comp'&&x.id===7?'La cabeza entera de jabalí: sustituye a la tuya.':tab==='gest'?DESC.gest[x.id]:tab==='comp'&&x.id===2?'La chaqueta del club, con sus franjas, KBZO y el escudo de verdad.':tab==='comp'&&x.id===3?'La verde menta de los entrenos, con tu dorsal a la espalda. Se ve en el pabellón.':tab==='comp'&&x.id===4?'Las rodilleras en blanco, para el pabellón.':tab==='comp'&&x.id===5?'A pierna descubierta en el pabellón.':DESC[tab];
+  $('pdesc').textContent=single(x)?`Un solo uso: cambia el nombre de tu compañero. Tienes ${COMPA.data().tk|0}.`:tab==='comp'&&x.id===6?'Americana azul noche, camisa y corbata verde. Vale de chándal y de equipación: parque y pabellón.':tab==='comp'&&x.id===7?'La cabeza entera de jabalí: sustituye a la tuya.':tab==='gest'?DESC.gest[x.id]:tab==='comp'&&x.id===2?'La chaqueta del club, con sus franjas, KBZO y el escudo de verdad.':tab==='comp'&&x.id===3?'La verde menta de los entrenos, con tu dorsal a la espalda. Se ve en el pabellón.':tab==='comp'&&x.id===4?'Las rodilleras en blanco, para el pabellón.':tab==='comp'&&x.id===5?'A pierna descubierta en el pabellón.':DESC[tab];
   const act=$('pact');
   if(picking&&tab==='gest'){act.className='pact slots3';act.replaceChildren(...[['ea','Saque directo'],['e1','Punto 1'],['e2','Punto 2']].map(([k,n])=>{const b=document.createElement('button');b.type='button';const now=read()[k];
     b.innerHTML=`<small>Ponerlo en</small>${n}${now===x.id?' ✓':''}`;b.onclick=()=>wear(x,k);return b}))}
@@ -664,7 +668,7 @@ function drawShopTab(){
     else{b.className=equipped(x)&&tab!=='gest'?'soft':'yes';b.textContent=tab==='gest'?(equipped(x)?'✓ Puesto · cambiar hueco':'Equipar'):equipped(x)?'✓ Puesto · quitar':'Equipar';
       b.onclick=()=>{if(tab==='gest'){picking=true;drawShopTab()}else wear(x)}}
     act.replaceChildren(b)}
-  show(x.c?{box,mode:'aura',kind:tab,id:x.id}:tab==='gest'?{box,mode:'gest',id:x.id}:tab==='comp'?x.id===2||x.id===6?{box,mode:'suit',id:compVal(x)}:x.id===7?{box,mode:'crown',id:2}:x.id===3?{box,mode:'kit',id:1}:x.id>3?{box,mode:'knee',id:compVal(x)}:{box,mode:'crown',id:1}:{box,mode:'frame',id:x.id});
+  show(single(x)?{box,mode:'crown',id:0}:x.c?{box,mode:'aura',kind:tab,id:x.id}:tab==='gest'?{box,mode:'gest',id:x.id}:tab==='comp'?x.id===2||x.id===6?{box,mode:'suit',id:compVal(x)}:x.id===7?{box,mode:'crown',id:2}:x.id===3?{box,mode:'kit',id:1}:x.id>3?{box,mode:'knee',id:compVal(x)}:{box,mode:'crown',id:1}:{box,mode:'frame',id:x.id});
   const again=()=>{if($('menu').dataset.screen==='shop')drawShopTab()};needShots(()=>{suitShots(again);again()});if(shots.key!==undefined)suitShots(again);
 }
 const sec=document.querySelector('[data-name=shop]');

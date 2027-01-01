@@ -2,7 +2,7 @@
 (()=>{
 const P='pruebas-voley',CLIENT_ID='137589867512-p17oa478iebu6o7fmcpuu32lbjb2o3dm.apps.googleusercontent.com';
 const URL_=CLUB.replace(/club$/,'cuenta'),META=P+'-cuenta',GAMES=P+'-partidas';
-const KEYS=['','-cara','-historia','-liga','-pareja','-premium','-tutorial','-yo','-logo','-aurasaque','-auraataque','-equipo']; // sonido y gráficos son de cada móvil
+const KEYS=['','-cara','-historia','-liga','-pareja','-premium','-tutorial','-yo','-logo','-aurasaque','-auraataque','-equipo','-cap2','-comp','-alevin']; // sonido y gráficos son de cada móvil
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},set=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 let meta=null;try{meta=JSON.parse(get(META))}catch(e){}
 const keepMeta=()=>set(META,meta?JSON.stringify(meta):null);
@@ -451,13 +451,50 @@ document.addEventListener('visibilitychange',()=>document.hidden?send(false,true
 new MutationObserver(()=>{const at=$('menu').dataset.screen;if(at!=='home')closeFicha();if(at==='char')drawShop();else charTab('me');if($('menu').dataset.screen==='settings')google_();else{if(manage||renaming){manage=renaming=false;msg='';draw()}send()}}).observe($('menu'),{attributes:true,attributeFilter:['data-screen']});
 /* ---------- top global: pestaña propia; Ajustes pasa a un botón flotante en la portada ---------- */
 {const css=document.createElement('style');css.textContent=`
-#gear{position:absolute;top:calc(env(safe-area-inset-top,0px) + 336px);right:18px;z-index:4;width:48px;height:48px;min-height:0;margin:0;padding:0;border-radius:50%;font-size:23px;display:none}
-#menu[data-screen=top]{display:block;background:radial-gradient(120% 90% at 50% 20%,#2f8ff0,#14235c 75%)}#menu[data-screen=top] [data-name=top]{display:block}#menu[data-screen=top] #tabs{display:grid}#menu[data-screen=top] #card{padding-bottom:calc(84px + env(safe-area-inset-bottom))}#topmsg:empty{display:none}
-#menu[data-screen=home] #gear{display:block}
+#burger{flex:none;width:52px;height:48px;min-height:0;margin:0;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:14px;border:3px solid #10131f;background:linear-gradient(#4a97f0,#2459bd);box-shadow:0 4px 0 #10131f;position:relative}
+#burger i{display:block;width:24px;height:4px;border-radius:3px;background:#fff}#burger:active{transform:translateY(3px);box-shadow:0 1px 0 #10131f}
+#burger.fresh::after{content:'';position:absolute;top:-6px;right:-6px;width:14px;height:14px;border-radius:50%;background:#ffd21a;border:2px solid #fff}
+#newsbtn,#menu[data-screen=home] #install,[data-name=home] .top #logo{display:none!important}
+#menu[data-screen=home] [data-name=home]:has(#install){padding-bottom:0}
+#drawer{position:fixed;inset:0;z-index:60;background:#0008;font-family:system-ui,sans-serif}#drawer[hidden]{display:none}
+#drawer .dp{width:min(82vw,320px);height:100%;display:flex;flex-direction:column;gap:12px;overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 12px);background:linear-gradient(#1c3478,#0d1740);border-right:3px solid #10131f;color:#fff;animation:dwin .22s ease-out}
+@keyframes dwin{from{transform:translateX(-100%)}to{transform:none}}
+#drawer header{display:flex;justify-content:space-between;align-items:center;margin:0}#drawer header b{font:italic 900 22px system-ui}#drawer header em{color:#ffd34d}
+#drawer button{margin:0;min-height:0;border:0;color:#fff;font-family:system-ui,sans-serif;text-shadow:none;box-shadow:none}
+#drawer .dx{width:38px;height:38px;border-radius:12px;background:#ffffff1f;font-size:17px;padding:0}
+#drawer .dq{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}#drawer .dq button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 2px;border-radius:14px;background:#ffffff14;font:800 11px system-ui;opacity:.6}
+#drawer .dq button.on{opacity:1;background:#2f7de1}#drawer .dq i{font-style:normal;font-size:22px}#drawer .dq small{font-size:10px;opacity:.8}
+#drawer .dl{display:flex;flex-direction:column;gap:6px}#drawer .dl button{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border-radius:14px;background:#ffffff14;font:800 14px system-ui;text-align:left}
+#drawer .dl i{font-style:normal;font-size:20px;width:26px;text-align:center}#drawer .dl span{flex:1}#drawer .dl em{font-style:normal;opacity:.5}#drawer .dl u{width:12px;height:12px;border-radius:50%;background:#ffd21a}
+#drawer p{margin:auto 0 0;text-align:center;font-size:11px;opacity:.6}
 #toplist{display:flex;flex-direction:column;gap:5px}#toplist div{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:rgba(12,20,55,.75);color:#fff}
 #toplist div.me{border:2px solid #ffd34d}#toplist i{font-style:normal;font-weight:900;min-width:2.2em}#toplist img{width:28px;height:28px}#toplist span{flex:1;font-weight:800}#toplist em{font-style:normal;font-weight:900;color:#ffd34d}#topmsg{text-align:center;color:#fff}`;
 document.head.append(css);
-const $id=i=>document.getElementById(i),gear=document.createElement('button');gear.type='button';gear.id='gear';gear.textContent='⚙️';gear.setAttribute('aria-label','Ajustes');gear.onclick=()=>screen('settings');$id('menu').append(gear);
+const $id=i=>document.getElementById(i),burger=document.createElement('button');burger.type='button';burger.id='burger';burger.innerHTML='<i></i><i></i><i></i>';burger.setAttribute('aria-label','Menú');
+// menú de tres rayas: lo que no hace falta tener a la vista en la portada
+const drawer=document.createElement('div');drawer.id='drawer';drawer.hidden=true;
+drawer.innerHTML='<div class="dp" role="dialog" aria-label="Menú"><header><b>VOLLEY <em>PARK</em></b><button type="button" class="dx" aria-label="Cerrar">✕</button></header><div class="dq"></div><div class="dl"></div><p></p></div>';
+document.querySelector('[data-name=home] header.top').prepend(burger);document.body.append(drawer);
+const shut=()=>drawer.hidden=true,go=f=>()=>{shut();f()},tap=id=>{const e=$id(id);if(e)e.click()};
+const ITEMS=[['👤','Mi cuenta',()=>{screen('settings');setTimeout(()=>$id('acc')?.scrollIntoView({block:'start'}),60)}],
+  ['⚙️','Ajustes',()=>screen('settings')],
+  ['📣','Novedades',()=>showNews(),()=>$id('newsbtn').classList.contains('fresh')],
+  ['🎓','Cómo se juega',()=>startTutorial('home')],
+  ['💬','Enviar sugerencia',()=>tap('suggest'),null,()=>!$id('suggest').hidden],
+  ['🎁','Canjear un código',()=>{screen('settings');if($id('popen').getAttribute('aria-expanded')!=='true')tap('popen')}],
+  ['📲','Instalar la app',()=>tap('install'),null,()=>!$id('install').hidden],
+  ['🔄','Buscar actualización',()=>{screen('settings');tap('update')}]];
+const QUICK=[['🎵','Música','[data-audio=music]'],['🔊','Efectos','[data-audio=fx]'],['📳','Vibración','#vib']];
+const isOn=sel=>{const e=document.querySelector(sel);if(!e)return true;const p=e.getAttribute('aria-pressed');return p!==null?p==='true':!/\b(no|off)\b|✕|🔇/i.test(e.textContent)&&!e.classList.contains('off')};
+function fill(){
+  const q=drawer.querySelector('.dq');q.replaceChildren(...QUICK.filter(x=>!document.querySelector(x[2])?.hidden).map(([ic,name,sel])=>{const b=document.createElement('button');b.type='button';const on=isOn(sel);b.className=on?'on':'';
+    b.innerHTML=`<i>${ic}</i>${name}<small>${on?'Sí':'No'}</small>`;b.onclick=()=>{document.querySelector(sel)?.click();fill()};return b}));
+  drawer.querySelector('.dl').replaceChildren(...ITEMS.filter(x=>!x[4]||x[4]()).map(([ic,name,fn,dot])=>{const b=document.createElement('button');b.type='button';b.innerHTML=`<i>${ic}</i><span>${name}</span>${dot&&dot()?'<u></u>':'<em>›</em>'}`;b.onclick=go(fn);return b}));
+  drawer.querySelector('p').textContent=$id('ver').textContent;
+}
+burger.onclick=()=>{fill();drawer.hidden=false};drawer.onclick=e=>{if(e.target===drawer||e.target.closest('.dx'))shut()};
+const dot=()=>burger.classList.toggle('fresh',$id('newsbtn').classList.contains('fresh'));
+new MutationObserver(dot).observe($id('newsbtn'),{attributes:true,attributeFilter:['class']});setTimeout(dot,0);
 const sec=document.createElement('section');sec.className='screen';sec.dataset.name='top';sec.innerHTML='<header><button type="button" class="back">‹ Volver</button><h2>Top global</h2></header><p id="topmsg"></p><div id="toplist"></div>';
 document.querySelector('[data-name=settings]').before(sec);sec.querySelector('.back').onclick=()=>screen('home');
 const tab=document.querySelector('#tabs [data-go=settings]'),mine=tab.cloneNode();mine.dataset.go='top';mine.innerHTML='<i>🌍</i>Top';tab.replaceWith(mine);
