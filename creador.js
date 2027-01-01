@@ -50,7 +50,7 @@ const fit=()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;r.setSi
 addEventListener('resize',()=>{if(!cr.hidden)fit()});
 sc.add(new THREE.HemisphereLight(0xffffff,0x887766,1.0));const d=new THREE.DirectionalLight(0xffffff,.55);d.position.set(2,4,5);sc.add(d);
 let model=null;
-const load=()=>{const kit=tab===5,k=JSON.stringify([face,kit]);if(k===key)return;key=k;makeModel({...look(),casual:!kit},kk=>{if(key!==k)return;if(model)sc.remove(model);model=kk.model;armsDown(kk);sc.add(model);window.crReady=1})};
+const load=()=>{const kit=tab===5,k=JSON.stringify([face,kit]);if(k===key)return;key=k;makeModel({...look(),casual:!kit},kk=>{if(key!==k)return;if(model){sc.remove(model);freeModel(model)}model=kk.model;armsDown(kk);sc.add(model);window.crReady=1})};
 cv.onpointerdown=e=>{drag=[e.clientX,yaw];auto=false};cv.onpointermove=e=>{if(drag)yaw=drag[1]+(e.clientX-drag[0])/90};cv.onpointerup=()=>drag=null;
 function loop(){raf=requestAnimationFrame(loop);near+=(close-near)*.15;const m=(a,b)=>a+(b-a)*near;
   cam.position.set(0,m(1.0,1.2),m(4.0,2.5));cam.lookAt(0,m(.78,1.06),0);
@@ -59,7 +59,7 @@ function loop(){raf=requestAnimationFrame(loop);near+=(close-near)*.15;const m=(
 const tr=new THREE.WebGLRenderer({antialias:true,alpha:true});tr.setSize(150,138);
 const tcam=new THREE.PerspectiveCamera(30,150/138,.1,20);tcam.position.set(0,1.17,1.9);tcam.lookAt(0,1.13,0);
 const cache={};window.crPending=0;
-const thumb=(cu,img)=>{const k=cu.join();if(cache[k]){img.src=cache[k];return}window.crPending++;makeModel(look(cu),kk=>{const s=new THREE.Scene();s.add(new THREE.HemisphereLight(0xffffff,0x887766,1.1));armsDown(kk);s.add(kk.model);tr.render(s,tcam);img.src=cache[k]=tr.domElement.toDataURL();window.crPending--})};
+const thumb=(cu,img)=>{const k=cu.join();if(cache[k]){img.src=cache[k];return}window.crPending++;makeModel(look(cu),kk=>{const s=new THREE.Scene();s.add(new THREE.HemisphereLight(0xffffff,0x887766,1.1));armsDown(kk);s.add(kk.model);tr.render(s,tcam);img.src=cache[k]=tr.domElement.toDataURL();freeModel(kk.model);window.crPending--})};
 const el=(t,cls,parent,text)=>{const e=document.createElement(t);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;parent.append(e);return e};
 const pick=(i,v)=>{setFace(i,v);load();build()};
 function colors(body,title,i,list){el('h4','',body,title);const s=el('div','sw',body);list.forEach((c,n)=>{const b=el('button',n===face[i]?'on':'',s);b.style.background=c;b.onclick=()=>pick(i,n)})}

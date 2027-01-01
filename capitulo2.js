@@ -141,18 +141,16 @@ function card(id){
 
 /* ---------- pantalla de historia: dos capítulos ---------- */
 const css=document.createElement('style');css.textContent=`
-.modes [data-go=tour]{grid-column:1/-1;order:-1;flex:1 1 100%;position:relative;overflow:hidden;background:linear-gradient(100deg,#5b21b6,#c026d3 45%,#f97316);border:2px solid #ffd34d;color:#fff;font-size:1.25em;padding-block:14px;box-shadow:0 0 0 0 rgba(255,211,77,.7);animation:c2pulse 2.2s infinite}
-.modes{flex-wrap:wrap}
-.modes [data-go=quick]{flex:1 1 100%;grid-column:1/-1}
+.modes [data-go=tour]{position:relative;overflow:hidden;background:linear-gradient(160deg,#5b21b6,#c026d3 50%,#f97316);border:2px solid #ffd34d;color:#fff;animation:c2pulse 1.8s infinite}
 .modes [data-go=tour] small{color:#fff;opacity:.95}
 .modes [data-go=tour]::before{content:'';position:absolute;top:0;bottom:0;width:38%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-18deg);animation:c2shine 3s infinite}
-.modes [data-go=tour]::after{content:'¡NUEVO CAPÍTULO!';position:absolute;top:4px;right:6px;font-size:.5em;font-weight:900;background:#ffd34d;color:#2a1050;border-radius:6px;padding:2px 6px}
+.modes [data-go=tour].nuevo::after{content:'¡NUEVO!';position:absolute;top:3px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:.5em;font-weight:900;background:#ffd34d;color:#2a1050;border-radius:6px;padding:2px 6px}
 @keyframes c2shine{0%,55%{left:-60%}100%{left:130%}}
 @keyframes c2pulse{0%{box-shadow:0 0 0 0 rgba(255,211,77,.75)}70%{box-shadow:0 0 0 12px rgba(255,211,77,0)}100%{box-shadow:0 0 0 0 rgba(255,211,77,0)}}
 #chapters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}
 #chapters button{display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px 12px;border-radius:14px;border:2px solid transparent;color:#fff;background:linear-gradient(135deg,#1f7a4a,#0f3d2a);opacity:.65}
 #chapters button[data-ch="2"]{background:linear-gradient(135deg,#6d28d9,#2a1050)}
-#chapters button.on{opacity:1;border-color:#ffd34d}
+#chapters button.on{opacity:1;border-color:#ffd34d}#c2lock{text-align:center;padding:22px 14px;border-radius:14px;background:rgba(20,12,50,.8);color:#fff}#c2lock i{font-style:normal;font-size:34px;display:block}#c2lock b{display:block;margin:6px 0}
 #chapters small{font-weight:800;letter-spacing:.06em;font-size:.68em;opacity:.85}#chapters b{font-size:.95em;line-height:1.15}
 #c2box{display:flex;flex-direction:column;gap:8px}
 #c2box .seg{display:flex}#c2box .seg button{flex:1}
@@ -170,29 +168,37 @@ chapters.id='chapters';chapters.innerHTML='<button type="button" data-ch="1"><sm
 box.id='c2box';dim.id='c2dim';document.body.append(dim);
 $('cats').before(chapters);tour.append(box);
 const ONE=['cats','prize','ladder','rival'];
-let chap=2,level='escuela',pick='e1';
+let chap=0,level='escuela',pick='e1';
+// en la web de pruebas todo está abierto; en la oficial, el capítulo 2 pide pasarse el 1 y sus partidos van en orden
+const abierto=()=>!window.C2LOCK&&(location.protocol==='file:'||location.pathname.includes('pruebas'));
+const pasado1=()=>CATS.every((c,i)=>cleared[i]>=STAGES.length),hay2=()=>abierto()||pasado1();
+const libre=id=>{const n=M.findIndex(m=>m.id===id);return abierto()||!n||done.includes(id)||done.includes(M[n-1].id)};
 for(const b of chapters.children)b.onclick=()=>{chap=+b.dataset.ch;sync()};
 function sync(){
+  if(!chap)chap=hay2()?2:1;
+  chapters.children[1].querySelector('small').textContent=(hay2()?'':'🔒 ')+'CAPÍTULO 2';
   for(const b of chapters.children)b.classList.toggle('on',+b.dataset.ch===chap);
   for(const id of ONE)$(id).style.display=chap===2?'none':'';$('stars').hidden=false;box.style.display=chap===2?'':'none';
   if(chap!==2)return ladder();
+  if(!hay2()){const d=document.createElement('div');d.id='c2lock';d.innerHTML='<i>🔒</i><b>Primero termina el capítulo 1</b><small>Supera las tres categorías de «Inicios en el parque» para abrir «Camino al club».</small>';$('stars').textContent='';box.replaceChildren(d);return}
+  if(!libre(pick))pick=M[0].id;
   $('stars').textContent=done.length+'/'+M.length;
   const seg=document.createElement('div');seg.className='seg';
-  for(const[id,ic,name]of LV){const b=document.createElement('button');b.type='button';b.textContent=ic+' '+name;b.className=level===id?'on':'';b.onclick=()=>{level=id;pick=M.find(m=>m.lv===id).id;sync()};seg.append(b)}
+  for(const[id,ic,name]of LV){const b=document.createElement('button');b.type='button';b.textContent=ic+' '+name;b.className=level===id?'on':'';b.onclick=()=>{level=id;pick=(M.find(m=>m.lv===id&&libre(m.id))||{id:pick}).id;if(M.find(m=>m.id===pick).lv!==id)pick=M.find(m=>m.lv===id).id;sync()};seg.append(b)}
   const list=document.createElement('div');list.id='c2list';
-  // en la versión de pruebas están todas abiertas, para poder probarlas
-  M.filter(m=>m.lv===level).forEach((m,n)=>{const b=document.createElement('button');b.type='button';b.dataset.m=m.id;b.className=(m.id===pick?'on':'')+(m.final?' final':'');
-    b.innerHTML=`<i>${m.final?'👑':n+1}</i><span><b>${m.t}</b><small>${title(m)}</small></span><em>${done.includes(m.id)?'✔':''}</em>`;b.onclick=()=>{pick=m.id;sync()};list.append(b)});
-  const foot=document.createElement('div');foot.id='c2foot';foot.innerHTML=card(pick);
-  const go=document.createElement('button');go.type='button';go.className='big';go.id='c2go';go.textContent='¡A jugar!';go.onclick=()=>play(pick);foot.append(go);
+  M.filter(m=>m.lv===level).forEach((m,n)=>{const b=document.createElement('button');b.type='button';b.dataset.m=m.id;b.disabled=!libre(m.id);b.className=(m.id===pick?'on':'')+(m.final?' final':'');
+    b.innerHTML=`<i>${m.final?'👑':n+1}</i><span><b>${m.t}</b><small>${title(m)}</small></span><em>${done.includes(m.id)?'✔':libre(m.id)?'':'🔒'}</em>`;b.onclick=()=>{pick=m.id;sync()};list.append(b)});
+  const foot=document.createElement('div');foot.id='c2foot';foot.innerHTML=card(pick);const ok=libre(pick);
+  const go=document.createElement('button');go.type='button';go.className='big';go.id='c2go';go.textContent=ok?'¡A jugar!':'🔒 Gana el partido anterior';go.disabled=!ok;go.onclick=()=>play(pick);foot.append(go);
   box.replaceChildren(seg,list,foot);
 }
-const hint=()=>{const h=$('storyhint');if(h)h.textContent='Capítulo 2 · Camino al club'};
+const label=()=>hay2()?'Capítulo 2':'Capítulo 1';
+const hint=()=>{const h=$('storyhint');if(!h)return;h.textContent=label();h.parentNode.classList.toggle('nuevo',hay2()&&!done.length)};
 const screen0=screen;screen=name=>{screen0(name);if(name==='tour')sync();if(name==='home')hint()};
 const story0=playStory;playStory=(c,n,r)=>c==='c2'?play(n,r):story0(c,n,r);
 const streak0=hudStreak;hudStreak=()=>{if(!(story&&story.c2))return streak0();const h=$('hudstreak'),s=story.sets;h.style.display=s&&S&&!S.tut?'flex':'none';
   if(s)h.innerHTML=[0,1,2].map(i=>`<span class="${i<s[0]?'done':i===s[0]+s[1]?'cur':''}"></span>`).join('')};
-hint();if($('storyhint'))new MutationObserver(()=>{if($('storyhint').textContent!=='Capítulo 2 · Camino al club')hint()}).observe($('storyhint'),{childList:true,characterData:true,subtree:true});
+hint();if($('storyhint'))new MutationObserver(()=>{if($('storyhint').textContent!==label())hint()}).observe($('storyhint'),{childList:true,characterData:true,subtree:true});
 
 /* ---------- efectos ---------- */
 let fx=null,last=0;
@@ -250,7 +256,7 @@ function ghostsFor(m){ // tres copias transparentes con sus propios colores
     set.list.push({hold,model:kk.model,bones:bonesOf(kk.model),mats})});
   return set;
 }
-const dropGhosts=()=>{if(fx.ghosts){for(const g of fx.ghosts.list)scene.remove(g.hold);fx.ghosts=null}};
+const dropGhosts=()=>{if(fx.ghosts){for(const g of fx.ghosts.list){scene.remove(g.hold);freeModel(g.model)}fx.ghosts=null}};
 function nico(now,dt){
   const i=story&&story.riv?[2,3].find(i=>story.riv[i-2].look.nico):undefined;
   if(i===undefined){dim.style.opacity=0;if(fx)dropGhosts();return}

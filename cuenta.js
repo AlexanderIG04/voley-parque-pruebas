@@ -339,12 +339,12 @@ const joinCss=document.createElement('style');
 joinCss.textContent=`#joincard{margin-top:auto;display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:16px;background:#fff;color:#14204a;border:3px solid #0a0e22;box-shadow:0 4px 0 #0a0e22;text-align:left;font-family:inherit;cursor:pointer;flex:none}
 #joincard[hidden]{display:none}#joincard i{flex:none;width:38px;height:38px;border-radius:50%;border:2px solid #dadce0;display:flex;align-items:center;justify-content:center;font:900 22px system-ui;color:#4285f4;font-style:normal}
 #joincard span{flex:1;min-width:0}#joincard b{display:block;font-size:15px;font-weight:900}#joincard small{display:block;font-size:11px;font-weight:700;opacity:.75}#joincard em{display:block;font-style:normal;font-size:11px;font-weight:900;color:#d6246e}
-#joincard u{flex:none;text-decoration:none;background:#2f5fe0;color:#fff;border-radius:20px;padding:8px 14px;font-weight:900;font-size:13px}#joincard:not([hidden])+#lplay{margin-top:0}
+#joincard u{flex:none;text-decoration:none;background:#2f5fe0;color:#fff;border-radius:20px;padding:8px 14px;font-weight:900;font-size:13px}#joincard:not([hidden]){margin-top:auto}#joincard:not([hidden])+.modes{margin-top:0}
 @media(max-height:620px){#joincard small{display:none}#joincard{padding:6px 10px}}
 #accask .gwrap{display:flex;justify-content:center;min-height:44px;margin:8px 0}#accask .gwrap.off{opacity:.35;pointer-events:none}#accask label{display:flex;gap:8px;align-items:center;text-align:left;font-size:13px;margin:8px 0}#accask label input{width:22px;height:22px;flex:none}
 #accask .nickin{width:100%;box-sizing:border-box;height:46px;border-radius:12px;border:0;text-align:center;font:800 18px system-ui;margin:6px 0}#accask #nickok{text-align:center}#accask .say{min-height:18px;font-size:13px;font-weight:800;color:#ffb3b3}`;
 document.head.append(joinCss);
-const joinBtn=document.createElement("button");joinBtn.id="joincard";joinBtn.type="button";joinBtn.hidden=true;$("lplay").before(joinBtn);
+const joinBtn=document.createElement("button");joinBtn.id="joincard";joinBtn.type="button";joinBtn.hidden=true;$("lplay").parentNode.before(joinBtn);
 function joinCard(){
   joinBtn.hidden=!!meta;if(meta)return;
   const h=`<i>G</i><span><b>Reserva tu nombre</b><small>Entra con Google y guarda tu progreso</small>${promo()?'<em>🎁 Hasta el 6 de enero: aura rosa + 100 ⭐</em>':''}</span><u>Entrar</u>`;

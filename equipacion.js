@@ -17,7 +17,7 @@ function cabPieza(geo,brazo){const p=geo.attributes.position,a=new Float32Array(
 function cabBola(x,y,z,r){const g=new THREE.SphereGeometry(r,32,24);g.translate(x,y,z);return g}
 function cabTubo(a,b,ra,rb){const A=new THREE.Vector3(...a),d=new THREE.Vector3(...b).sub(A),g=new THREE.CylinderGeometry(rb,ra,d.length(),40,8,true);
   g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize())));g.translate(A.x+d.x/2,A.y+d.y/2,A.z+d.z/2);return g}
-function cabTop(num,nom){const id=num+'_'+nom+'_'+LIB,FONDO=LIB?CAB.amarillo:CAB.negro,CIFRA=LIB?'#141416':CAB.blanco;return cabTex[id]||(cabTex[id]=texture(2048,1024,(g)=>{g.scale(2,2);
+function cabTop(num,nom){const id=num+'_'+nom+'_'+LIB,FONDO=LIB?CAB.amarillo:CAB.negro,CIFRA=LIB?'#141416':CAB.blanco;return cabTex[id]||(cabTex[id]=texture(1024,512,(g)=>{
   const Y=y=>512*(1-(y-.36)/.48),V=1.22; // V: compensa que ahora hay más píxeles en vertical
   const poli=(col,pts)=>{g.fillStyle=col;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,Y(y)):g.moveTo(x,Y(y)));g.closePath();g.fill()};
   g.fillStyle=FONDO;g.fillRect(0,0,1024,512);
