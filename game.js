@@ -4,7 +4,7 @@ export default function createGame(env){
 const{window,document,localStorage,location,navigator,matchMedia,addEventListener,removeEventListener,setInterval,setTimeout,clearInterval,clearTimeout,requestAnimationFrame,fetch,WebSocket,Image,innerWidth,innerHeight,devicePixelRatio,history,getComputedStyle,THREE}=env;
 
 const $=id=>document.getElementById(id);
-const VERSION=149; // igual que en sw.js; subir SIEMPRE los dos a la vez
+const VERSION=150; // igual que en sw.js; subir SIEMPRE los dos a la vez
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -1335,8 +1335,26 @@ function wear(bones,kind,hex){
     geo.setAttribute('normal',new THREE.BufferAttribute(Float32Array.from(new Int8Array(bytes(N)),v=>v/127),3));
     geo.setIndex(new THREE.BufferAttribute(new Uint16Array(bytes(I)),1))}
   const c=new THREE.Color(hex),mat=new THREE.MeshLambertMaterial({color:c.clone().multiplyScalar(.5),emissive:c.clone().multiplyScalar(.47),side:THREE.DoubleSide});
-  if(kind==='odin')roots(mat);
+  if(kind==='odin'){roots(mat);const cara=bones.head.getObjectByName('CaraPropia');if(cara)patilla(cara.material)}
   const o=new THREE.Mesh(geo,mat);o.name='Peinado';o.castShadow=true;o.frustumCulled=false;o.updateMatrixWorld(true);bones.head.attach(o);
+}
+// contorno suave de la patilla de Odín, visto de lado [z,y]: el pelo se recorta por él y la piel de debajo va pintada
+const PATILLA=(()=>{const P=[[-.13,1.40],[.19,1.40],[.188,1.27],[.165,1.14],[.138,1.045],[.10,1.012],[.07,1.04],[.055,1.115],[.015,1.150],[-.05,1.152],[-.095,1.12],[-.13,1.06]],o=[],n=P.length;
+  for(let i=0;i<n;i++)for(let j=0;j<4;j++){const t=j/4,[a,b,c,d]=[-1,0,1,2].map(k=>P[(i+k+n)%n]);
+    o.push([0,1].map(m=>.5*(2*b[m]+(c[m]-a[m])*t+(2*a[m]-5*b[m]+4*c[m]-d[m])*t*t+(3*b[m]-a[m]-3*c[m]+d[m])*t*t*t)))}return o})();
+const PATILLA_GL=`uniform vec2 uPat[${PATILLA.length}];
+  float patilla(vec2 p){ // distancia al contorno: negativa por dentro
+    float d=9.,s=1.;vec2 a=uPat[${PATILLA.length-1}];
+    for(int i=0;i<${PATILLA.length};i++){vec2 b=uPat[i],e=a-b,w=p-b,q=w-e*clamp(dot(w,e)/dot(e,e),0.,1.);d=min(d,dot(q,q));
+      bvec3 c=bvec3(p.y>=b.y,p.y<a.y,e.x*w.y>e.y*w.x);if(all(c)||all(not(c)))s=-s;a=b;}
+    return s*sqrt(d);}
+  bool lado(vec3 p){return abs(p.x)>.11&&p.z>-.125&&p.y<1.36;}\n`;
+const patUni=()=>({value:PATILLA.map(p=>new THREE.Vector2(p[0],p[1]))});
+function patilla(mat){
+  mat.onBeforeCompile=sh=>{sh.uniforms.uPat=patUni();sh.vertexShader='varying vec3 vQ;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvQ=position;');
+    sh.fragmentShader='varying vec3 vQ;\n'+PATILLA_GL+sh.fragmentShader.replace('#include <dithering_fragment>',`#include <dithering_fragment>
+    if(lado(vQ))gl_FragColor.rgb=mix(vec3(.160,.156,.170),gl_FragColor.rgb,smoothstep(-.0025,.0025,patilla(vQ.zy)));`)};
+  mat.customProgramCacheKey=()=>'patilla';
 }
 // Odín lleva los laterales en negro, como raíces bajo el tinte: se pinta sobre el propio pelo
 function roots(mat){
@@ -1348,11 +1366,13 @@ function roots(mat){
     float d2=mix(.3,abs(p.x)-hw,smoothstep(.08,-.10,p.z));
     float d3=(a-52.)*.0055;
     float k=.11, h=max(k-abs(d1-d2),0.)/k, m=min(d1,d2)-h*h*k*.25;
-    h=max(k-abs(m-d3),0.)/k; return min(m,d3)-h*h*k*.25;
+    h=max(k-abs(m-d3),0.)/k; m=min(m,d3)-h*h*k*.25;
+    return min(m,max(.188-p.z,1.14-p.y)); // los mechones del flequillo, siempre blancos
   }\n`;
-  mat.onBeforeCompile=sh=>{sh.vertexShader='varying vec3 vP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;');
-    sh.fragmentShader=glsl+sh.fragmentShader.replace('#include <dithering_fragment>',`#include <dithering_fragment>
+  mat.onBeforeCompile=sh=>{sh.uniforms.uPat=patUni();sh.vertexShader='varying vec3 vP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;');
+    sh.fragmentShader=PATILLA_GL+glsl+sh.fragmentShader.replace('#include <dithering_fragment>',`#include <dithering_fragment>
     float m=corte(vP);
+    if(lado(vP)&&(m>0.||vP.y<1.16&&vP.z<.09)&&patilla(vP.zy)>0.)discard;
     gl_FragColor.rgb*=mix(vec3(1.),vec3(.205,.20,.21),smoothstep(-.003,.003,m));`)};
 }
 // de los dos aros que lleva Mery en una oreja se toma uno, y se repite en la otra

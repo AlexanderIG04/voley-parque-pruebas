@@ -215,9 +215,9 @@ function clubBody(model,bones,c,t,low,casual,marks,ref,legs,suit,eq={}){ // legs
       const E=model.userData.est,kp=E&&E.kn&&E.kn[k>0?0:1];
       if(E?kp:eq.kn!==2){ // rodilleras pequeñas y redondeadas; de serie, siempre negras
         const pad=E?(kp==='roja'?'#d8202a':'#2b2d37'):eq.kn===1?'#f4f5f7':'#15161b',rim=E?(kp==='roja'?'#f2545c':'#2e313b'):eq.kn===1?'#c9ced8':'#2e313b';
-        put('lowerleg'+s,lathe([[.052,.155],[.064,.158],[.069,.17],[.07,.19],[.067,.208],[.059,.215],[.052,.216]]),pad,k*.116,0,.003); // una sola pieza, sin rendijas
+        put('lowerleg'+s,lathe([[.053,.155],[.0575,.158],[.0592,.17],[.06,.19],[.0602,.208],[.0578,.215],[.054,.216]]),pad,k*.116,0,.003); // una sola pieza, sin rendijas
         {const W=low?10:40,H=low?8:28,P=[],ix=[];
-        for(let a=0;a<=H;a++)for(let b=0;b<=W;b++){const v=a/H*2-1,u=b/W*2-1,f=u*.68,bulto=Math.pow(Math.max(0,1-Math.pow(u,10)),.22)*Math.pow(Math.max(0,1-Math.pow(v,10)),.22),r=.0682+bulto*.0165;
+        for(let a=0;a<=H;a++)for(let b=0;b<=W;b++){const v=a/H*2-1,u=b/W*2-1,f=u*.77,bulto=Math.pow(Math.max(0,1-Math.pow(u,10)),.22)*Math.pow(Math.max(0,1-Math.pow(v,10)),.22),r=.0592+bulto*.0165;
           P.push(k*.116+Math.sin(f)*r,.187+v*.022,.003+Math.cos(f)*r)}
         for(let a=0;a<H;a++)for(let b=0;b<W;b++){const p=a*(W+1)+b,q=p+1,t=p+W+1,z=t+1;ix.push(p,q,t,q,z,t)}
         const g=new THREE.BufferGeometry();g.setIndex(ix);g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();put('lowerleg'+s,g,pad,0,0,0);}
