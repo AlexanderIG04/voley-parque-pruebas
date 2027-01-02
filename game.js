@@ -4,7 +4,7 @@ export default function createGame(env){
 const{window,document,localStorage,location,navigator,matchMedia,addEventListener,removeEventListener,setInterval,setTimeout,clearInterval,clearTimeout,requestAnimationFrame,fetch,WebSocket,Image,innerWidth,innerHeight,devicePixelRatio,history,getComputedStyle,THREE}=env;
 
 const $=id=>document.getElementById(id);
-const VERSION=170; // igual que en sw.js; subir SIEMPRE los dos a la vez
+const VERSION=171; // igual que en sw.js; subir SIEMPRE los dos a la vez
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -1069,26 +1069,52 @@ function partyStep(beat,at,step){ // fiesta de verano: bombo a tierra, caja sinc
   const m=FIESTA[beat%64];if(m)squeeze(hz(m),step*1.9,.036);
   if(h===2){for(const u of[0,.5])voice('lead',hz(ch[(k*2+u*2)%3]+24),at+u*step,step*.4,.02,out,.004);if(k%4===2)tone(62,.1,{type:'sine',vol:.22,to:40,at,bus:out})}
 }
+// «La gran final»: tema de opening anime para los partidos contra los senior (re menor, 168 ppm). Arreglo limpio:
+// una sola melodía y un acompañamiento atado a ella: mismo pulso y mismo acorde. Fanfarria, estrofa y estribillo
+const GF={Dm:[38,[62,65,69]],Bb:[34,[62,65,70]],C:[36,[60,64,67]],Am:[33,[60,64,69]],Gm:[31,[62,67,70]],A:[33,[61,64,69]],F:[29,[60,65,69]]};
+const EPICA={ch:'Dm Bb C A Dm Dm Bb C Dm Dm Gm A Bb C Am Dm Gm C F A'.split(' ').map(n=>GF[n]),tune:[]};
+('74 3,74 3,74 2|77 3,74 3,70 2|76 3,79 3,84 2|81 6,0 2|'+ // fanfarria
+ '69 1,69 1,69 2,74 2,72 2|69 3,65 1,69 4|70 1,70 1,70 2,74 2,72 1,70 1|72 6,0 2|69 1,69 1,69 2,77 2,76 2|74 3,69 1,74 4|74 2,77 2,79 2,82 2|81 4,73 2,76 2|'+ // estrofa
+ '77 2,77 1,79 1,82 2,81 2|79 3,76 1,72 2,79 2|81 2,76 1,79 1,81 2,84 2|81 6,77 1,79 1|82 2,82 1,81 1,79 2,74 2|84 3,82 1,79 2,76 2|81 2,84 2,89 4|88 4,85 2,81 2') // estribillo
+  .split('|').forEach(bar=>bar.split(',').forEach(x=>{const[n,len]=x.split(' ').map(Number);EPICA.tune.push(n?[n,len]:0,...Array(len-1).fill(0))}));
+function epicStep(beat,at,step){ // en corcheas
+  softBus();const out=matchOut(),k=beat%8,bar=(beat/8|0)%20,[root,ch]=EPICA.ch[bar],h=heat();
+  const kick=()=>tone(130,.14,{type:'sine',vol:.38,to:45,at,bus:out}),
+    snare=(t,v)=>{hiss(.1,{vol:v,f:2100,q:.8,at:at+t,bus:out});tone(210,.07,{type:'triangle',vol:v*.6,to:150,at:at+t,bus:out})};
+  if(k===0||k===4)kick();
+  if(k===2||k===6)snare(0,.12);
+  if((bar===3||bar===11||bar===19)&&k>=4){snare(0,.06+(k-4)*.022);snare(step/2,.05+(k-4)*.022)} // redoble que lleva a la parte siguiente
+  hiss(.028,{vol:k%2?.018:.01,f:8500,at,bus:out,kind:'highpass'});
+  if(h===2)hiss(.022,{vol:.012,f:9500,at:at+step/2,bus:out,kind:'highpass'});
+  if(k===0&&(bar===0||bar===4||bar===12))hiss(1.1,{vol:.045,f:6500,at,bus:out,kind:'highpass'}); // platillo al empezar cada parte
+  if(!(k%2))voice('bass',hz(root),at,step*1.7,k%4?.07:.11,out,.008); // bajo: la fundamental del acorde, a pulso fijo
+  if(k===0)for(const n of ch)voice('acc',hz(n),at,step*7.8,.0055,out,.05); // acorde suave que dura el compás
+  const m=EPICA.tune[beat%160];
+  if(m){const[n,len]=m,d=step*len*.92;
+    voice('lead',hz(n),at,d,.075,out,.012,len>=4);voice('horn',hz(n),at,d,.06,out,.018,len>=4)}
+}
+const epica=()=>!!(S&&story&&story.c2&&/^s\d/.test(story.c2));
 function sequencer(){
   if(!ac||ac.state!=='running')return;
   const menu=$('menu').style.display!=='none'&&$('menu').dataset.screen!=='pause';
-  const hall=!!S&&S.court==='hall',rainy=!!S&&S.court==='storm',early=!!S&&S.court==='dawn',want=menu?'menu':hall?'hall':rainy?'storm':early?'dawn':'park',now=ac.currentTime;
+  const hall=!!S&&S.court==='hall',rainy=!!S&&S.court==='storm',early=!!S&&S.court==='dawn',want=menu?'menu':epica()?'epic':hall?'hall':rainy?'storm':early?'dawn':'park',now=ac.currentTime;
   if(want!==mode){
     // lo que quedaba programado de la portada se apaga al salir de ella
     if(mode==='menu'&&soft&&soft.context===ac){const old=soft;old.gain.setTargetAtTime(0,now,.06);setTimeout(()=>{try{old.disconnect()}catch(e){}},1500);soft=null}
     mode=want;beat=keepBeat;keepBeat=0;nextAt=now+.1;
     cityGain.gain.setTargetAtTime(want==='park'&&AUDIO.music?.035:want==='dawn'&&AUDIO.music?.018:0,now,.6);
     rainGain.forEach((g,n)=>g.gain.setTargetAtTime(want==='storm'&&AUDIO.fx?(n?.055:.03)*AUDIO.fvol/80:0,now,.5));
-    wet.gain.setTargetAtTime(want==='hall'?.3:0,now,.2);
+    wet.gain.setTargetAtTime(want==='hall'?.3:want==='epic'?.1:0,now,.2);
     if(want!=='menu'){const g=matchOut().gain;g.cancelScheduledValues(now);g.value=matchLevel()}}
   if(!AUDIO.music){nextAt=now+.1;return}
   if(nextAt<now)nextAt=now+.05;
-  const dj=mode==='park'&&S&&S.court==='party',step=mode==='menu'?60/112/4:mode==='hall'?60/(heat()===2?136:128)/2:mode==='storm'?60/(heat()===2?138:124)/2:mode==='dawn'?(heat()===2?.2:.23):dj?60/(heat()===2?140:128)/4:60/(heat()===2?132:112)/2,bus=musicBus;
+  const dj=mode==='park'&&S&&S.court==='party',step=mode==='menu'?60/112/4:mode==='epic'?60/(heat()===2?178:168)/2:mode==='hall'?60/(heat()===2?136:128)/2:mode==='storm'?60/(heat()===2?138:124)/2:mode==='dawn'?(heat()===2?.2:.23):dj?60/(heat()===2?140:128)/4:60/(heat()===2?132:112)/2,bus=musicBus;
   // la portada deja las notas preparadas con más de un segundo de margen: si el móvil se entretiene pintando, la canción no se corta
   const ahead=mode==='menu'?1.2:.25;
   while(nextAt<now+ahead){
     const at=nextAt-now;
     if(mode==='menu')menuStep(beat,at,step);
+    else if(mode==='epic')epicStep(beat,at,step);
     else if(mode==='hall')hallStep(beat,at,step);
     else if(mode==='storm')stormStep(beat,at,step);
     else if(mode==='dawn')dawnStep(beat,at,step);
