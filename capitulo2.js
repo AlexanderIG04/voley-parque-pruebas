@@ -49,9 +49,10 @@ const M=[
   {id:'s3',lv:'senior',t:'Fuego y sombra',d:'Santi llega a todo y se levanta antes que nadie. Pedrito pega con pura furia.',riv:[J('santi',{nico:1,recibe:1,au:27,solid:1,sv:'float'}),J('jabali',{recibe:1,bloq:1,fire:1,au:28,sv:'power',nf:1,cv:1})],ai:A2,mate:M3,pts:11,best:1,chip:'🔥 Defensa imposible y ataque de fuego'},
   {id:'s1',lv:'senior',t:'Los gemelos',d:'Sumu y Samu se entienden sin mirarse: colocaciones bajas y ataques antes de que te coloques.',riv:[J('sumu',{veloz:.94,solid:1,bloq:.8,jset:1,quick:1,sv:'alt',au:25}),J('samu',{quick:1,solid:1,sv:'alt',au:26})],ai:A3,mate:M3,pts:11,best:1,chip:'⚡ Combinaciones rápidas'},
   {id:'s4',lv:'senior',t:'La final: Odín y Medina',d:'Odín saca flotando en salto y golpea como un gorila. A Medina no se le cae un balón.',riv:[J('odinfinal',{ape:1,mas:1,sv:'odin',nf:1,fm:2.1}),J('medina',{bloq:1,titan:1,solid:1,wall:1,sv:'alt',nf:1,fm:1.7,au:24})],ai:A4,mate:M3,pts:11,best:1,final:1,chip:'🦍 El jefe final'}];
-// dificultad de los cuatro senior, medida contra un jugador de 2.500 copas y de menos a más (k mayor = más flojos)
-for(const[id,k]of[['s2',1.15],['s3',3.15],['s1',3.85],['s4',3.35]]){const m=M.find(m=>m.id===id),a={...m.ai};
-  for(const f of['err','miss','react','sfail'])if(a[f]!=null)a[f]*=1+k;a.speed*=1-.12*k;a.sfail=Math.min(.1,a.sfail);if(a.def!=null)a.def*=1+k*.5;m.ai=a}
+// los cuatro senior: se mueven y reaccionan como en la liga de Campeones y no regalan lo fácil (firme).
+// De menos a más contra un jugador de 2.500 copas. def: cuánto fallan al defender un remate; flojo: cuánto baja su ataque y bloqueo
+for(const[id,def,flojo]of[['s2',1.34,.14],['s3',4.2,.88],['s1',.88,.06],['s4',1.1,.1]]){const m=M.find(m=>m.id===id),a={...m.ai,err:.34,miss:.01,react:.037,speed:1,sfail:0,firme:1,def};
+  for(const f of['atk','perf','block','pow'])a[f]*=1-flojo;m.ai=a}
 const get=id=>M.find(m=>m.id===id),title=m=>m.name||m.riv.map(r=>r.name).join(' y ');
 
 /* ---------- partido ---------- */
