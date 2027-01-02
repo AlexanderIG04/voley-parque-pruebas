@@ -486,7 +486,7 @@ body.inmenu #btns,body.inmenu #zone,body.inmenu #pausebtn,body.inmenu #score,bod
 </style>
 </head>
 <body>
-<script data-solo-pruebas>window.C2LOCK=(()=>{try{return localStorage.getItem('pruebas-voley-revision')!=='1'}catch(e){return true}})();</script>
+<script data-solo-pruebas>window.C2LOCK=(()=>{try{return localStorage.getItem('pruebas-voley-revision')==='0'}catch(e){return false}})();</script>
 <div id="carga" hidden role="status"><div class="rays"></div><b id="cargat"></b><div class="cancha"><u></u><i></i></div><div class="barra"><em></em></div><small id="cargas">Preparando el partido…</small><p id="cargaf"></p></div>
 <div id="unlock" hidden role="dialog" aria-label="Premio desbloqueado"><div class="rays"></div><div id="uconfetti"></div>
   <div class="ucard"><b class="utitle">¡DESBLOQUEADO!</b><div id="ustage"></div><b id="uname"></b><div id="uextra"></div>
@@ -721,7 +721,7 @@ body.inmenu #btns,body.inmenu #zone,body.inmenu #pausebtn,body.inmenu #score,bod
 <div id="news" hidden role="dialog" aria-label="Novedades"><div>
   <h2>📣 Novedades<small>Volley Park 2.2</small></h2>
   <ul>
-    <li><b>📖 Capítulo 2</b>Escuela, bases y los jefes del club. Gana peinados, ojos, la talla alevín y tu propio compañero.</li>
+    <li><b>📖 Capítulo 2</b>Escuela, bases y los jefes del club. Juégalo y descubre lo que te espera.</li>
     <li><b>🌍 Top global</b>Temporada 0: mira quién va primero y cuánto queda.</li>
     <li><b>🤝 Amigos</b>Solicitudes de amistad, por código o desde el Top.</li>
     <li><b>☰ Menú</b>Cuenta, ajustes y códigos, en las tres rayas de arriba.</li>
@@ -747,7 +747,7 @@ body.inmenu #btns,body.inmenu #zone,body.inmenu #pausebtn,body.inmenu #score,bod
 <div id="newver" role="alertdialog" aria-modal="true" aria-labelledby="newtitle" hidden><div><h3 id="newtitle">🆕 ¡Hay una versión nueva!</h3><p id="newtext"></p><button type="button" class="big" id="newgo">Actualizar ahora</button></div></div>
 <script>
 const $=id=>document.getElementById(id);
-const VERSION=163; // igual que en sw.js; subir SIEMPRE los dos a la vez
+const VERSION=164; // igual que en sw.js; subir SIEMPRE los dos a la vez
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
