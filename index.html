@@ -750,7 +750,7 @@ body.inmenu #btns,body.inmenu #zone,body.inmenu #pausebtn,body.inmenu #score,bod
 <div id="newver" role="alertdialog" aria-modal="true" aria-labelledby="newtitle" hidden><div><h3 id="newtitle">🆕 ¡Hay una versión nueva!</h3><p id="newtext"></p><button type="button" class="big" id="newgo">Actualizar ahora</button></div></div>
 <script>
 const $=id=>document.getElementById(id);
-const VERSION=169; // igual que en sw.js; subir SIEMPRE los dos a la vez
+const VERSION=170; // igual que en sw.js; subir SIEMPRE los dos a la vez
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -833,7 +833,7 @@ const SERVE_AT=.52,serveCue=()=>S.state==='serve'&&S.toss!==null&&!S.kind&&Math.
 // fm = cuánto flota, cv = el balón hace curva, au = color de su aura
 const sv=i=>story&&i>=0?lookOf(i):{};
 const serveKind=(i,t)=>{const v=sv(i).sv,half=()=>Math.random()<.5?'power':'float';
-  return v==='power'||v==='king'?'power':v==='float'?'float':v==='alt'?half():v==='odin'?(Math.random()<.85?'float':'power'):Math.random()<lvlOf(t).pow?'power':'float'};
+  return v==='power'||v==='king'?'power':v==='float'?'float':v==='alt'?half():v==='odin'?'float':Math.random()<lvlOf(t).pow?'power':'float'};
 // salto flotante: lo hacen todos los seniors (los alevines y los de base todavía sacan desde el suelo)
 const saltaFlot=i=>isApe(i)||i<2||!(story&&story.c2&&C2.junior());
 function curva(v){ // efecto lateral: sale abierto y se cierra; cae en el mismo sitio
@@ -1324,7 +1324,9 @@ function spikeTime(p){ // lo mismo para el remate, contando que el jugador está
 }
 // 2 perfecto, 1 bien, 0 regular: manda lo peor de la colocación y del momento de pulsar
 function judge(i,err,smash){ // el remate perdona un poco más que la recepción y la colocación
-  const p=S.p[i],d=dist(p),e=Math.abs(err),pos=d<=(smash?.62:.45)?2:d<=(smash?.88:.72)?1:0,time=e<=(smash?.22:.14)?2:e<=(smash?.42:.28)?1:0;
+  const p=S.p[i],d=dist(p),e=Math.abs(err),
+    peq=sv(S.last).sv==='odin'&&team(S.last)!==team(i)?.78:1, // ante Odín el aro es más pequeño: hay que colocarse mejor
+    pos=d<=(smash?.62:.45)*peq?2:d<=(smash?.88:.72)*peq?1:0,time=e<=(smash?.22:.14)?2:e<=(smash?.42:.28)?1:0;
   const g=p.dive>0?0:Math.min(pos,time),why=pos<time?'colócate mejor':err>0?'pronto':'tarde';
   S.judge={n:((S.judge&&S.judge.n)||0)+1,i,g,text:p.dive>0?'¡Salvada!':g===2?'¡PERFECTO!':g===1?'Bien · '+why:why.charAt(0).toUpperCase()+why.slice(1)};
   p.g=g;
@@ -1402,7 +1404,7 @@ function saveServe(){
   if(d>.3){const v=Math.min(d/Math.max(T-.08,.08),9);p.save={x:dx/d*v,z:dz/d*v}}
   if(T<.3&&d>.8){p.cool=0;dive(p,r,at)}
   if(b.vy<0&&b.y<.7&&Math.sign(b.x)===side(r)){
-    const k=Math.hypot(b.x-p.x,b.z-p.z);if(window.snaps)window.snaps.push(k);
+    
     p.x=b.x;p.z=b.z;p.cool=0;p.down=0;p.save=null;hit(i,'pass')}
 }
 function step(dt){
