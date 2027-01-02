@@ -50,7 +50,7 @@ const M=[
   {id:'s1',lv:'senior',t:'Los gemelos',d:'Sumu y Samu se entienden sin mirarse: colocaciones bajas y ataques antes de que te coloques.',riv:[J('sumu',{veloz:.94,solid:1,bloq:.8,jset:1,quick:1,sv:'alt',au:25}),J('samu',{quick:1,solid:1,sv:'alt',au:26})],ai:A3,mate:M3,pts:11,best:1,chip:'⚡ Combinaciones rápidas'},
   {id:'s4',lv:'senior',t:'La final: Odín y Medina',d:'Odín saca flotando en salto y golpea como un gorila. A Medina no se le cae un balón.',riv:[J('odinfinal',{ape:1,mas:1,sv:'odin',nf:1,fm:2.1}),J('medina',{bloq:1,titan:1,solid:1,wall:1,sv:'alt',nf:1,fm:1.7,au:24})],ai:A4,mate:M3,pts:11,best:1,final:1,chip:'🦍 El jefe final'}];
 // dificultad de los cuatro senior, medida contra un jugador de 2.500 copas y de menos a más (k mayor = más flojos)
-for(const[id,k]of[['s2',1.4],['s3',3.45],['s1',4.2],['s4',3.65]]){const m=M.find(m=>m.id===id),a={...m.ai};
+for(const[id,k]of[['s2',1.15],['s3',3.15],['s1',3.85],['s4',3.35]]){const m=M.find(m=>m.id===id),a={...m.ai};
   for(const f of['err','miss','react','sfail'])if(a[f]!=null)a[f]*=1+k;a.speed*=1-.12*k;a.sfail=Math.min(.1,a.sfail);if(a.def!=null)a.def*=1+k*.5;m.ai=a}
 const get=id=>M.find(m=>m.id===id),title=m=>m.name||m.riv.map(r=>r.name).join(' y ');
 
