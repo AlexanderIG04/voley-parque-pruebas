@@ -352,7 +352,7 @@ function google_(){
   gpaint('gbtn',google_);
 }
 /* ---------- invitar a entrar: tarjeta en el menú principal y nombre justo al entrar ---------- */
-const promo=()=>Date.now()<=Date.parse('2027-01-06T23:59:59+01:00');
+const promo=()=>Date.now()<=Date.parse('2027-01-14T23:59:59+01:00');
 const joinCss=document.createElement('style');
 joinCss.textContent=`#joincard{margin-top:auto;display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:16px;background:#fff;color:#14204a;border:3px solid #0a0e22;box-shadow:0 4px 0 #0a0e22;text-align:left;font-family:inherit;cursor:pointer;flex:none}
 #joincard[hidden]{display:none}#joincard i{flex:none;width:38px;height:38px;border-radius:50%;border:2px solid #dadce0;display:flex;align-items:center;justify-content:center;font:900 22px system-ui;color:#4285f4;font-style:normal}
@@ -365,7 +365,7 @@ document.head.append(joinCss);
 const joinBtn=document.createElement("button");joinBtn.id="joincard";joinBtn.type="button";joinBtn.hidden=true;$("lplay").parentNode.before(joinBtn);
 function joinCard(){
   joinBtn.hidden=!!meta;if(meta)return;
-  const h=`<i>G</i><span><b>Reserva tu nombre</b><small>Entra con Google y guarda tu progreso</small>${promo()?'<em>🎁 Hasta el 6 de enero: aura rosa + 100 ⭐</em>':''}</span><u>Entrar</u>`;
+  const h=`<i>G</i><span><b>Reserva tu nombre</b><small>Entra con Google y guarda tu progreso</small>${promo()?'<em>🎁 Hasta el 14 de enero: aura rosa + 100 ⭐</em>':''}</span><u>Entrar</u>`;
   if(joinBtn.dataset.h!==h){joinBtn.dataset.h=h;joinBtn.innerHTML=h}
 }
 function joinAsk(){
