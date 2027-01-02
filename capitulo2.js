@@ -11,7 +11,7 @@ const nora=K('Nora',[19,1,2,0,1,1,1,4,1,0]),hugo=K('Hugo',[13,2,0,0,2,0,0,9,0,0]
   olivia=K('Olivia',[19,3,2,0,0,6,5,3,1,0]),mateo=K('Mateo',[14,0,1,0,2,0,0,8,0,0]);
 const chiqui=k=>({name:k.name,look:{...k.look,cu:k.look.cu.map((v,i)=>i===1?3:v),sc:[.8,.8,.8],chibi:1.14}}); // todos con los ojos grandes
 const ALEVINES=[K('Pablo',[18,3,1,0,1,2,2,1,1,0]),K('Carla',[9,3,2,0,0,4,2,2,1,0]),K('Toni',[15,2,0,0,3,0,0,3,0,0]),K('Julia',[20,2,3,0,2,1,1,4,1,0])].map(chiqui);
-const marcos=K('Marcos',[13,0,1,0,2,0,0,14,2,0]),irene=K('Irene',[19,4,3,0,1,0,0,1,1,0]),adrian=K('Adrián',[17,0,1,0,1,4,1,12,2,0]),noa=K('Noa',[20,4,2,0,3,1,1,7,1,0]),
+const marcos=K('Marcos',[13,0,1,0,2,0,0,14,2,0]),irene=K('Irene',[19,4,3,0,1,0,0,1,1,0]),adrian=K('Adrián',[13,0,1,0,1,4,1,12,2,0]),noa=K('Noa',[20,4,2,0,3,1,1,7,1,0]),
   ruben=K('Rubén',[16,2,0,0,4,0,0,15,0,0]),paula=K('Paula',[10,4,3,0,0,6,5,2,1,0]),sergio=K('Sergio',[14,0,0,0,2,0,0,5,2,0]),alba=K('Alba',[8,3,2,0,5,0,0,9,1,0]),
   iker=K('Iker',[18,2,1,0,1,2,2,17,2,0]),claudia=K('Claudia',[19,2,2,0,2,3,2,6,1,0]);
 
@@ -20,7 +20,7 @@ const E1=ai(.48,.022,.07,1,.7,.72,.8,.065,.55),E2=ai(.4,.016,.055,1,.75,.78,.84,
   E3=ai(.25,.008,.03,1,.82,.86,.88,.032,.68), // la final contra los cuatro alevines: llegan a casi todo
   B1=ai(.3,.01,.04,1,.83,.85,.89,.04,.65),B2=ai(.22,.006,.028,1,.88,.9,.93,.03,.7),
   // def: cuánto les afecta un ataque fuerte al defender · iq: lo bien que buscan el hueco (y cuándo dejan la finta)
-  // Los cuatro partidos senior, de menos a más: King y George · Santi y Pedrito · los gemelos · Odín y Thor
+  // Los cuatro partidos senior, de menos a más: King y George · Santi y Pedrito · los gemelos · Odín y Medina
   A1=Object.assign(ai(.23,.009,.03,1,.78,.79,.82,.028,.68),{def:.7,iq:8,base:.06}),
   A2=Object.assign(ai(.28,.013,.04,1,.62,.59,.54,.035,.58),{def:.74,iq:7,base:.07}),   // buenos recibiendo, sin ser un muro
   A3=Object.assign(ai(.08,.001,.008,1.09,.94,.96,.97,.009,.89),{def:.4,iq:13,base:.02}),
@@ -47,7 +47,7 @@ const M=[
   {id:'s2',lv:'senior',t:'La corona',d:'George cierra la red como un muro y King ataca con su aura de rey.',riv:[J('george',{bloq:1,wall:1,au:27,sv:'float'}),J('king2',{jset:1,solid:1,sv:'king',nf:1,fm:1.7,eq:{as:5,aa:5}})],ai:A1,mate:M3,pts:11,best:1,chip:'🧱 Bloqueo casi total'},
   {id:'s3',lv:'senior',t:'Fuego y sombra',d:'Santi llega a todo y se levanta antes que nadie. Pedrito pega con pura furia.',riv:[J('santi',{nico:1,au:27,solid:1,sv:'float'}),J('jabali',{bloq:1,fire:1,au:28,sv:'power',nf:1,cv:1})],ai:A2,mate:M3,pts:11,best:1,chip:'🔥 Defensa imposible y ataque de fuego'},
   {id:'s1',lv:'senior',t:'Los gemelos',d:'Sumu y Samu se entienden sin mirarse: colocaciones bajas y ataques antes de que te coloques.',riv:[J('sumu',{veloz:.94,solid:1,bloq:.8,jset:1,quick:1,sv:'alt',au:25}),J('samu',{quick:1,solid:1,sv:'alt',au:26})],ai:A3,mate:M3,pts:11,best:1,chip:'⚡ Combinaciones rápidas'},
-  {id:'s4',lv:'senior',t:'La final: Odín y Thor',d:'Odín saca flotando en salto y golpea como un gorila. A Thor no se le cae un balón.',riv:[J('odinfinal',{ape:1,mas:1,sv:'odin',nf:1,fm:2.1}),J('medina',{bloq:1,titan:1,solid:1,wall:1,sv:'alt',nf:1,fm:1.7,au:24})],ai:A4,mate:M3,pts:11,best:1,final:1,chip:'🦍 El jefe final'}];
+  {id:'s4',lv:'senior',t:'La final: Odín y Medina',d:'Odín saca flotando en salto y golpea como un gorila. A Medina no se le cae un balón.',riv:[J('odinfinal',{ape:1,mas:1,sv:'odin',nf:1,fm:2.1}),J('medina',{bloq:1,titan:1,solid:1,wall:1,sv:'alt',nf:1,fm:1.7,au:24})],ai:A4,mate:M3,pts:11,best:1,final:1,chip:'🦍 El jefe final'}];
 const get=id=>M.find(m=>m.id===id),title=m=>m.name||m.riv.map(r=>r.name).join(' y ');
 
 /* ---------- partido ---------- */
@@ -436,7 +436,7 @@ function estela(now,dt){
 }
 /* premios de la historia: solo aspectos (nunca estrellas), y se dan al ganar la final de cada nivel.
    h: peinados, e: ojos (índices de OPT). En pruebas está todo abierto */
-const PREMIOS={ef:{h:[20,13,15],e:[3],txt:'peinados «Ondulado», «Buzz cut» y «Afro corto», y ojos «Muy grandes»'},bf:{h:[19,16,18,17],txt:'peinados «Liso largo», «Afro grande», «Liso» y «Cresta»'},
+const PREMIOS={ef:{h:[20,13,15],e:[3],txt:'peinados «Ondulado», «Buzz cut» y «Afro corto», y ojos «Muy grandes»'},bf:{h:[19,16,18],txt:'peinados «Liso largo», «Afro grande» y «Liso»'},
   s4:{txt:'tu personaje en talla alevín y un compañero a tu gusto'}};
 const tengo=(tipo,v)=>{const id=Object.keys(PREMIOS).find(k=>(PREMIOS[k][tipo]||[]).includes(v));return!id||abierto()||done.includes(id)};
 /* premio final del capítulo 2: tu personaje en tamaño alevín (en pruebas, abierto para verlo) */

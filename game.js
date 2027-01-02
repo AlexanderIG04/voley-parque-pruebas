@@ -4,7 +4,7 @@ export default function createGame(env){
 const{window,document,localStorage,location,navigator,matchMedia,addEventListener,removeEventListener,setInterval,setTimeout,clearInterval,clearTimeout,requestAnimationFrame,fetch,WebSocket,Image,innerWidth,innerHeight,devicePixelRatio,history,getComputedStyle,THREE}=env;
 
 const $=id=>document.getElementById(id);
-const VERSION=164; // igual que en sw.js; subir SIEMPRE los dos a la vez
+const VERSION=165; // igual que en sw.js; subir SIEMPRE los dos a la vez
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -1103,7 +1103,7 @@ function boot(){
   $('boottip').textContent=tips[Math.random()*tips.length|0];
   const t0=performance.now();let shown=0;
   const tick=()=>{
-    const faces=[...document.querySelectorAll('#roster button:not([data-v="11"]) img')].filter(i=>i.src.startsWith('data:')),t=performance.now()-t0;
+    const faces=[...document.querySelectorAll('#roster button:not([data-v="11"]):not([data-v="10"]) img')].filter(i=>i.src.startsWith('data:')),t=performance.now()-t0;
     if(!faces.length)thumbnails();
     const goal=faces.length===PLAY.length||t>6000?Math.min(1,t/1600):Math.min(.85,t/1800);
     shown+=(goal-shown)*.2;bar.style.width=Math.round(shown*100)+'%';$('bootpct').textContent=Math.round(shown*100)+'%';
@@ -1558,7 +1558,7 @@ function dyeCloth(model){ // Mery viste de morado: se cambia solo el verde de la
 /* ---------- editor: una cabeza propia montada con piezas de las cabezas de KayKit ---------- */
 const OPT={h:['Calvo','Caballero','George','Mery','China','Tormenta','Melena larga','Melena corta','Coleta alta','Dos coletas','Trenza','Moño alto','Dos moños','Buzz cut','Rapado','Afro corto','Afro grande','Cresta','Liso','Liso largo','Ondulado'],e:['Redondos','Con pestañas','Grandes','Muy grandes','Grandes con ceja'],n:['Ancha','Pequeña','Recta','Afilada'],b:['Anchas','Rectas','Finas','Arqueadas'],f:['Sin barba','Barba','Bigote y perilla','Bigote','Perilla','Barba afeitada','Perilla de chivo','Perilla redonda']};
 // lo nuevo no está en las piezas de serie: se modela aparte (gemelos.js)
-const NEWH={13:'buzz2',14:'buzz2', /* el rapado se ha quitado: quien lo tuviera queda con buzz cut */15:'afroS2',16:'afroB2',17:'cresta',18:'liso3',19:'aitana',20:'ondulado'},NEWE={2:'grandesA',3:'grandesB',4:'grandesC'},NEWF={5:{stubble:1},6:{goatee:1},7:{goatee:2}};
+const NEWH={13:'buzz2',14:'buzz2', /* el rapado se ha quitado: quien lo tuviera queda con buzz cut */15:'afroS2',16:'afroB2',17:'buzz2', /* la cresta se ha quitado, como el rapado */18:'liso3',19:'aitana',20:'ondulado'},NEWE={2:'grandesA',3:'grandesB',4:'grandesC'},NEWF={5:{stubble:1},6:{goatee:1},7:{goatee:2}};
 function newStyle(cu){const h=NEWH[cu[0]],e=NEWE[cu[1]],f=NEWF[cu[3]];if(!h&&!e&&!f)return null;
   const color=HAIRS[cu[5]],beard=HAIRS[cu[10]?cu[10]-1:cu[5]];return{color,skin:cu[4],hair:h,eyes:e,goatee:f&&f.goatee,stubble:f&&f.stubble?beard:undefined}}
 const SKINS=['#f8cba8','#ee9a6c','#d98a5c','#b56f47','#8d5434','#5e3a28'];
@@ -2124,7 +2124,7 @@ const KITCLUB={sumu:{z:kitDos(kitZ('#e6107a','#e20f77','#d40c6d','#c90a66','#ff6
 const JEFES2=[...TWINS,{id:'king2',name:'King',aura:'king',look:{c:CUSTOM,cu:[0,0,1,1,2,1,1,9,2,0,0],gm:3}},
   {id:'jabali',name:'Jabalí',look:{c:CUSTOM,cu:[0,0,1,0,2,0,0,3,2,0,0],gm:4}},
   {id:'santi',name:'Santi',role:'libero',look:{c:CUSTOM,cu:[0,0,1,0,3,0,0,8,2,0,0],gm:5}},
-  {id:'medina',name:'Thor',role:'companero',look:{c:CUSTOM,cu:[0,0,3,0,1,1,1,11,3,0,0],gm:6,brow:'#5a3a1f'}},
+  {id:'medina',name:'Medina',role:'companero',look:{c:CUSTOM,cu:[0,0,3,0,1,1,1,11,3,0,0],gm:6,brow:'#5a3a1f'}},
   {id:'george',name:'George',look:{c:6}},
   // Odín como jefe final: el mismo físico, con las mecánicas y auras del gorila (saque flotante y ataque). Aparte del Odín de siempre
   {id:'odinfinal',name:'Odín',role:'final',aura:'gorila',look:{c:2}}].map(j=>({...j,look:{...j.look,est:KITCLUB[j.id]}}));
@@ -4029,8 +4029,8 @@ function cardList(t){
   const out=[];for(const i of[t*2,t*2+1]){if(i===1&&story&&story.solo)continue;out.push({i,name:names[i],look:lookOf(i),sub:cardSub(t,i)})}
   if(t&&S.bench&&story&&story.benchRiv)story.benchRiv.forEach(r=>out.push({i:-1,name:r.name,look:r.look,sub:'ALEVÍN'}));
   return out}
-const COLOR_JEFE={George:'#3aa8ff',King:'#e11d2e',Santi:'#ffd21a','Jabalí':'#ff6a14',Sumu:'#ff2f9a',Samu:'#22c955','Odín':'#a678ff',Thor:'#1f6bff'};
-const ICONO_JEFE={George:'🔥',King:'👑',Santi:'🥷','Jabalí':'🐗',Sumu:'🌪️',Samu:'🍃','Odín':'👁️',Thor:'⚡'};
+const COLOR_JEFE={George:'#3aa8ff',King:'#e11d2e',Santi:'#ffd21a','Jabalí':'#ff6a14',Sumu:'#ff2f9a',Samu:'#22c955','Odín':'#a678ff',Medina:'#1f6bff'};
+const ICONO_JEFE={George:'🔥',King:'👑',Santi:'🥷','Jabalí':'🐗',Sumu:'🌪️',Samu:'🍃','Odín':'⚡',Medina:'🌊'};
 const jefe=t=>{const m=t!==myTeam()&&story&&story.c2&&window.C2&&C2.M.find(m=>m.id===story.c2);return!!m&&m.lv==='senior'};
 function teamCards(t,extra){
   const list=cardList(t),head=t===myTeam()?'TU EQUIPO':'RIVALES';
@@ -4402,7 +4402,12 @@ const save=()=>{try{localStorage.setItem('pruebas-voley',JSON.stringify({v:40,..
 document.querySelectorAll('.dots').forEach(box=>{for(const o of $(box.dataset.for).options){
   const b=button(box,'','',()=>change(box.dataset.for,o.value));b.dataset.v=o.value;b.style.background='#'+o.value;b.setAttribute('aria-label',o.text)}});
 for(const o of $('chr').options){const b=button($('roster'),'','',()=>change('chr',o.value));b.dataset.v=o.value;
-  if(+o.value===CUSTOM){b.className='own';b.innerHTML='<i>✏️</i>Mi personaje'}else{b.append(new Image(),o.text);b.firstChild.alt=''}}
+  if(+o.value===CUSTOM){b.className='own';b.innerHTML='<img alt=""><u>✏️</u>Mi personaje'}else{b.append(new Image(),o.text);b.firstChild.alt=''}}
+// la tarjeta de «Mi personaje» enseña cómo está guardado ahora mismo
+function mySnapshot(){
+  const im=document.querySelector(`#roster [data-v="${CUSTOM}"] img`);if(!im||!window.retrato)return;
+  retrato({c:CUSTOM,cu:cleanCu(face),...myPerks(),...(window.C2&&C2.alevin()?{mini:1}:{}),casual:$('court').value!=='hall'},src=>im.src=src);
+}
 function setFace(i,v){
   face[i]=v;face=cleanCu(face);try{localStorage.setItem('pruebas-voley-cara',JSON.stringify(face))}catch(e){}
   $('chr').dispatchEvent(new Event('change'));syncUI();
@@ -4412,7 +4417,7 @@ const faceSync=[];
 const HAIR_LOCK={0:0,5:0,8:0,9:0,10:1,11:1,12:1},lockedHair=h=>h in HAIR_LOCK&&!(cleared[HAIR_LOCK[h]]>=6)||!!window.C2&&!C2.tengo('h',h),lockedEye=e=>!!window.C2&&!C2.tengo('e',e);
 {const box=$('editor'),row=label=>{const r=document.createElement('div');r.className='opt';const t=document.createElement('span');t.textContent=label;r.append(t);box.append(r);return r};
   for(const[i,label,list]of[[0,'Pelo',OPT.h],[1,'Ojos',OPT.e],[8,'Nariz',OPT.n],[2,'Cejas',OPT.b],[3,'Barba',OPT.f.slice(0,5)],[9,'Mano',['Diestro','Zurdo']]]){const r=row(label),n=list.length;
-    const step=d=>{let v=(face[i]+d+n)%n;while(i===0&&(v===14||lockedHair(v))||i===1&&(v===2||v===4||lockedEye(v)))v=(v+d+n)%n;setFace(i,v)};
+    const step=d=>{let v=(face[i]+d+n)%n;while(i===0&&(v===14||v===17||lockedHair(v))||i===1&&(v===2||v===4||lockedEye(v)))v=(v+d+n)%n;setFace(i,v)};
     button(r,'','‹',()=>step(-1));const v=document.createElement('b');r.append(v);button(r,'','›',()=>step(1));
     faceSync.push(()=>v.textContent=list[face[i]])}
   for(const[i,label,list]of[[4,'Piel',SKINS],[5,'Pelo y barba',HAIRS],[6,'Color cejas',HAIRS]]){const r=row(label),sw=document.createElement('div');sw.className='sw';r.append(sw);
@@ -4447,6 +4452,7 @@ function syncUI(){
   editorSync();faceSync.forEach(f=>f());
   document.querySelectorAll('.seg,.dots,#roster').forEach(box=>{const v=$(box.dataset.for||'chr').value;[...box.children].forEach(b=>b.classList.toggle('on',b.dataset.v===v))});
   $('heroname').textContent=$('n0').value.trim()||CHARS[+$('chr').value];
+  mySnapshot();
 
 }
 
@@ -4904,8 +4910,10 @@ $('uok').onclick=unlockClose;
 $('uuse').onclick=()=>{const c=CHARS.indexOf($('uname').textContent);if(c>=0){$('chr').value=c;$('chr').dispatchEvent(new Event('change'));syncUI()}unlockClose()};
 $('bmenu').onclick=()=>{hush();screen('home')};
 $('tomenu').onclick=()=>{hush();screen('home')};
-$('pausebtn').onclick=()=>{if(!net.on)paused=true;release();const risk=liga&&!liga.res&&!net.on;$('quit').textContent=net.on?'Salir de la sala':risk&&liga.loss?`Abandonar (−${liga.loss} 🏆)`:'Salir al menú';$('pinfo').innerHTML=story&&!net.on?story.c2?C2.card():missionCard(story.cat,story.n,story.round):risk?'<p>⚠️ Si sales o cierras el juego, cuenta como derrota.</p>':'';screen('pause')};
+$('pausebtn').onclick=()=>{if(!net.on)paused=true;release();const risk=liga&&!liga.res&&!net.on;$('quit').textContent=net.on?'Salir de la sala':risk&&liga.loss?`Abandonar (−${liga.loss} 🏆)`:'Salir al menú';$('pinfo').innerHTML=story&&!net.on?story.c2?C2.card():missionCard(story.cat,story.n,story.round):risk?'<p>⚠️ Si sales o cierras el juego, cuenta como derrota.</p>':'';$('restart').hidden=!story||net.on;screen('pause')};
 $('resume').onclick=()=>{release();hide();paused=false};
+// en el modo historia la misión se puede empezar de cero (primer partido, primer set) sin salir al menú
+$('restart').onclick=()=>{if(!story||net.on)return;hush();if(story.c2)C2.play(story.c2);else playStory(story.cat,story.n,0)};
 $('quit').onclick=()=>{paused=true;hush();if(net.on){leaveRoom();lobbyOff()}else if(liga&&!liga.res&&forfeit())club();screen('home')};
 {const lost=forfeit();if(lost){const d=document.createElement('div');d.id='gone';d.innerHTML=`<div><h3>Partido abandonado</h3><p>Saliste sin terminar el último partido de carrera y has perdido <b>${lost} 🏆</b>.</p><button type="button" class="big">Entendido</button></div>`;d.querySelector('button').onclick=()=>d.remove();document.body.append(d);club()}}
 let prev=0,acc=0;

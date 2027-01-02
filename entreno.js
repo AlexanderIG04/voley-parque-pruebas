@@ -5,7 +5,7 @@
 const OTRA=7.4,GIRO=3.7; // la otra pista va al lado (en z); el pabellón entero se gira y se corre GIRO para que cada pista caiga en una mitad
 const kind=()=>{if(!S||S.court!=='hall')return null;const m=story&&story.c2&&window.C2&&C2.M.find(m=>m.id===story.c2);return m?m.lv:'senior'}; // en partido libre y online, el pabellón de los seniors
 // el árbitro alevín: el más pequeño del club y el que más en serio se lo toma
-const PEQUE={c:CUSTOM,cu:[16,2,0,0,1,4,3,0,1,0,0],chandal:1,eq:{ch:1},est:{},sc:[.8,.8,.8],chibi:1.14}; // con el chándal del Cabezo
+const PEQUE={c:CUSTOM,cu:[18,2,3,0,1,6,6,0,0,0,0],chandal:1,eq:{ch:1},est:{},sc:[.8,.8,.8],chibi:1.14}; // con el chándal del Cabezo
 
 /* ---------- la red de entrenamiento: postes blancos de toda la vida, sin protectores ---------- */
 let netTex=null;
