@@ -4,7 +4,7 @@ export default function createGame(env){
 const{window,document,localStorage,location,navigator,matchMedia,addEventListener,removeEventListener,setInterval,setTimeout,clearInterval,clearTimeout,requestAnimationFrame,fetch,WebSocket,Image,innerWidth,innerHeight,devicePixelRatio,history,getComputedStyle,THREE}=env;
 
 const $=id=>document.getElementById(id);
-const VERSION=168; // igual que en sw.js; subir SIEMPRE los dos a la vez
+const VERSION=169; // igual que en sw.js; subir SIEMPRE los dos a la vez
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -255,7 +255,8 @@ function hit(i,type,ax=0,az=0){
   if(defending)e+=.55*(human?1:lvlOf(t).def??1); // defender un remate siempre es difícil
   else if(!serve&&S.b.fl)e+=.45; // el flotante engaña
   if(isMate(i)&&!serve&&!defending&&type!=='atk')e=Math.min(e,.15);
-  if(!serve&&S.noAce===S.serving&&!S.hits)e=Math.min(e,.1);
+  if(!serve&&t===S.shield)S.shield=null; // el saque ya ha vuelto: se acabó la protección
+  if(!serve&&S.shield===S.serving)e=Math.min(e,.05);
   if(!human&&lvlOf(t).firme&&!defending)e=Math.min(e,type==='atk'?.2:.12); // los jefes senior no regalan jugadas fáciles
   let v,word=q>.78?'¡PERFECTO!':q>.5?'Bien':'Regular…',hard=false;
   if(type==='pass'&&S.touches>=maxT(t))type='over';
@@ -384,8 +385,11 @@ function point(t,why){
   S.score[t]+=story&&story.c2?C2.pts(t,why):1;
   // punto directo: puntúa quien saca y el rival, como mucho, ha llegado a tocarla una vez
   S.ace=t===S.serving&&(!S.hits||S.hits===1&&team(S.last)!==t);
-  // nunca dos saques directos seguidos (salvo online): tras uno, el siguiente saque del mismo equipo siempre se recibe
-  {const directo=S.ace,libre=net.on||net.seats.some(q=>q);if(S.noAce===t)S.ace=false;S.noAce=directo&&!libre?t:null}
+  // límite de saques directos solo para personas contra la máquina (ella sí puede encadenarlos):
+  // tras uno, el siguiente se recibe casi siempre; tras dos seguidos, siempre
+  {const hay=e=>!!(S.hum&&(S.hum[e*2]||S.hum[e*2+1])),cuenta=S.ace&&hay(t)&&!hay(1-t);
+   S.racha=cuenta?(S.rachaT===t?S.racha:0)+1:0;S.rachaT=cuenta?t:null;
+   S.shield=cuenta&&(S.racha>=2||Math.random()<.5)?t:null;S.p.forEach(q=>q.save=null)}
   if(t!==S.serving){S.serving=t;S.server[t]^=1}
   if(story&&story.solo)S.server[0]=0;
   // block out: el último toque fue del bloqueo rival y el balón acaba fuera
@@ -427,6 +431,7 @@ function glide(p,t,dt){ // acelera y frena como una persona; en el aire conserva
   const s=side(t);
   if(p.dive>0||p.down>0){p.vx=p.vz=0}
   else if(p.y===0){
+    if(p.save){p.ix=p.save.x;p.iz=p.save.z} // corre a por el saque protegido
     const a=1-Math.exp(-(p.ix||p.iz?19:23)*dt); // arranca y frena en curva, sin tirones
     p.vx=(p.vx||0)+((p.ix||0)-(p.vx||0))*a;p.vz=(p.vz||0)+((p.iz||0)-(p.vz||0))*a;
   }
@@ -542,7 +547,7 @@ function cpu(i,active,land,dt){
   if(p.cool<=0&&inReach(p)&&b.vy<0&&(up?b.y<p.y+2.55:p.y===0&&b.y<2.15)){
     const over=touches>=maxT(t)-1||(touches===1&&!isMate(i)&&Math.random()<.1); // tu compañero siempre te la coloca
     // los remates se le escapan mucho más que las bolas fáciles
-    const miss=!sure&&!(S.noAce===S.serving&&S.hits<2)&&!(lvlOf(t).firme&&!(S.hard&&touches===0))&&Math.random()<(S.rally===0&&trait(i,'recibe')?.35:1)*(S.hard&&touches===0?L.miss*2+(.2+(S.super?.3:0)+(S.pserve?.12:0))*(L.def??1):L.miss*.6*(1+S.rally*.04))+(S.feint&&!sv(i).lee?.14:0);
+    const miss=!sure&&!(S.shield===S.serving&&t!==S.shield)&&!(lvlOf(t).firme&&!(S.hard&&touches===0))&&Math.random()<(S.rally===0&&trait(i,'recibe')?.35:1)*(S.hard&&touches===0?L.miss*2+(.2+(S.super?.3:0)+(S.pserve?.12:0))*(L.def??1):L.miss*.6*(1+S.rally*.04))+(S.feint&&!sv(i).lee?.14:0);
     if(miss){S.plan.miss=t;p.swing=.3;return}
     if(!over)return hit(i,'pass');
     const foes=[S.p[(1-t)*2],S.p[(1-t)*2+1]];
@@ -635,17 +640,27 @@ function setTime(p){ // cuánto falta para que el balón caiga a las manos de qu
   for(let t=1/60;t<1.2;t+=1/60){bv-=g/60;by+=bv/60;pv-=G/60;py=Math.max(0,py+pv/60);if(by-py<=1.95&&bv<pv)return t}
   return 1.2;
 }
-// el saque protegido: si el balón va dentro y nadie llega, el receptor más cercano lo levanta
-function saveServe(dt){
-  if(!S||S.state!=='play'||S.noAce!==S.serving||S.rally!==0||S.hits)return;
-  const r=1-S.serving,s=side(r),b=S.b;if(Math.sign(b.x)!==s||b.vy>=0)return;
-  const at=predict(.6);if(Math.abs(at.x)>HX+R||Math.abs(at.z)>HZ+R)return; // si va fuera, que caiga
-  const ids=[r*2,r*2+1].filter(i=>!(i===1&&story&&story.solo)),i=ids.sort((a,c)=>Math.hypot(S.p[a].x-b.x,S.p[a].z-b.z)-Math.hypot(S.p[c].x-b.x,S.p[c].z-b.z))[0],p=S.p[i];
-  if(b.y<1.6){const k=Math.min(1,dt*10);p.x+=(b.x-p.x)*k;p.z+=(b.z-p.z)*k}
-  if(b.y<.7){p.x=b.x;p.z=b.z;p.cool=0;p.down=0;hit(i,'pass')}
+// el saque protegido: el que recibe lo devuelve sí o sí. Que se vea natural: sale corriendo desde el saque,
+// se tira en plancha si va justo, y solo al final se le acaba de acercar al balón lo que falte
+function saveServe(){
+  if(!S)return;S.p.forEach(q=>q.save=null);
+  if(S.state!=='play'||S.shield!==S.serving)return;
+  const r=1-S.serving,b=S.b,at=predict(.6);
+  if(Math.sign(at.x)!==side(r)&&Math.sign(b.x)!==side(r))return;
+  if(!S.hits){if(Math.abs(at.x)>HX+R||Math.abs(at.z)>HZ+R)return} // si el saque va fuera, que caiga
+  else if(team(S.last)!==r)return;
+  let ids=[r*2,r*2+1].filter(i=>!(i===1&&story&&story.solo));
+  if(S.hits&&ids.length>1)ids=ids.filter(i=>i!==S.last); // sin dobles
+  const i=ids.sort((a,c)=>Math.hypot(S.p[a].x-at.x,S.p[a].z-at.z)-Math.hypot(S.p[c].x-at.x,S.p[c].z-at.z))[0],p=S.p[i];
+  const dx=at.x-p.x,dz=at.z-p.z,d=Math.hypot(dx,dz),T=b.y>.6?fallTime(.6):0;
+  if(d>.3){const v=Math.min(d/Math.max(T-.08,.08),9);p.save={x:dx/d*v,z:dz/d*v}}
+  if(T<.3&&d>.8){p.cool=0;dive(p,r,at)}
+  if(b.vy<0&&b.y<.7&&Math.sign(b.x)===side(r)){
+    const k=Math.hypot(b.x-p.x,b.z-p.z);if(window.snaps)window.snaps.push(k);
+    p.x=b.x;p.z=b.z;p.cool=0;p.down=0;p.save=null;hit(i,'pass')}
 }
 function step(dt){
-  saveServe(dt);
+  saveServe();
   if(story&&story.c2&&!S.tut)dt*=C2.time(dt);
   if(S.intro>0){S.intro-=dt;return} // presentación de las parejas
   if(S.freeze>0){S.freeze-=dt;return} // instante congelado en el impacto
