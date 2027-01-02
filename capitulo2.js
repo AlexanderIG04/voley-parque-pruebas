@@ -18,6 +18,7 @@ const marcos=K('Marcos',[13,0,1,0,2,0,0,14,2,0]),irene=K('Irene',[19,4,3,0,1,0,0
 /* ---------- dificultad: la escuela arranca donde acaba «Difícil» y el resto sube desde ahí ---------- */
 const E1=ai(.48,.022,.07,1,.7,.72,.8,.065,.55),E2=ai(.4,.016,.055,1,.75,.78,.84,.055,.6),
   E3=ai(.25,.008,.03,1,.82,.86,.88,.032,.68), // la final contra los cuatro alevines: llegan a casi todo
+  E4M=ai(.75,.14,.17,.85,.75,.78,.84,.055,.6), // «Más vale maña»: sin pegar fuerte, defienden peor; atacan como antes
   B1=ai(.3,.01,.04,1,.83,.85,.89,.04,.65),B2=ai(.22,.006,.028,1,.88,.9,.93,.03,.7),
   // def: cuánto les afecta un ataque fuerte al defender · iq: lo bien que buscan el hueco (y cuándo dejan la finta)
   // Los cuatro partidos senior, de menos a más: King y George · Santi y Pedrito · los gemelos · Odín y Medina
@@ -34,7 +35,7 @@ const M=[
   {id:'e1',lv:'escuela',t:'Primer día de escuela',d:'Los de la escuela entrenan en serio. Nada que ver con el parque.',riv:[nora,hugo],ai:E1,mate:M1,pts:9},
   {id:'e2',lv:'escuela',t:'Uno contra dos',d:'Tu pareja no ha venido. Recibes, te la colocas y atacas tú solo: los tres toques son tuyos.',riv:[vega,leo],ai:E1,mate:M1,pts:7,solo:1,chip:'1️⃣ Tú contra dos'},
   {id:'e3',lv:'escuela',t:'Ojos cerrados',d:'El círculo de caída desaparece. Lee el balón tú solo.',riv:[martina,izan],ai:E1,mate:M1,pts:9,blind:1,chip:'🙈 Sin marcas en el suelo'},
-  {id:'e4',lv:'escuela',t:'Más vale maña que fuerza',d:'Prohibido pegar fuerte: saque flotante y fintas. Ellos sí atacan, y las fintas se las saben.',riv:[{...lucia,look:{...lucia.look,lee:1}},{...bruno,look:{...bruno.look,lee:1}}],ai:E2,mate:M1,pts:9,soft:1,noPower:1,chip:'🪶 Solo fintas y flotantes'},
+  {id:'e4',lv:'escuela',t:'Más vale maña que fuerza',d:'Prohibido pegar fuerte: saque flotante y fintas. Ellos sí atacan.',riv:[lucia,bruno],ai:E4M,mate:M1,pts:9,soft:1,noPower:1,chip:'🪶 Solo fintas y flotantes'},
   {id:'e5',lv:'escuela',t:'Solo puntúa quien saca',d:'Reglas antiguas: si no sacas, ganar la jugada solo te devuelve el saque.',riv:[olivia,mateo],ai:E2,mate:M1,pts:7,sideout:1,chip:'☝️ Puntúa quien saca'},
   {id:'e6',lv:'escuela',t:'Tobillo torcido',d:'Tu pareja sigue en pista, pero casi no puede moverse. Y vais perdiendo.',riv:[nora,izan],ai:E2,mate:M1,pts:9,hurt:1,start:[0,3]},
   {id:'ef',lv:'escuela',t:'Final: los cuatro alevines',d:'Son pequeños, pero son cuatro. Apenas quedan huecos donde dejar caer el balón.',riv:[ALEVINES[0],ALEVINES[1]],bench:[ALEVINES[2],ALEVINES[3]],ai:E3,mate:M2,pts:11,final:1,name:'4 alevines',chip:'👦👧 Cuatro rivales'},
@@ -45,9 +46,12 @@ const M=[
   {id:'b5',lv:'base',t:'El entrenador mira',d:'No se perdona nada: cada fallo (fuera, red o falta) vale dos puntos para el otro, sea vuestro o suyo.',riv:[iker,claudia],ai:B2,mate:M2,pts:11,double:1,chip:'📋 Los fallos valen doble'},
   {id:'bf',lv:'base',t:'Final de bases',d:'La mejor pareja de la cantera, al mejor de 3 sets.',riv:[sergio,claudia],ai:B2,mate:M2,pts:11,best:1,final:1},
   {id:'s2',lv:'senior',t:'La corona',d:'George cierra la red como un muro y King ataca con su aura de rey.',riv:[J('george',{bloq:1,wall:1,au:27,sv:'float'}),J('king2',{jset:1,solid:1,sv:'king',nf:1,fm:1.7,eq:{as:5,aa:5}})],ai:A1,mate:M3,pts:11,best:1,chip:'🧱 Bloqueo casi total'},
-  {id:'s3',lv:'senior',t:'Fuego y sombra',d:'Santi llega a todo y se levanta antes que nadie. Pedrito pega con pura furia.',riv:[J('santi',{nico:1,au:27,solid:1,sv:'float'}),J('jabali',{bloq:1,fire:1,au:28,sv:'power',nf:1,cv:1})],ai:A2,mate:M3,pts:11,best:1,chip:'🔥 Defensa imposible y ataque de fuego'},
+  {id:'s3',lv:'senior',t:'Fuego y sombra',d:'Santi llega a todo y se levanta antes que nadie. Pedrito pega con pura furia.',riv:[J('santi',{nico:1,recibe:1,au:27,solid:1,sv:'float'}),J('jabali',{recibe:1,bloq:1,fire:1,au:28,sv:'power',nf:1,cv:1})],ai:A2,mate:M3,pts:11,best:1,chip:'🔥 Defensa imposible y ataque de fuego'},
   {id:'s1',lv:'senior',t:'Los gemelos',d:'Sumu y Samu se entienden sin mirarse: colocaciones bajas y ataques antes de que te coloques.',riv:[J('sumu',{veloz:.94,solid:1,bloq:.8,jset:1,quick:1,sv:'alt',au:25}),J('samu',{quick:1,solid:1,sv:'alt',au:26})],ai:A3,mate:M3,pts:11,best:1,chip:'⚡ Combinaciones rápidas'},
   {id:'s4',lv:'senior',t:'La final: Odín y Medina',d:'Odín saca flotando en salto y golpea como un gorila. A Medina no se le cae un balón.',riv:[J('odinfinal',{ape:1,mas:1,sv:'odin',nf:1,fm:2.1}),J('medina',{bloq:1,titan:1,solid:1,wall:1,sv:'alt',nf:1,fm:1.7,au:24})],ai:A4,mate:M3,pts:11,best:1,final:1,chip:'🦍 El jefe final'}];
+// dificultad de los cuatro senior, medida contra un jugador de 2.500 copas y de menos a más (k mayor = más flojos)
+for(const[id,k]of[['s2',1.4],['s3',3.45],['s1',4.2],['s4',3.65]]){const m=M.find(m=>m.id===id),a={...m.ai};
+  for(const f of['err','miss','react','sfail'])if(a[f]!=null)a[f]*=1+k;a.speed*=1-.12*k;a.sfail=Math.min(.1,a.sfail);if(a.def!=null)a.def*=1+k*.5;m.ai=a}
 const get=id=>M.find(m=>m.id===id),title=m=>m.name||m.riv.map(r=>r.name).join(' y ');
 
 /* ---------- partido ---------- */
@@ -91,7 +95,10 @@ function time(dt){
     if(story.tired&&i<2)p.spd=Math.max(.52,1-.075*Math.max(0,(S.rally||0)-1))}
   if(S.bench)kids(dt);
   if(S.state==='play')for(const i of[2,3]){const p=S.p[i];
-    if(story.riv[i-2].look.nico&&p.dive>0&&p.slowAt!==S.rally&&S.b.x>0&&S.b.y<1.9&&dist(p)<1.9){p.slowAt=S.rally;S.slow=.75;S.slowWho=i;screech()}}
+    if(story.riv[i-2].look.nico&&p.dive>0&&p.slowAt!==S.rally&&S.b.x>0&&S.b.y<1.9&&dist(p)<1.9){p.slowAt=S.rally;S.slow=.75;S.slowWho=i;screech()}
+    // con la habilidad activada la salva siempre: llega hasta el balón y lo levanta (si nadie lo ha tocado antes y va dentro)
+    const b=S.b;if(story.riv[i-2].look.nico&&p.slowAt===S.rally&&b.x>0&&b.vy<0){const k=Math.min(1,dt*9);p.x+=(Math.max(.35,b.x)-p.x)*k;p.z+=(b.z-p.z)*k;
+      if(b.y<.55&&b.x<=HX+R&&Math.abs(b.z)<=HZ+R){p.x=Math.max(.35,b.x);p.z=b.z;p.cool=0;hit(i,'pass')}}}
   if(S.slow>0){S.slow-=dt;return S.slow>.2?.28:.28+(.2-S.slow)*3.6}
   return 1;
 }

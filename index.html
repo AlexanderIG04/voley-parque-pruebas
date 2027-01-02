@@ -750,7 +750,7 @@ body.inmenu #btns,body.inmenu #zone,body.inmenu #pausebtn,body.inmenu #score,bod
 <div id="newver" role="alertdialog" aria-modal="true" aria-labelledby="newtitle" hidden><div><h3 id="newtitle">🆕 ¡Hay una versión nueva!</h3><p id="newtext"></p><button type="button" class="big" id="newgo">Actualizar ahora</button></div></div>
 <script>
 const $=id=>document.getElementById(id);
-const VERSION=165; // igual que en sw.js; subir SIEMPRE los dos a la vez
+const VERSION=166; // igual que en sw.js; subir SIEMPRE los dos a la vez
 const vname=v=>v>=118?'2.0'+(v>118?'.'+(v-118):''):'1.'+v; // la 2.0 es la versión 118; los retoques, 2.0.1, 2.0.2…
 const G=9.8,R=.16,HX=5,HZ=2.75,SPEED=4.45,BZ=HZ; // pista de 10 x 5,5; los postes van sobre las líneas laterales
 // err: puntería, miss: fallos, react: reflejos, speed: velocidad, block: bloqueo,
@@ -1256,7 +1256,8 @@ function cpu(i,active,land,dt){
   if(smash){const at=predict(BAR+.45);if(Math.sign(at.x)===s){
     const d=Math.hypot(at.x+s*.05-p.x,at.z-p.z);carrera=p.y>0||fallTime(BAR+.45)<d/(SPEED*L.speed)+(L.iq?.5:.3);
     if(carrera){gx=at.x+s*.05;gz=at.z}else{gx=s*clamp(Math.abs(at.x)+1.9,2.2,3.2);gz=at.z}}}
-  if(S.t>(muro>=0||dbl?0:quick?Math.min(L.react,.08):L.react*(S.hard?1.5:1)+(S.feint?(.24+L.react*.6)*(sv(i).lee?.3:1):0))&&Math.hypot(gx-p.x,gz-p.z)>.06)walk(p,t,(gx-p.x)*(carrera?8:3),(gz-p.z)*(carrera?8:3),dt,(S.plan.giveup===t?.4:1)*(quick?Math.max(L.speed,1):L.speed)*(trait(i,'mas')?1.04:1));
+  const saca=S.rally===0&&S.state==='play'&&trait(i,'recibe'); // Santi y Pedrito, atentos al saque
+  if(S.t>(saca?.4:1)*(muro>=0||dbl?0:quick?Math.min(L.react,.08):L.react*(S.hard?1.5:1)+(S.feint?(.24+L.react*.6)*(sv(i).lee?.3:1):0))&&Math.hypot(gx-p.x,gz-p.z)>.06)walk(p,t,(gx-p.x)*(carrera?8:3),(gz-p.z)*(carrera?8:3),dt,(S.plan.giveup===t?.4:1)*(quick?Math.max(L.speed,1):L.speed)*(saca?1.3:1)*(trait(i,'mas')?1.04:1));
   if(blocking&&muro<0&&b.vx*s>1.5&&Math.abs(b.x)<1&&b.y>BAR-.2)jump(p);
   // el muro salta con el rematador, como en la pista: esperar a ver el golpe es llegar tarde
   if(muro>=0&&S.plan.salta&&S.touches===2&&Math.abs(p.x)<.8&&b.vy<0&&b.y<BAR+1.5&&[S.p[0],S.p[1]].some(a=>a.y>.35&&Math.abs(a.x)<1.3&&Math.hypot(a.x-b.x,a.z-b.z)<1.4))
@@ -1283,7 +1284,7 @@ function cpu(i,active,land,dt){
   if(p.cool<=0&&inReach(p)&&b.vy<0&&(up?b.y<p.y+2.55:p.y===0&&b.y<2.15)){
     const over=touches>=maxT(t)-1||(touches===1&&!isMate(i)&&Math.random()<.1); // tu compañero siempre te la coloca
     // los remates se le escapan mucho más que las bolas fáciles
-    const miss=!sure&&Math.random()<(S.hard&&touches===0?L.miss*2+(.2+(S.super?.3:0)+(S.pserve?.12:0))*(L.def??1):L.miss*.6*(1+S.rally*.04))+(S.feint&&!sv(i).lee?.14:0);
+    const miss=!sure&&Math.random()<(S.rally===0&&trait(i,'recibe')?.35:1)*(S.hard&&touches===0?L.miss*2+(.2+(S.super?.3:0)+(S.pserve?.12:0))*(L.def??1):L.miss*.6*(1+S.rally*.04))+(S.feint&&!sv(i).lee?.14:0);
     if(miss){S.plan.miss=t;p.swing=.3;return}
     if(!over)return hit(i,'pass');
     const foes=[S.p[(1-t)*2],S.p[(1-t)*2+1]];
